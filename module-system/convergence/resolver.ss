@@ -13,7 +13,7 @@
 ;;;   zero-recompilation `converge-runtime-overlay`.
 
 (import (only-in :clan/poo/object .o .ref .slot? .all-slots object? object<-alist)
-        (only-in :clan/poo/object/slot-observation %call-with-recorded-slot-reads)
+        (only-in :clan/poo/object/slot-observation %call-with-recorded-slot-reads slot-read-key)
         (only-in :std/list/list filter find filter-map)
         (only-in :std/string/misc string-split)
         (only-in ./types
@@ -353,7 +353,12 @@
                           (set! receipts
                                 (cons (make-activation-receipt
                                        fid 'implied-bridge 'assembly 'implied
-                                       (map (lambda (r) (if (pair? r) (cdr r) r)) reads)
+                                       (map (lambda (r)
+                                              (cond
+                                               ((pair? r) (cdr r))
+                                               ((symbol? r) r)
+                                               (else (slot-read-key r))))
+                                            reads)
                                        "Implied bridge activated via native POO enabled?: slot")
                                       receipts))))))))
                 (.ref md 'features))))

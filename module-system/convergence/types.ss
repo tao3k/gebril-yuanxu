@@ -5,9 +5,12 @@
 ;;; and 7-Band C4 Plural Profile Convergence.
 
 (import (only-in :clan/poo/object .o .ref .slot? object?)
-        (only-in :clan/poo/type define-type validate element? Record String Symbol
-                 Bool List Enum Exactly OrFalse Any Fun))
+        (only-in :clan/poo/type define-type validate element? Type. Record Object
+                 String Symbol Bool List Pair Enum Exactly Or Nullable)
+        (only-in :clan/poo/number Number))
 (export +convergence-schema+
+        ProcedureType ConvergenceScalar ConvergenceSlotValue
+        ConvergenceProfileTarget ConvergenceReceiptId ConvergenceObservedRead
         SlotStage SlotCombiner ConvergenceBand ActivationKind
         SlotSpec make-slot-spec
         GovernanceEnvelope make-governance-envelope governance-envelope-meet
@@ -20,6 +23,15 @@
         ConvergenceResult make-convergence-result)
 
 (def +convergence-schema+ "yuanxu.c4-profile-convergence.v1")
+
+(define-type (ProcedureType @ Type.)
+  .element?: procedure?)
+
+(define-type ConvergenceScalar
+  (Or Bool Symbol String Number Object))
+
+(define-type ConvergenceSlotValue
+  (Or ConvergenceScalar (List ConvergenceScalar)))
 
 (define-type SlotStage (Enum assembly runtime))
 (define-type SlotCombiner (Enum exclusive refine union meet))
@@ -34,9 +46,9 @@
           name: [Symbol]
           stage: [SlotStage]
           combiner: [SlotCombiner]
-          default-value: [Any]
-          allowed-values: [(OrFalse (List Any))]
-          meet-fn: [(OrFalse Any)]))
+          default-value: [ConvergenceSlotValue]
+          allowed-values: [(Nullable (List ConvergenceSlotValue))]
+          meet-fn: [(Nullable ProcedureType)]))
 
 (def (make-slot-spec name
                      stage: (stage 'assembly)
@@ -56,7 +68,7 @@
 
 (define-type GovernanceEnvelope
   (Record kind: [(Exactly 'governance-envelope)]
-          trust-ceiling: [Any]
+          trust-ceiling: [Number]
           allow-network: [Bool]
           allow-write: [Bool]))
 
@@ -83,14 +95,19 @@
 
 (def (tag-selector? v) (element? TagSelector v))
 
+(define-type ConvergenceProfileTarget (Or Symbol TagSelector))
+(define-type ConvergenceReceiptId (Or Symbol (List Symbol)))
+(define-type ConvergenceObservedRead
+  (Or Symbol (Pair Symbol (List ConvergenceSlotValue))))
+
 (define-type FeatureConvergenceDecl
   (Record kind: [(Exactly 'feature-convergence-decl)]
           feature-id: [Symbol]
           owner-module-id: [Symbol]
-          enabled-fn: [(OrFalse Any)]
+          enabled-fn: [(Nullable ProcedureType)]
           requires: [(List Symbol)]
           conflicts: [(List Symbol)]
-          contributions: [Any]))
+          contributions: [Object]))
 
 (def (make-feature-decl owner-id feature-name
                         enabled-fn: (enabled-fn #f)
@@ -114,10 +131,10 @@
           identity: [Symbol]
           tags: [(List Symbol)]
           slot-specs: [(List SlotSpec)]
-          defaults: [Any]
+          defaults: [Object]
           features: [(List FeatureConvergenceDecl)]
-          profiles-table: [Any]
-          governance-floor: [(OrFalse Any)]))
+          profiles-table: [Object]
+          governance-floor: [(Nullable Object)]))
 
 (def (make-module-decl identity
                        tags: (tags '())
@@ -140,8 +157,8 @@
 (define-type GlobalProfileDecl
   (Record kind: [(Exactly 'global-profile-decl)]
           profile-id: [Symbol]
-          targets: [(List Any)]
-          values: [Any]))
+          targets: [(List ConvergenceProfileTarget)]
+          values: [Object]))
 
 (def (make-global-profile profile-id targets values)
   (validate GlobalProfileDecl
@@ -153,11 +170,11 @@
 
 (define-type ActivationReceipt
   (Record kind: [(Exactly 'activation-receipt)]
-          identity: [Any]
+          identity: [ConvergenceReceiptId]
           band: [ConvergenceBand]
           stage: [SlotStage]
           activation: [ActivationKind]
-          observed-reads: [(List Any)]
+          observed-reads: [(List ConvergenceObservedRead)]
           reason: [String]))
 
 (def (make-activation-receipt identity band stage activation observed-reads reason)
@@ -174,10 +191,10 @@
 (define-type ConvergenceDiagnostic
   (Record kind: [(Exactly 'convergence-diagnostic)]
           code: [Symbol]
-          module-id: [Any]
-          slot: [Any]
-          left-source: [Any]
-          right-source: [Any]
+          module-id: [Symbol]
+          slot: [Symbol]
+          left-source: [Symbol]
+          right-source: [ConvergenceSlotValue]
           detail: [String]))
 
 (def (make-convergence-diagnostic code module-id slot left-source right-source detail)
@@ -198,7 +215,7 @@
           admitted-modules: [(List Symbol)]
           active-features: [(List Symbol)]
           compiled-closure: [(List Symbol)]
-          effective-configs: [Any]
+          effective-configs: [Object]
           receipts: [(List ActivationReceipt)]
           diagnostics: [(List ConvergenceDiagnostic)]))
 
