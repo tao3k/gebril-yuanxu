@@ -6,6 +6,7 @@
         (only-in :clan/poo/mop lens-of-get-set .lens)
         (only-in :clan/poo/graph/feedback/builder component-group-builder)
         (only-in :clan/poo/mop/lens-laws lens-check)
+        (only-in :clan/poo/object/slot-observation %call-with-recorded-slot-reads %record-slot-reads!)
         (only-in :clan/poo/graph/feedback
           publish-feedback-graph graph-cache-values)
         (prefix-in :clan/poo/graph/component/publication publication.)
@@ -17,10 +18,11 @@
         (only-in :tao3k/yuanxu/module-system/source/admission
           module-source-read module-source-admit-current!))
 (export test-publication-upstream-test test-cleanup!)
+(extern namespace: clan/poo/graph/component/publication locked %approval-domain-lock)
 (def completed 0)
 (def (test-cleanup!)
-  (unless (= completed 4) (error "incomplete upstream publication controls" completed))
-  (displayln "UPSTREAM-PUBLICATION: 4 cases completed"))
+  (unless (= completed 5) (error "incomplete upstream publication controls" completed))
+  (displayln "UPSTREAM-PUBLICATION: 5 cases completed"))
 
 ;; One selected runtime graph. These existing constructors supply the protocol;
 ;; no Core registry, Builder subclass or replacement scheduler is involved.
@@ -70,6 +72,45 @@
       (defvalues (held-warm stale) (publication.submit! tests request))
       (check (eq? held-warm warm) => #t)
       (check-equal? (Error-message stale) "stale component revision snapshot")
+      (set! completed (+ completed 1)))
+    (yuanxu-test-case "the approval mutex only defers writers from its own domain"
+      (defvalues (selected _construct) (initial))
+      (def domain (publication.approval-domain))
+      (def owner (publication.publication selected domain: domain))
+      (def sibling (publication.publication selected domain: domain))
+      (def foreign (publication.publication selected))
+      (def (peer action) (thread-join! (thread-start! (make-thread action)) 5))
+      (def (refuse-after-change observe change)
+        (defvalues (_ reads) (%call-with-recorded-slot-reads observe))
+        (call-with-current-slot-reads reads void)
+        (change)
+        (def failure
+          (caught (lambda () (with-slot-dependencies (.o) (cut %record-slot-reads! reads)))))
+        (check-equal? (Error-message failure) "stale slot dependency"))
+      (.def Coordinated value: 1)
+      (locked owner
+        (lambda ()
+          (check-eq?
+            (peer (lambda ()
+              (def mutex (%approval-domain-lock domain))
+              (let (acquired? (mutex-lock! mutex 0))
+                (when acquired? (mutex-unlock! mutex))
+                acquired?)))
+            #f)
+          (check-equal? (.get Coordinated value) 1)
+          (.def OtherDomain value: 1)
+          (refuse-after-change (cut .get OtherDomain value)
+            (lambda () (peer (cut publication.revise-approval! foreign OtherDomain 'value 2))))
+          (.def Ordinary value: 1)
+          (refuse-after-change (cut .get Ordinary value)
+            (lambda () (peer (cut .put! Ordinary 'value 2))))
+          (.def Cold value: #f)
+          (refuse-after-change (cut .ref/cached Cold 'value) (cut .get Cold value))
+          (.def Direct value: 1)
+          (refuse-after-change (cut .get Direct value)
+            (lambda () (hash-put! (object-%instance Direct) 'value 2)))))
+      (publication.revise-approval! sibling Coordinated 'value 2)
+      (check-equal? (.get Coordinated value) 2)
       (set! completed (+ completed 1)))
     (yuanxu-test-case "cached parent plan does not substitute for child final values"
       (def hidden 0)
