@@ -159,15 +159,14 @@
                            (null? (cdr maybe-payload+metadata)))
                      '()
                      (cadr maybe-payload+metadata))))
-    ;; Fix the ordinary POO slot layout at expansion instead of rebuilding a
-    ;; runtime alist. Distinct lexical names preserve native receiver binding.
-    (let ((payload-value payload) (metadata-value metadata))
-      (.o kind: +yuanxu-graph-node-prototype-kind+
-          schema: 'yuanxu.graph.node.v1
-          id: id-value
-          payload: payload-value
-          metadata: metadata-value
-          runtime-executed: #f))))
+    ;; Fix the ordinary POO slot layout at expansion with constant slots
+    ;; instead of allocating per-node closures or runtime alists.
+    (.o (kind := +yuanxu-graph-node-prototype-kind+)
+        (schema := 'yuanxu.graph.node.v1)
+        (id := id-value)
+        (payload := payload)
+        (metadata := metadata)
+        (runtime-executed := #f))))
 
 ;; : (-> Object Boolean)
 (def (yuanxu-graph-node? value)
@@ -231,14 +230,13 @@
     (yuanxu-graph-require "graph edge kind must be a symbol"
                             (symbol? edge-kind)
                             edge-kind)
-    (let ((kind-value edge-kind) (metadata-value metadata))
-      (.o kind: +yuanxu-graph-edge-prototype-kind+
-          schema: 'yuanxu.graph.edge.v1
-          from: from-value
-          to: to-value
-          edge-kind: kind-value
-          metadata: metadata-value
-          runtime-executed: #f))))
+    (.o (kind := +yuanxu-graph-edge-prototype-kind+)
+        (schema := 'yuanxu.graph.edge.v1)
+        (from := from-value)
+        (to := to-value)
+        (edge-kind := edge-kind)
+        (metadata := metadata)
+        (runtime-executed := #f))))
 
 ;; : (-> Object Boolean)
 (def (yuanxu-graph-edge? value)
@@ -289,6 +287,17 @@
   (projector yuanxu-graph-edge->alist)
   (error-message "graph edge projection requires a list"))
 
+;; Internal constructor for graph-module callers whose `graph-id`, `nodes`, and
+;; `edges` were already constructed by `yuanxu-graph-node` / `yuanxu-graph-edge`
+;; or retained verbatim from a validated `yuanxu-graph`. Avoids cold-instantiating
+;; newly built POO nodes/edges solely to re-check their `kind` slot.
+(def (yuanxu-graph/checked graph-id nodes edges metadata-value)
+  (.o (:: self graph)
+      (graph-id := graph-id)
+      (nodes := nodes)
+      (edges := edges)
+      (metadata := metadata-value)))
+
 ;; : (-> Object [YuanxuGraphNode] [YuanxuGraphEdge] [Alist] YuanxuGraph)
 (def (yuanxu-graph graph-id nodes edges . maybe-metadata)
   (yuanxu-graph-require "graph id must be a stable id"
@@ -302,13 +311,11 @@
                           (yuanxu-graph-every? yuanxu-graph-edge?
                                                  edges)
                           edges)
-  (.cc graph
-       graph-id: graph-id
-       nodes: nodes
-       edges: edges
-       metadata: (if (null? maybe-metadata)
-                   '()
-                   (car maybe-metadata))))
+  (yuanxu-graph/checked
+   graph-id
+   nodes
+   edges
+   (if (null? maybe-metadata) '() (car maybe-metadata))))
 
 ;; : (-> Object Boolean)
 (def (yuanxu-graph? value)

@@ -93,13 +93,12 @@
       local?: #t
       (.apply
        (lambda (node)
-         (yuanxu-graph-root-replace
+         (yuanxu-graph-root-replace-payload
           node
           (yuanxu-graph-alist-set
            (yuanxu-graph-root-payload node)
            (yuanxu-graph-operation-slot self)
-           (yuanxu-graph-operation-value self))
-          (yuanxu-graph-root-children node))))
+           (yuanxu-graph-operation-value self)))))
       (.stage
        (lambda (state)
          (yuanxu-graph-stage-slot-override self state)))))
@@ -138,13 +137,12 @@
                 (removed
                  (yuanxu-graph-list-value
                   (yuanxu-graph-operation-value self))))
-           (yuanxu-graph-root-replace
+           (yuanxu-graph-root-replace-payload
             node
             (yuanxu-graph-alist-set
              (yuanxu-graph-root-payload node)
              slot
-             (yuanxu-graph-remove-elements current removed))
-            (yuanxu-graph-root-children node)))))))
+             (yuanxu-graph-remove-elements current removed))))))))
 
 ;; : PooGraphOperationPrototype
 (def yuanxu-graph-node-extend-prototype

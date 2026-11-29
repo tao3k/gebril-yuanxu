@@ -6,6 +6,7 @@
 ;;; Boundary: extension contribution coalescing and single-pass resolution.
 
 (import (runtime: :clan/poo/object)
+        (only-in :tao3k/yuanxu/graph/types-core yuanxu-graph/checked)
         :tao3k/yuanxu/graph/contribution
         :tao3k/yuanxu/graph/payload-operations
         :tao3k/yuanxu/graph/operation)
@@ -77,6 +78,134 @@
          children
          ids))
 
+;; Fast single-pass leaf node-extend merge: when `node`'s existing children and
+;; every incoming `node-extend` operation are single-node leaves, merge slot
+;; payloads directly in a local table and materialize final rebased nodes/edges
+;; once instead of creating throwaway intermediate `yuanxu-graph` objects.
+(def (yuanxu-graph-leaf-child-node g)
+  (let ((edges (yuanxu-graph-edges g)))
+    (and (null? edges)
+         (let ((nodes (yuanxu-graph-nodes g)))
+           (and (pair? nodes)
+                (null? (cdr nodes))
+                (let ((n (car nodes)))
+                  (and (equal? (yuanxu-graph-node-id n) (yuanxu-graph-id g))
+                       n)))))))
+
+(def (yuanxu-graph-apply-node-extends/flat-leaves node operations)
+  (let* ((root (yuanxu-graph-id node))
+         (all-nodes (yuanxu-graph-nodes node))
+         (all-edges (yuanxu-graph-edges node))
+         (root-node #f)
+         (node-by-path (make-hash-table))
+         (edge-by-child-path (make-hash-table))
+         (base-order-rev '())
+         (flat? #t))
+    ;; Verify every edge is a direct `root -> child` containment edge.
+    (let loop-e ((es all-edges))
+      (when (and flat? (pair? es))
+        (let* ((e (car es))
+               (from (yuanxu-graph-edge-from e))
+               (to (yuanxu-graph-edge-to e)))
+          (if (and (equal? from root)
+                   (eq? (yuanxu-graph-edge-kind e) 'contains)
+                   (not (hash-key? edge-by-child-path to)))
+            (begin
+              (hash-put! edge-by-child-path to e)
+              (set! base-order-rev (cons to base-order-rev))
+              (loop-e (cdr es)))
+            (set! flat? #f)))))
+    ;; Verify every node is either the unique root node or a unique direct child node.
+    (when flat?
+      (let loop-n ((ns all-nodes))
+        (when (and flat? (pair? ns))
+          (let* ((n (car ns))
+                 (nid (yuanxu-graph-node-id n)))
+            (cond
+             ((and (not root-node) (equal? nid root))
+              (set! root-node n)
+              (loop-n (cdr ns)))
+             ((and (hash-key? edge-by-child-path nid)
+                   (not (hash-key? node-by-path nid)))
+              (hash-put! node-by-path nid n)
+              (loop-n (cdr ns)))
+             (else (set! flat? #f)))))))
+    (and flat?
+         root-node
+         (= (hash-length node-by-path) (hash-length edge-by-child-path))
+         ;; Index base leaf children by their local identity (last segment of path).
+         (let ((base-ids-order (reverse base-order-rev))
+            (by-id (make-hash-table))
+            (dirty-payload (make-hash-table))
+            (dirty-meta (make-hash-table))
+            (new-ids-rev '())
+            (all-ops-leaf? #t))
+        (for-each
+         (lambda (cpath)
+           (let ((cid (let lp ((p cpath)) (if (null? (cdr p)) (car p) (lp (cdr p))))))
+             (if (hash-key? by-id cid)
+               (set! all-ops-leaf? #f)
+               (hash-put! by-id cid cpath))))
+         base-ids-order)
+        ;; Fold all incoming leaf operations directly over payloads in `dirty-payload`.
+        (let loop-ops ((ops operations))
+          (when (and all-ops-leaf? (pair? ops))
+            (let* ((op-graph (yuanxu-graph-operation-node (car ops)))
+                   (leaf-node (yuanxu-graph-leaf-child-node op-graph)))
+              (if (not leaf-node)
+                (set! all-ops-leaf? #f)
+                (let* ((cid (yuanxu-graph-root-id op-graph))
+                       (op-payload (yuanxu-graph-node-payload leaf-node))
+                       (op-meta (yuanxu-graph-node-metadata leaf-node)))
+                  (cond
+                   ((hash-key? dirty-payload cid)
+                    (hash-put! dirty-payload cid
+                               (yuanxu-graph-slots-merge (hash-get dirty-payload cid) op-payload)))
+                   ((hash-key? by-id cid)
+                    (let* ((cpath (hash-get by-id cid))
+                           (orig (hash-get node-by-path cpath)))
+                      (hash-put! dirty-payload cid
+                                 (yuanxu-graph-slots-merge (yuanxu-graph-node-payload orig) op-payload))
+                      (hash-put! dirty-meta cid (yuanxu-graph-node-metadata orig))))
+                   (else
+                    (hash-put! by-id cid (append root (list cid)))
+                    (hash-put! dirty-payload cid op-payload)
+                    (hash-put! dirty-meta cid op-meta)
+                    (set! new-ids-rev (cons cid new-ids-rev))))
+                  (loop-ops (cdr ops)))))))
+        (and all-ops-leaf?
+             (let* ((new-ids (reverse new-ids-rev))
+                    (nodes-rev (list root-node))
+                    (edges-rev '()))
+               ;; Emit existing children in original order, reusing unchanged nodes & all edges!
+               (for-each
+                (lambda (cpath)
+                  (let* ((cid (let lp ((p cpath)) (if (null? (cdr p)) (car p) (lp (cdr p)))))
+                         (cnode (if (hash-key? dirty-payload cid)
+                                  (yuanxu-graph-node cpath
+                                                     (hash-get dirty-payload cid)
+                                                     (hash-get dirty-meta cid))
+                                  (hash-get node-by-path cpath))))
+                    (set! nodes-rev (cons cnode nodes-rev))
+                    (set! edges-rev (cons (hash-get edge-by-child-path cpath) edges-rev))))
+                base-ids-order)
+               ;; Emit newly added leaf children once at their final rebased paths!
+               (for-each
+                (lambda (cid)
+                  (let ((cpath (hash-get by-id cid)))
+                    (set! nodes-rev
+                          (cons (yuanxu-graph-node cpath
+                                                   (hash-get dirty-payload cid)
+                                                   (hash-get dirty-meta cid))
+                                nodes-rev))
+                    (set! edges-rev
+                          (cons (yuanxu-graph-edge root cpath 'contains) edges-rev))))
+                new-ids)
+               (yuanxu-graph/checked root
+                                     (reverse nodes-rev)
+                                     (reverse edges-rev)
+                                     (yuanxu-graph-metadata node))))))))
+
 ;; yuanxu-graph-apply-node-extends
 ;; : (-> YuanxuGraph [PooGraphOperation] YuanxuGraph)
 ;; | doc m%
@@ -87,29 +216,30 @@
 ;;   ;; => node with child extensions merged by identity
 ;;   ```
 (def (yuanxu-graph-apply-node-extends node operations)
-  (let* ((children (yuanxu-graph-root-children node))
-         (index (make-hash-table))
-         (seen (make-hash-table)))
-    (yuanxu-graph-index-existing-children! children index seen)
-    (let* ((base-ids
-            (reverse
-             (yuanxu-graph-child-ids/rev children '())))
-           (new-ids
-            (reverse
-             (yuanxu-graph-index-node-extends!
-              operations
-              index
-              seen
-              '())))
-           (merged-ids (append base-ids new-ids)))
-      (yuanxu-graph-root-replace
-       node
-       (yuanxu-graph-root-payload node)
-       (reverse
-        (yuanxu-graph-ids->children/rev
-         merged-ids
-         index
-         '()))))))
+  (or (yuanxu-graph-apply-node-extends/flat-leaves node operations)
+      (let* ((children (yuanxu-graph-root-children node))
+             (index (make-hash-table))
+             (seen (make-hash-table)))
+        (yuanxu-graph-index-existing-children! children index seen)
+        (let* ((base-ids
+                (reverse
+                 (yuanxu-graph-child-ids/rev children '())))
+               (new-ids
+                (reverse
+                 (yuanxu-graph-index-node-extends!
+                  operations
+                  index
+                  seen
+                  '())))
+               (merged-ids (append base-ids new-ids)))
+          (yuanxu-graph-root-replace
+           node
+           (yuanxu-graph-root-payload node)
+           (reverse
+            (yuanxu-graph-ids->children/rev
+             merged-ids
+             index
+             '())))))))
 
 ;; yuanxu-graph-apply-operations
 ;;   : (-> YuanxuGraph (List PooGraphOperation) YuanxuGraph)
