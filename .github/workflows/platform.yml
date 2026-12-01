@@ -37,6 +37,9 @@ jobs:
         run: |
           echo "BUILD-WORKERS $GERBIL_BUILD_CORES"
           GERBIL_BUILD_VERBOSE=1 gerbil deps --install
+          if [ -x "$GERBIL_PATH/pkg/github.com/tao3k/gerbil-poo/testing/build.ss" ]; then
+            (cd "$GERBIL_PATH/pkg/github.com/tao3k/gerbil-poo" && GERBIL_BUILD_VERBOSE=1 GERBIL_LOADPATH="$GERBIL_PATH/lib" ./testing/build.ss compile)
+          fi
       # Publish the exact dependency cohort after its native install succeeds.
       # A later Core failure should not require another cold dependency build.
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
