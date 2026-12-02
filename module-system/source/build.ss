@@ -848,7 +848,7 @@
 
 ;; Discover only the demanded import closure. Never project production entries,
 ;; evaluate business scopes or scan peer suites to obtain test support.
-(def (retained-build-entries specs root (package-prefix : :string) (selected : :list) capture: (capture #f) programs?: (programs? #f))
+(def (retained-build-entries specs root (package-prefix : :string) selected capture: (capture #f) programs?: (programs? #f))
   (unless (and (list? specs) (or (null? specs) (and (string? root) (path-absolute? root))))
     (error "retained build entries require a source root" root))
   (let ((seen (make-hash-table)) (selected-inputs (make-hash-table))

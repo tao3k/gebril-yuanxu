@@ -263,7 +263,7 @@
 ;; Observer keys remain numeric counters: symbols for totals, or
 ;; (file-request/file-read phase path) for attribution. No observer, no path keys.
 (def current-module-source-phase (make-parameter 'source))
-(def (observe-source kind (amount : :real := 1))
+(def (observe-source kind (amount 1))
   (when (and (symbol? kind) (current-module-source-operation-times))
     (hash-update! (current-module-source-operation-times) (list 'source kind)
       (cut + <> amount) 0))

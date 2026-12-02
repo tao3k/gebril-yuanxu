@@ -30,7 +30,7 @@
 
 ;; report-kind is receipt metadata only.  Runtime admission always dispatches
 ;; through the Type protocol and never through this symbolic label.
-(def (yuanxu-contract-value-type (identity : :symbol) (predicate : :procedure) (report-kind : :symbol)
+(def (yuanxu-contract-value-type (identity : :symbol) (predicate : :procedure) report-kind
                                    . maybe-predicate-key)
   (.cc Type.
        'identity identity

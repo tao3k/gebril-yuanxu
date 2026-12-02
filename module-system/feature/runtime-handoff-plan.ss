@@ -49,8 +49,8 @@
   'yuanxu.feature-runtime-handoff-manifest.v1)
 
 (def (feature-runtime-handoff-value
-      (kind : :symbol) (handoff-id : :symbol) (adapter-requirement-id : :symbol) (projection-request-id : :symbol)
-      (contract-id : :symbol) (contract-version : :integer) (schema-id : :symbol))
+      (kind : :symbol) handoff-id adapter-requirement-id projection-request-id
+      contract-id contract-version schema-id)
   (object<-alist
    `((kind . ,kind)
      (schema-version . 1)
@@ -91,9 +91,9 @@
 (defrules define-feature-runtime-handoff-family ()
   ((_ kind-constant constructor predicate)
    (begin
-     (def (constructor (handoff-id : :symbol) (adapter-requirement-id : :symbol)
-                       (projection-request-id : :symbol) (contract-id : :symbol)
-                       (contract-version : :integer) (schema-id : :symbol))
+     (def (constructor handoff-id adapter-requirement-id
+                       projection-request-id contract-id
+                       contract-version schema-id)
        (feature-runtime-handoff-value
         kind-constant
         handoff-id
@@ -216,7 +216,7 @@
                    +feature-runtime-handoff-manifest-kind+))))
     #t #f))
 
-(def (feature-runtime-handoff-manifest-ref manifest (handoff-id : :symbol))
+(def (feature-runtime-handoff-manifest-ref manifest handoff-id)
   (and (feature-runtime-handoff-manifest? manifest)
        (.ref manifest 'accepted?)
        (hash-get (.ref manifest 'handoff-index) handoff-id)))
@@ -228,7 +228,7 @@
     manifest
     (error "feature runtime handoff manifest rejected" manifest)))
 
-(def (require-feature-runtime-handoff-manifest-ref manifest (handoff-id : :symbol))
+(def (require-feature-runtime-handoff-manifest-ref manifest handoff-id)
   (or (feature-runtime-handoff-manifest-ref manifest handoff-id)
       (error "feature runtime handoff is not declared"
              handoff-id manifest)))

@@ -174,7 +174,7 @@
 
 ;; A closed payload without local slot references needs the same lazy POO
 ;; frame, but no per-owner lexical slot transformers.
-(def (deferred-payload-object (parents : :list) (fields : :list))
+(def (deferred-payload-object parents (fields : :list))
   (make-object
     supers: parents
     slots: (prototype-map

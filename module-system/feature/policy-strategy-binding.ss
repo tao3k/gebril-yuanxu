@@ -28,7 +28,7 @@
 (def +feature-strategy-contribution-kind+
   'yuanxu.feature-strategy-contribution.v1)
 
-(def (feature-algebra-contribution (kind : :symbol) (contribution-id : :symbol) (algebra-id : :symbol) (prototype :~ object?))
+(def (feature-algebra-contribution (kind : :symbol) contribution-id algebra-id prototype)
   (object<-alist
    `((kind . ,kind)
      (schema-version . 1)
@@ -62,7 +62,7 @@
 (defrules define-feature-algebra-contribution-family ()
   ((_ kind-constant constructor predicate)
    (begin
-     (def (constructor (contribution-id : :symbol) (algebra-id : :symbol) (prototype :~ object?))
+     (def (constructor contribution-id algebra-id prototype)
        (feature-algebra-contribution
         kind-constant contribution-id algebra-id prototype))
      (def (predicate value) => :boolean

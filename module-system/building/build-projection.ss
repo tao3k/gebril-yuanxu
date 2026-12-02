@@ -80,12 +80,12 @@
       kept retained))
   (values modules libraries))
 
-(def (yuanxu-project-source-spec source (retained : :list) root entry-source demand: (demand #f))
+(def (yuanxu-project-source-spec source retained root entry-source demand: (demand #f))
   (if demand
     (module-test-source-spec source demand root entry-source retained)
     (project-selected-source-spec source retained root entry-source)))
 
-(def (project-selected-source-spec source (retained : :list) root entry-source)
+(def (project-selected-source-spec source retained root entry-source)
   (when (current-module-build-phase?)
     (error "Module build phase cannot recursively project the root specification"))
   (unless (and (string? root) (path-absolute? root)
@@ -104,7 +104,7 @@
                        (and (.slot? view 'selected-graph) (.ref view 'selected-graph))))
         (project-build-view view retained root entry-source with-source-roots (if roots #t #f))))))
 
-(def (project-build-view (view :~ object?) (retained : :list) (root : :string) (entry-source : :string) (with-source-roots : :procedure) (imported-sources? : :boolean))
+(def (project-build-view (view :~ object?) retained (root : :string) (entry-source : :string) (with-source-roots : :procedure) (imported-sources? : :boolean))
   (def entry-input
     (module-source-measure-operation 'build-entry-header
       (lambda () (yuanxu-prepare-module-build-source entry-source void))))

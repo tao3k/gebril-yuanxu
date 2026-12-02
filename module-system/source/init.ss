@@ -107,7 +107,7 @@
          ((and (keyword? (car tail)) (pair? (cdr tail))) (walk (cddr tail)))
          (else (walk (cdr tail))))))))
 
-(def (module-init-intent (forms : :list) (source-path : :string))
+(def (module-init-intent (forms : :list) source-path)
   (def (decision row)
     (with ([identity group module flags disabled? disable-specified? source-root row-profiles] row)
       (.o identity disabled? disable-specified? source-root
