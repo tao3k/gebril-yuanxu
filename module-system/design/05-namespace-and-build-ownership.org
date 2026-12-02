@@ -51,11 +51,20 @@ or disabled owners before Make runs.
 #+begin_src scheme
 (defbuild-script
   (.call package.init.exports .make-spec-for '(Modules/clock Modules/nix)))
+
+;; Or exclude development-only mounts via exact or dotted mount scope (`Proofs`
+;; matches `Proofs` and all `Proofs.*` mounts while keeping excluded mounts cold):
+(defbuild-script
+  (.call package.init.exports .make-spec-without mounts: '(Proofs)))
 #+end_src
 
 A package build that narrows its leaf selection can pass =package-roots?: #t=
 to =.make-spec-for=, =.compile-selection= and =.clean-selection= to include the targets
-declared in =:build-roots=. Mount projections remain leaf-scoped.
+declared in =:build-roots= (=.make-spec-without= defaults to =package-roots?: #t= so
+zero exclusions match the default =std-make-spec=). Both =.make-spec-for= and
+=.make-spec-without= accept exact mount names (e.g. =Proofs.Funflow=) and dotted
+namespace prefixes (e.g. =Proofs= matching all =Proofs.*= mounts), failing closed on
+unknown mount selectors. Mount projections remain leaf-scoped.
 
 An explicit build operation can invoke =.compile-selection= with leaf names,
 mount names and a Gerbil Make callback. The action supplies the admitted

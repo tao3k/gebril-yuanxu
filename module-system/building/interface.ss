@@ -253,6 +253,9 @@
   (def (prepare-selection module-ids mount-names (package-roots? #f))
     (prepare-build (if package-roots? package-build-roots '())
       (.o modules: module-ids mounts: mount-names)))
+  (def (prepare-exclusion module-ids mount-names (package-roots? #t))
+    (prepare-build (if package-roots? package-build-roots '())
+      (.o exclude?: #t modules: module-ids mounts: mount-names)))
   (def (compile-selection module-ids mount-names (compile : :procedure) package-roots?: (package-roots? #f))
     ;; Make consumes the source origins admitted during projection. Keep those
     ;; origins ahead of the output library for its pre- and post-build checks.
@@ -451,8 +454,11 @@
     (.o build: (prepare-build package-build-roots)
         std-make-spec: (build-spec build)
         .make-spec-for:
-        (lambda (module-ids package-roots?: (package-roots? #f))
-          (build-spec (prepare-selection module-ids '() package-roots?)))
+        (lambda ((module-ids '()) mounts: (mount-names '()) package-roots?: (package-roots? #f))
+          (build-spec (prepare-selection module-ids mount-names package-roots?)))
+        .make-spec-without:
+        (lambda ((module-ids '()) mounts: (mount-names '()) package-roots?: (package-roots? #t))
+          (build-spec (prepare-exclusion module-ids mount-names package-roots?)))
         .with-link: with-link
         .compile-selection: compile-selection
         .clean-selection: clean-selection

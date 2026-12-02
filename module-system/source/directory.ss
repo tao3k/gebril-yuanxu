@@ -184,11 +184,31 @@
       (def windows (and (.slot? intent-value 'windows) (.ref intent-value 'windows)))
       (def (named-window (name : :symbol))
         (and windows (find (lambda (window) (eq? name (.ref window 'mount))) windows)))
+      (def (mount-matches-selector? (mount : :symbol) (selector : :symbol)) => :boolean
+        (if (or (eq? mount selector)
+                (string-prefix? (string-append (symbol->string selector) ".")
+                                (symbol->string mount)))
+          #t #f))
+      (def (matching-windows (selector : :symbol))
+        (let (matched (if windows
+                        (filter (lambda (window)
+                                  (let (mount (.ref window 'mount))
+                                    (and (symbol? mount)
+                                         (mount-matches-selector? mount selector))))
+                                windows)
+                        '()))
+          (unless (pair? matched) (error "unknown build mount" selector))
+          matched))
+      (def build-selection-exclude?
+        (and build-selection
+             (.slot? build-selection 'exclude?)
+             (.ref build-selection 'exclude?)))
       (def command-mounts
         (if build-selection
-          (map (lambda (name)
-                 (or (named-window name) (error "unknown build mount" name)))
-               (delete-duplicates/hash (.ref build-selection 'mounts)))
+          (delete-duplicates/hash
+            (foldr append '()
+              (map matching-windows
+                   (delete-duplicates/hash (.ref build-selection 'mounts)))))
           '()))
       (def command-modules (if build-selection (.ref build-selection 'modules) '()))
       (def (mounted-module (id : :symbol))
@@ -825,19 +845,35 @@
                  (if request (window-key (car request) (cdr request))
                    (resolve-request-root id)))
                command-modules command-module-requests))
+        (def (window-roots (window :~ object?))
+          (append
+            (filter-map (lambda (row)
+                          (and (eq? window (row-window row))
+                               (not (.ref row 'disabled?))
+                               (.ref row 'identity))) decisions)
+            (map (cut window-key window <>) (roots-for window))
+            (auto-owners window)))
         (def (mount-roots (window :~ object?))
-          (def roots
-            (append
-              (filter-map (lambda (row)
-                            (and (eq? window (row-window row))
-                                 (not (.ref row 'disabled?))
-                                 (.ref row 'identity))) decisions)
-              (map (cut window-key window <>) (roots-for window))
-              (auto-owners window)))
+          (def roots (window-roots window))
           (unless (pair? roots) (error "build mount has no selected modules" (.ref window 'mount)))
           roots)
-        (delete-duplicates/hash
-          (append explicit-roots (foldr append '() (map mount-roots command-mounts)))))
+        (if build-selection-exclude?
+          (let* ((kept-roots
+                  (if windows
+                    (foldr append '()
+                      (map window-roots
+                           (filter (lambda (window) (not (memq window command-mounts)))
+                                   windows)))
+                    (append selected-values (auto-owners #f))))
+                 (_check-excluded
+                  (for-each (lambda (id)
+                              (unless (memq id kept-roots)
+                                (error "module is outside selected build scope" id)))
+                            explicit-roots))
+                 (filtered (filter (lambda (id) (not (memq id explicit-roots))) kept-roots)))
+            (delete-duplicates/hash filtered from-end?: #t))
+          (delete-duplicates/hash
+            (append explicit-roots (foldr append '() (map mount-roots command-mounts))))))
       (.o generation: generation-value module-ids: selected-values selected: selected-values
           loader-roots:
           (cond
