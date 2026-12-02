@@ -100,14 +100,12 @@
 ;;; Recursive-stage detection is intentionally just path membership. The
 ;;; framework should flag suspicious projection shape without interpreting
 ;;; descriptor semantics or executing module loaders.
-;; : (-> Symbol [Symbol] Boolean)
-(def (yuanxu-module-observation-recursive-stage? stage active-path)
-  (and (member stage active-path) #t))
+(def (yuanxu-module-observation-recursive-stage? (stage : :symbol) (active-path : :list)) => :boolean
+  (if (member stage active-path) #t #f))
 
 ;;; Stage status stays finite and symbolic so test fixtures can assert on it
 ;;; without parsing messages or stack traces.
-;; : (-> Symbol [Symbol] Symbol)
-(def (yuanxu-module-observation-stage-status stage active-path)
+(def (yuanxu-module-observation-stage-status (stage : :symbol) (active-path : :list)) => :symbol
   (if (yuanxu-module-observation-recursive-stage? stage active-path)
     'recursive-stage
     'ok))
@@ -115,17 +113,14 @@
 ;;; Stage observations record the path after the stage is entered. A repeated
 ;;; stage therefore carries both a `recursive-stage` status and the full path
 ;;; needed to reproduce the problematic projection walk.
-;; : (forall (a) (-> [a] [a] [a]))
-;; : (-> List List List)
-(def (yuanxu-module-observation-values/tail values tail)
-  (append values tail))
+(def (yuanxu-module-observation-values/tail (items : :list) (tail : :list))
+  (append items tail))
 
-;; : (-> Symbol Symbol Integer [Symbol] Alist YuanxuModuleObservation)
 (def (yuanxu-module-observation-stage/detail
-      scope
-      stage
-      count
-      active-path
+      (scope : :symbol)
+      (stage : :symbol)
+      (count : :integer)
+      (active-path : :list)
       detail)
   (make-yuanxu-module-observation
    scope
@@ -158,8 +153,11 @@
 
 ;;; Stage/alist keeps the common presentation path concise while still routing
 ;;; every trace row through the strict observation record.
-;; : (-> Symbol Symbol Integer [Symbol] Alist)
-(def (yuanxu-module-observation-stage/alist scope stage count active-path)
+(def (yuanxu-module-observation-stage/alist
+      (scope : :symbol)
+      (stage : :symbol)
+      (count : :integer)
+      (active-path : :list))
   (yuanxu-module-observation->alist
    (yuanxu-module-observation-stage/detail
     scope
@@ -171,8 +169,10 @@
 ;;; Trace construction is a simple left-to-right walk over `(stage . count)`
 ;;; pairs. Repeated stages stay in the output with `recursive-stage` status
 ;;; instead of raising while the caller is trying to inspect a broken projection.
-;; : (-> Symbol [Pair] [Symbol] [Alist])
-(def (yuanxu-module-presentation-trace/add scope stage-counts active-path)
+(def (yuanxu-module-presentation-trace/add
+      (scope : :symbol)
+      (stage-counts : :list)
+      (active-path : :list))
   (cond
    ((null? stage-counts) '())
    (else
@@ -191,8 +191,7 @@
 
 ;;; Presentation traces are report-only data. They are safe to read before
 ;;; heavier slots because they do not dereference POO objects or realize modules.
-;; : (-> Symbol [Pair] [Alist])
-(def (yuanxu-module-presentation-trace scope stage-counts)
+(def (yuanxu-module-presentation-trace (scope : :symbol) (stage-counts : :list))
   (yuanxu-module-presentation-trace/add scope stage-counts '()))
 
 ;;; POO authoring observations inspect source-shaped slot bindings, not POO

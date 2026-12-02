@@ -31,13 +31,15 @@
 (def +yuanxu-graph-loop-analysis-prototype-kind+
   'yuanxu.graph.loop-analysis.prototype)
 
-(def (yuanxu-graph-alist? value)
-  (and (list? value)
-       (andmap pair? value)))
+(def (yuanxu-graph-alist? value) => :boolean
+  (if (and (list? value)
+           (andmap pair? value))
+    #t #f))
 
-(def (yuanxu-graph-list-of? predicate values)
-  (and (list? values)
-       (andmap predicate values)))
+(def (yuanxu-graph-list-of? (predicate : :procedure) values) => :boolean
+  (if (and (list? values)
+           (andmap predicate values))
+    #t #f))
 
 ;; : YuanxuGraphNodePrototype
 (def graph-node
@@ -122,29 +124,26 @@
     (cons 'metadata '())
     (cons 'runtime-executed #f))))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph-id? value)
-  (or (symbol? value)
-      (string? value)
-      (number? value)
-      (pair? value)))
+(def (yuanxu-graph-id? value) => :boolean
+  (if (or (symbol? value)
+          (string? value)
+          (number? value)
+          (pair? value))
+    #t #f))
 
-;; : (-> String Boolean Object Object)
-(def (yuanxu-graph-require message ok? value)
+(def (yuanxu-graph-require (message : :string) ok? value)
   (if ok?
     value
     (error message value)))
 
-;; : (-> (-> Object Boolean) List Boolean)
-(def (yuanxu-graph-every? predicate values)
+(def (yuanxu-graph-every? (predicate : :procedure) (values : :list)) => :boolean
   (cond
    ((null? values) #t)
    ((predicate (car values))
     (yuanxu-graph-every? predicate (cdr values)))
    (else #f)))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph-metadata? value)
+(def (yuanxu-graph-metadata? value) => :boolean
   (yuanxu-graph-alist? value))
 
 ;; : (-> Object [Object] [Alist] YuanxuGraphNode)
@@ -168,15 +167,14 @@
         (metadata := metadata)
         (runtime-executed := #f))))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph-node? value)
-  (and (object? value)
-       (.slot? value 'kind)
-       (eq? (.ref value 'kind)
-            +yuanxu-graph-node-prototype-kind+)))
+(def (yuanxu-graph-node? value) => :boolean
+  (if (and (object? value)
+           (.slot? value 'kind)
+           (eq? (.ref value 'kind)
+                +yuanxu-graph-node-prototype-kind+))
+    #t #f))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph-node-list? value)
+(def (yuanxu-graph-node-list? value) => :boolean
   (yuanxu-graph-list-of? yuanxu-graph-node? value))
 
 ;; : (-> YuanxuGraphNode Object)
@@ -238,15 +236,14 @@
         (metadata := metadata)
         (runtime-executed := #f))))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph-edge? value)
-  (and (object? value)
-       (.slot? value 'kind)
-       (eq? (.ref value 'kind)
-            +yuanxu-graph-edge-prototype-kind+)))
+(def (yuanxu-graph-edge? value) => :boolean
+  (if (and (object? value)
+           (.slot? value 'kind)
+           (eq? (.ref value 'kind)
+                +yuanxu-graph-edge-prototype-kind+))
+    #t #f))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph-edge-list? value)
+(def (yuanxu-graph-edge-list? value) => :boolean
   (yuanxu-graph-list-of? yuanxu-graph-edge? value))
 
 ;; : (-> YuanxuGraphEdge Object)
@@ -317,12 +314,12 @@
    edges
    (if (null? maybe-metadata) '() (car maybe-metadata))))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph? value)
-  (and (object? value)
-       (.slot? value 'kind)
-       (eq? (.ref value 'kind)
-            +yuanxu-graph-prototype-kind+)))
+(def (yuanxu-graph? value) => :boolean
+  (if (and (object? value)
+           (.slot? value 'kind)
+           (eq? (.ref value 'kind)
+                +yuanxu-graph-prototype-kind+))
+    #t #f))
 
 ;; : (-> YuanxuGraph Object)
 (def (yuanxu-graph-id graph-value)
@@ -393,12 +390,12 @@
                       (car maybe-metadata)))
     (cons 'runtime-executed #f))))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph-analysis? value)
-  (and (object? value)
-       (.slot? value 'kind)
-       (eq? (.ref value 'kind)
-            +yuanxu-graph-analysis-prototype-kind+)))
+(def (yuanxu-graph-analysis? value) => :boolean
+  (if (and (object? value)
+           (.slot? value 'kind)
+           (eq? (.ref value 'kind)
+                +yuanxu-graph-analysis-prototype-kind+))
+    #t #f))
 
 ;; : (-> Object [[Object]] [[Object]] [[Number Number]] [Alist]
 ;;       [Alist] YuanxuGraphLoopAnalysis)
@@ -435,12 +432,12 @@
     (cons 'metadata (if (null? maybe-metadata) '() (car maybe-metadata)))
     (cons 'runtime-executed #f))))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph-loop-analysis? value)
-  (and (object? value)
-       (.slot? value 'kind)
-       (eq? (.ref value 'kind)
-            +yuanxu-graph-loop-analysis-prototype-kind+)))
+(def (yuanxu-graph-loop-analysis? value) => :boolean
+  (if (and (object? value)
+           (.slot? value 'kind)
+           (eq? (.ref value 'kind)
+                +yuanxu-graph-loop-analysis-prototype-kind+))
+    #t #f))
 
 ;; : (-> YuanxuGraphLoopAnalysis Alist)
 (defpoo-final-projection yuanxu-graph-loop-analysis->alist
@@ -465,14 +462,13 @@
     (metadata (.ref checked-analysis 'metadata))
     (runtime-executed (.ref checked-analysis 'runtime-executed)))))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph-analysis-id-list? value)
-  (list? value))
+(def (yuanxu-graph-analysis-id-list? value) => :boolean
+  (if (list? value) #t #f))
 
-;; : (-> Object Boolean)
-(def (yuanxu-graph-analysis-maybe-list? value)
-  (or (not value)
-      (list? value)))
+(def (yuanxu-graph-analysis-maybe-list? value) => :boolean
+  (if (or (not value)
+          (list? value))
+    #t #f))
 
 ;; : (-> YuanxuGraphAnalysis Alist)
 (defpoo-final-projection
