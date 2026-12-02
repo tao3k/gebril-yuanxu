@@ -24,13 +24,14 @@
         yuanxu-module-interface-authoring
         yuanxu-module-interface-metadata)
 
-(def (yuanxu-module-kind=? value expected)
-  (cond
-   ((and (string? value) (string? expected))
-    (string=? value expected))
-   (else (equal? value expected))))
+(def (yuanxu-module-kind=? value expected) => :boolean
+  (if (cond
+       ((and (string? value) (string? expected))
+        (string=? value expected))
+       (else (equal? value expected)))
+    #t #f))
 
-(def (yuanxu-module-object-ref/default object slot-name default-value)
+(def (yuanxu-module-object-ref/default object (slot-name : :symbol) default-value)
   (if (and (object? object) (.slot? object slot-name))
     (.ref object slot-name)
     default-value))
@@ -42,7 +43,7 @@
    ((list? value) value)
    (else '())))
 
-(def (yuanxu-module-interface-schema-index schema-object)
+(def (yuanxu-module-interface-schema-index (schema-object :~ object?))
   (let ((index (make-hash-table))
         (slots (.ref schema-object 'effective-slots)))
       (for-each
@@ -62,7 +63,7 @@
   (let* ((profile ModuleAuthoringProfileContract)
          (executor (.ref (.ref profile 'responsibilities) 'executor))
          (role-value (.ref ModuleSourceRoleContract 'value-contract)))
-    (def (checks descriptor keys)
+    (def (checks (descriptor :~ object?) (keys : :list))
       (map (lambda (key) (make-owned-method-check descriptor key (.ref descriptor key))) keys))
     (append
       (checks profile '(.validate))
@@ -71,7 +72,7 @@
                   (list profile executor ModuleSourceRoleContract)))))
 (def validate-authoring-profile (cut validate ModuleAuthoringProfileContract <>))
 
-(def (make-module-interface prototype interface-id-value schema-object
+(def (make-module-interface (prototype :~ object?) interface-id-value (schema-object :~ object?)
                             metadata-value authoring-value)
   (let (admitted-authoring
         ;; Contributed validators and responsibility producers can create and
@@ -84,19 +85,19 @@
         authoring: admitted-authoring
         metadata: metadata-value)))
 
-(def (yuanxu-module-interface-id interface)
+(def (yuanxu-module-interface-id (interface :~ object?))
   (.ref interface 'id))
 
-(def (yuanxu-module-interface-schemas interface)
+(def (yuanxu-module-interface-schemas (interface :~ object?))
   (.ref interface 'schemas))
 
-(def (yuanxu-module-interface-schema-spec interface option-id)
+(def (yuanxu-module-interface-schema-spec (interface :~ object?) option-id)
   (let (index (.ref interface 'schema-index))
     (and (hash-table? index)
          (hash-get index option-id))))
 
-(def (yuanxu-module-interface-authoring interface)
+(def (yuanxu-module-interface-authoring (interface :~ object?))
   (.ref interface 'authoring))
 
-(def (yuanxu-module-interface-metadata interface)
+(def (yuanxu-module-interface-metadata (interface :~ object?))
   (.ref interface 'metadata))

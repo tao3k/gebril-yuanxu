@@ -64,37 +64,31 @@
    components edges evidence-obligations lowering-plan diagnostics)
   +feature-bundle-v1-domain-case-projection-kind+)
 
-;; : (-> Object Symbol Boolean)
-(def (poo-kind? value expected-kind)
-  (and (object? value)
-       (.slot? value 'kind)
-       (eq? (.ref value 'kind) expected-kind)))
+(def (poo-kind? value (expected-kind : :symbol)) => :boolean
+  (if (and (object? value)
+           (.slot? value 'kind)
+           (eq? (.ref value 'kind) expected-kind))
+    #t #f))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-domain-case-projection? value)
+(def (feature-bundle-v1-domain-case-projection? value) => :boolean
   (poo-kind? value +feature-bundle-v1-domain-case-projection-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-domain-case-diagnostic? value)
+(def (feature-bundle-v1-domain-case-diagnostic? value) => :boolean
   (poo-kind? value +feature-bundle-v1-domain-case-diagnostic-kind+))
 
-;; : (forall (a) (-> (List a) [(Pair Integer a)]))
-;; : (-> List List)
-(def (indexed-values values)
-  (map list (iota (length values)) values))
+(def (indexed-values (items : :list))
+  (map list (iota (length items)) items))
 
-;; : (-> Object Symbol Boolean)
-(def (resolved-handoff-kind? value expected-kind)
-  (and (object? value)
-       (.slot? value 'handoff-kind)
-       (eq? (.ref value 'handoff-kind) expected-kind)))
+(def (resolved-handoff-kind? value (expected-kind : :symbol)) => :boolean
+  (if (and (object? value)
+           (.slot? value 'handoff-kind)
+           (eq? (.ref value 'handoff-kind) expected-kind))
+    #t #f))
 
-;; : (-> PooFeatureResolvedRuntimeHandoff Symbol)
-(def (resolved-handoff-owner-id value)
+(def (resolved-handoff-owner-id (value :~ object?))
   (.ref (.ref (.ref value 'projection-binding) 'projection) 'owner-id))
 
-;; : (-> List List)
-(def (component-entry indexed-component)
+(def (component-entry (indexed-component : :pair))
   (let ((index (car indexed-component))
         (component (cadr indexed-component)))
     (list
@@ -103,39 +97,34 @@
      index
      component)))
 
-;; : (-> PooFeatureResolvedRuntimeHandoff List)
-(def (bundle-handoff-entry handoff)
+(def (bundle-handoff-entry (handoff :~ object?))
   (list
    (feature-bundle-v1-lower-compact-id
     'component (resolved-handoff-owner-id handoff))
    handoff))
 
-;; : (-> List List Boolean)
-(def (entry<? left right)
-  (feature-bundle-v1-compact-id<? (car left) (car right)))
+(def (entry<? (left : :pair) (right : :pair)) => :boolean
+  (if (feature-bundle-v1-compact-id<? (car left) (car right)) #t #f))
 
-;; : (-> [List] [List])
-(def (sorted-entries entries)
+(def (sorted-entries (entries : :list))
   (list-sort entry<? entries))
 
-;; : (-> [List] Boolean)
-(def (adjacent-duplicate-entry? entries)
-  (and (pair? entries)
-       (pair? (cdr entries))
-       (or (feature-bundle-v1-compact-id=?
-            (caar entries) (caadr entries))
-           (adjacent-duplicate-entry? (cdr entries)))))
+(def (adjacent-duplicate-entry? entries) => :boolean
+  (if (and (pair? entries)
+           (pair? (cdr entries))
+           (or (feature-bundle-v1-compact-id=?
+                (caar entries) (caadr entries))
+               (adjacent-duplicate-entry? (cdr entries))))
+    #t #f))
 
-;; : (-> PooFeaturePolicyStrategyBinding Symbol Symbol Symbol)
-(def (effective-algebra-id policy-strategy-binding slot fallback)
+(def (effective-algebra-id (policy-strategy-binding :~ object?) (slot : :symbol) (fallback : :symbol))
   (let ((binding (.ref policy-strategy-binding slot)))
     (if (.ref binding 'algebra-id)
         (.ref binding 'algebra-id)
         fallback)))
 
-;; : (-> Symbol Symbol Symbol Integer PooCaseComponent MaybeFeatureResolvedRuntimeHandoff PooFeatureBundleV1Component)
 (def (project-component
-      case-id policy-id strategy-id component-index component handoff)
+      case-id policy-id strategy-id (component-index : :integer) (component :~ object?) handoff)
   (let* ((component-id (.ref component 'component-id))
          (type-id (.ref (.ref component 'type-contract) 'type-id))
          (adapter-binding
@@ -162,18 +151,16 @@
          +feature-bundle-v1-no-projection-id+)
      component-index)))
 
-;; : (-> Symbol Symbol Symbol [List] [List] List)
 (def (merge-components-and-handoffs
-      case-id policy-id strategy-id component-entries handoff-entries)
+      case-id policy-id strategy-id (component-entries : :list) (handoff-entries : :list))
   (merge-components-and-handoffs/ordered
    case-id policy-id strategy-id component-entries handoff-entries '()))
 
 ;;; This is an ordered two-stream merge, not a map-shaped transform. Keeping
 ;;; the recursion in a named owner makes its O(components + handoffs) contract
 ;;; explicit without disguising it as a generic accumulator loop.
-;; : (-> Symbol Symbol Symbol [List] [List] [PooFeatureBundleV1Component] List)
 (def (merge-components-and-handoffs/ordered
-      case-id policy-id strategy-id components handoffs result)
+      case-id policy-id strategy-id (components : :list) (handoffs : :list) (result : :list))
   (cond
    ((null? components)
     (if (null? handoffs)
@@ -192,9 +179,8 @@
     (merge-component-and-handoff-heads
      case-id policy-id strategy-id components handoffs result))))
 
-;; : (-> Symbol Symbol Symbol [List] [List] [PooFeatureBundleV1Component] List)
 (def (merge-component-and-handoff-heads
-      case-id policy-id strategy-id components handoffs result)
+      case-id policy-id strategy-id (components : :pair) (handoffs : :pair) (result : :list))
   (let* ((component-entry (car components))
          (handoff-entry (car handoffs))
          (component-id (car component-entry))
@@ -221,8 +207,7 @@
          (cadr handoff-entry))
         result))))))
 
-;; : (-> Symbol [PooCaseComponent] [PooFeatureBundleV1Edge])
-(def (project-component-edges case-id components)
+(def (project-component-edges case-id (components : :list))
   (append-map
    (lambda (component)
      (map
@@ -236,8 +221,7 @@
       (indexed-values (.ref component 'parent-component-ids))))
    components))
 
-;; : (-> Symbol [PooFeatureResolvedRuntimeHandoff] [PooFeatureBundleV1Evidence])
-(def (project-evidence-obligations case-id resolved-handoffs)
+(def (project-evidence-obligations case-id (resolved-handoffs : :list))
   (map
    (lambda (indexed-handoff)
      (let ((index (car indexed-handoff))
@@ -257,30 +241,27 @@
             handoff))
      resolved-handoffs))))
 
-;; : (-> Symbol Object Object MaybeSymbol MaybeInteger Object Object List List List Object PooFeatureBundleV1DomainCaseProjection)
 (def (rejected-projection/context
-      code subject detail bundle-id bundle-epoch runtime-handoff-plan assembly
-      components edges evidence-obligations lowering-plan)
+      (code : :symbol) subject detail bundle-id bundle-epoch runtime-handoff-plan assembly
+      (components : :list) (edges : :list) (evidence-obligations : :list) lowering-plan)
   (feature-bundle-v1-domain-case-projection
    'rejected #f bundle-id bundle-epoch runtime-handoff-plan assembly
    components edges evidence-obligations lowering-plan
    (list
     (feature-bundle-v1-domain-case-diagnostic code subject detail))))
 
-;; : (-> Symbol Object Object PooFeatureBundleV1DomainCaseProjection)
-(def (rejected-projection code subject detail)
+(def (rejected-projection (code : :symbol) subject detail)
   (rejected-projection/context
    code subject detail #f #f #f #f '() '() '() #f))
 
-;; : (-> Object Boolean)
-(def (accepted-runtime-handoff-plan? value)
-  (with-catch
-   (lambda (_failure) #f)
-   (lambda ()
-     (eq? (require-feature-runtime-handoff-plan value) value))))
+(def (accepted-runtime-handoff-plan? value) => :boolean
+  (if (with-catch
+       (lambda (_failure) #f)
+       (lambda ()
+         (eq? (require-feature-runtime-handoff-plan value) value)))
+    #t #f))
 
-;; : (-> Integer PooFeatureRuntimeHandoffPlan PooFeatureBundleV1DomainCaseProjection)
-(def (project-ready-runtime-handoff-plan bundle-epoch runtime-handoff-plan)
+(def (project-ready-runtime-handoff-plan bundle-epoch (runtime-handoff-plan :~ object?))
   (let* ((adapter-projection-binding
           (.ref runtime-handoff-plan 'adapter-projection-binding))
          (assembly (.ref adapter-projection-binding 'assembly))

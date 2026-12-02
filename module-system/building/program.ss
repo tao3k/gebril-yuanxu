@@ -27,7 +27,7 @@ prelude: :gerbil/core
 ;; The compiler's link closure includes runtime: declarations made while
 ;; expanding macros. Only its executable loader plan describes activation.
 ;; Do not initialize a linked role merely because expansion registered it.
-(def (program-loader-imports context)
+(def (program-loader-imports (context :~ module-context?))
   (def (loads form)
     (match form
       (['begin forms ...] (append-map loads forms))
@@ -36,7 +36,7 @@ prelude: :gerbil/core
   (parameterize ((current-expander-context context))
     (loads (apply-generate-loader (module-context-code context)))))
 
-(def (program-bootstrap-contexts root contexts)
+(def (program-bootstrap-contexts root (contexts :~ hash-table?))
   (def seen (make-hash-table-eq))
   (def (walk context)
     (def id (expander-context-id context))
@@ -55,22 +55,23 @@ prelude: :gerbil/core
   (walk root)
   seen)
 
-(def (system-context? context)
+(def (system-context? context) => :boolean
   (let (id (symbol->string (expander-context-id context)))
-    (or (string-prefix? "gerbil/" id) (string-prefix? "std/" id))))
+    (if (or (string-prefix? "gerbil/" id) (string-prefix? "std/" id)) #t #f)))
 
 ;; Namespace ordering and installed object availability are different facts.
 ;; A tools module may ship only .scm; compile that source through the ordinary
 ;; programme archive path instead of claiming a reusable installed AOT object.
-(def (installed-aot? id scm)
-  (and (or (string-prefix? "gerbil/" id) (string-prefix? "std/" id))
-       (file-exists? (string-append (path-strip-extension scm) ".c"))
-       (file-exists? (string-append (path-strip-extension scm) ".o"))))
+(def (installed-aot? (id : :string) (scm : :string)) => :boolean
+  (if (and (or (string-prefix? "gerbil/" id) (string-prefix? "std/" id))
+           (file-exists? (string-append (path-strip-extension scm) ".c"))
+           (file-exists? (string-append (path-strip-extension scm) ".o")))
+    #t #f))
 
 ;; Template imports carry runtime values without eager initialization. Follow
 ;; their native Contexts, including their runtime dependency closure, instead
 ;; of relying on which macro carriers happened to initialize in the observer.
-(def (program-template-contexts roots)
+(def (program-template-contexts (roots : :list))
   (def seen (make-hash-table-eq))
   (def result '())
   (def (template-source entry)
@@ -83,7 +84,7 @@ prelude: :gerbil/core
      ((and (module-import? entry) (negative? (module-import-phi entry)))
       (module-export-context (module-import-source entry)))
      (else #f)))
-  (def (walk context deferred?)
+  (def (walk context (deferred? : :boolean))
     (def id (expander-context-id context))
     (unless (hash-key? seen id)
       (hash-put! seen id #t)
@@ -100,7 +101,7 @@ prelude: :gerbil/core
   (for-each (lambda (context) (walk context #f)) roots)
   (reverse result))
 
-(def (yuanxu-project-compiled-program entry output-dir (runtime-imports [])
+(def (yuanxu-project-compiled-program (entry : :symbol) (output-dir : :string) (runtime-imports : :list := [])
        gsc-options: (gsc-options []))
   (let* ((native-gsc-options
            gsc-options)
@@ -190,10 +191,10 @@ prelude: :gerbil/core
                  ("link_options" (list->vector link-options)))))))))
 
 
-(def (yuanxu-clean-compiled-program output-dir)
+(def (yuanxu-clean-compiled-program (output-dir : :string))
   (def manifest (path-expand program-manifest-file output-dir))
   (def metadata (path-expand program-metadata-directory output-dir))
-  (def (product-exists? path expected)
+  (def (product-exists? (path : :string) (expected : :symbol))
     (let (kind (module-source-type path))
       (when (and kind (not (eq? kind expected)))
         (error "unexpected selected program product type" path kind))
@@ -229,7 +230,7 @@ prelude: :gerbil/core
       (append (map (cut path-expand <> output-dir)
                    (list program-stub-file program-observation-file))
               (delete-duplicates/hash copies))))
-  (def (remove-empty-directory directory)
+  (def (remove-empty-directory (directory : :string))
     (when (and (product-exists? directory 'directory)
                (null? (directory-files (list path: directory ignore-hidden: 'dot-and-dot-dot))))
       (delete-directory directory)))
@@ -239,13 +240,14 @@ prelude: :gerbil/core
   (remove-empty-directory output-dir))
 
 
-(def (program-register-builtins! stub modules metadata contexts aliases)
-  (def (runtime-load? path)
+(def (program-register-builtins! (stub : :string) (modules : :list) (metadata : :list) (contexts :~ hash-table?) (aliases : :list))
+  (def (runtime-load? (path : :string)) => :boolean
     ;; Gerbil emits loader wrappers for its language modules, even when
     ;; compile-exe has no static body for them. Their underlying runtime
     ;; modules already belong to the native programme.
-    (or (not (or (equal? path "gerbil/core") (string-prefix? "gerbil/core/" path)))
-        (positive? (file-info-size (file-info (find-static-module-file path))))))
+    (if (or (not (or (equal? path "gerbil/core") (string-prefix? "gerbil/core/" path)))
+            (positive? (file-info-size (file-info (find-static-module-file path)))))
+      #t #f))
   (def eager-aliases
     (filter-map (lambda (alias) (and (member (cdr alias) modules) (car alias)))
                 aliases))
@@ -280,7 +282,7 @@ prelude: :gerbil/core
         (newline port)
         (for-each (lambda (form) (write form port) (newline port)) forms)))))
 
-(def (program-observe-metadata imports output-dir)
+(def (program-observe-metadata (imports : :list) (output-dir : :string))
   (if (null? imports) '()
     (let* ((observation (path-expand program-observation-file output-dir))
            (expression
@@ -298,7 +300,7 @@ prelude: :gerbil/core
       (unless (= status 0) (error "compiler metadata observation failed" status))
       (call-with-input-file observation read))))
 
-(def (program-metadata-modules imports output-dir builtin templates)
+(def (program-metadata-modules (imports : :list) (output-dir : :string) (builtin : :list) (templates : :list))
     ;; Additional library runtime dependencies are lazy too. In particular,
     ;; compiler/base constructs classes and cannot precede runtime/MOP setup.
     ;; Never merge these contexts into compile-exe's eager bootstrap order.

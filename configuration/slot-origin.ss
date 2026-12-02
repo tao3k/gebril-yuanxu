@@ -16,7 +16,7 @@
 
 ;; Called only on a fresh authoring object. Wrapping a specification does not
 ;; invoke it, its inherited computation, or any other field.
-(def (source-object-slots object rows)
+(def (source-object-slots (object :~ object?) (rows : :list))
   ;; Defaults are not winning direct method specifications. In particular a
   ;; runtime method/default pair must never relabel the method as its default.
   (def methods (filter (lambda (row) (not (eq? (list-ref row 4) '?))) rows))
@@ -46,7 +46,7 @@
 (defstruct slot-sources (visible observed opaque?) final: #t)
 ;; A runtime assignment or an unknown winning specification stops attribution.
 ;; Retain observed ancestor specifications for conservative currentness checks.
-(def (slot-origins object name)
+(def (slot-origins (object :~ object?) (name : :symbol))
   ;; Walk the public C4 snapshot and query just this name on each prototype.
   (def precedence (compute-precedence-list! object))
   (def assigned? (object-slot-assigned? object name))
@@ -69,7 +69,7 @@
 
 ;; Walk the requested object path only. Keep the deepest known declaration;
 ;; A known ancestor cannot supply an exact locator for an opaque child write.
-(def (field-slot-origins object path)
+(def (field-slot-origins object (path : :list))
   (let walk ((value object) (tail path) (found '()))
     (if (or (null? tail) (not (object? value))) found
       (let* ((name (car tail)) (sources (slot-origins value name))
@@ -84,7 +84,7 @@
         (if (or (null? (cdr tail)) (not (.slot? value name))) next
           (walk (.ref value name) (cdr tail) next))))))
 
-(def (admit-origins! origins)
+(def (admit-origins! (origins : :list))
   ;; A specification's retained inputs are data. Share physical observations
   ;; across inherited specifications here, ending BEFORE any slot getter runs.
   ;; In particular, the recursive path walker below must stay outside this
@@ -98,7 +98,7 @@
               (error "Scheme configuration source unavailable" (located-slot-location spec)))
             (module-source-admit-current! (located-slot-inputs spec)
               "Scheme configuration source changed")) origins)))))
-(def (admit-field-sources! object paths)
+(def (admit-field-sources! object (paths : :list))
   (for-each
     (lambda (path)
       (let walk ((value object) (tail path))
@@ -108,12 +108,12 @@
             (walk (.ref value (car tail)) (cdr tail)))))) paths))
 
 ;; Expose a value projection, never the private snapshot or mutable specification.
-(def (origin-value spec)
+(def (origin-value (spec : located-slot))
   (let (row (located-slot-location spec))
     (.o kind: 'scheme-slot source: (cadr row)
         line: (caddr row) column: (cadddr row)
         operation: (list-ref row 4))))
-(def (field-slot-origins/value object path)
+(def (field-slot-origins/value object (path : :list))
   (let (origins (field-slot-origins object path))
     (admit-origins! origins)
     (map origin-value origins)))

@@ -7,7 +7,7 @@
 (def result (admit-selected-profile FixturePolicy Release context))
 (def descriptor (.get result effective-contract))
 (def entries (.get result responsibility-evidence))
-(def (entry-for evidence name)
+(def (entry-for (evidence :~ object?) (name : :symbol))
   (car (filter (lambda (entry) (eq? (.get entry responsibility) name))
                (.get evidence responsibility-evidence))))
 (check 'automatic-accepted (receipt-ok? descriptor Release context result))

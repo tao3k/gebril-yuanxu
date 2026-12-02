@@ -42,7 +42,7 @@
 
 ;; Horizontal same-band peer combination (INV-4 & INV-5):
 ;; Returns (values ok? merged-or-#f diagnostic-or-#f).
-(def (combine-peer-values module-id slot-spec left-src left-val right-src right-val)
+(def (combine-peer-values (module-id : :symbol) (slot-spec :~ object?) left-src left-val right-src right-val)
   (let ((combiner (.ref slot-spec 'combiner))
         (slot-name (.ref slot-spec 'name))
         (meet-fn (.ref slot-spec 'meet-fn)))
@@ -72,7 +72,7 @@
 ;; Vertical cross-band C4 composition (Band_low < Band_high):
 ;; Higher band overrides `exclusive`, refines `refine`, unions `union`, and
 ;; ALWAYS monotonically meets `meet` (INV-5: escalation is unrepresentable).
-(def (apply-band-value slot-spec lower-val higher-val)
+(def (apply-band-value (slot-spec :~ object?) lower-val higher-val)
   (let ((combiner (.ref slot-spec 'combiner))
         (meet-fn (.ref slot-spec 'meet-fn)))
     (case combiner
@@ -86,7 +86,7 @@
 
 ;; Merge a list of (source-id . value) contributions belonging to the SAME C4 band.
 ;; Returns (values ok? combined-val diagnostics).
-(def (merge-band-contributions module-id slot-spec entries)
+(def (merge-band-contributions (module-id : :symbol) (slot-spec :~ object?) (entries : :list))
   (cond
    ((null? entries) (values #t #f '()))
    ((null? (cdr entries)) (values #t (cdr (car entries)) '()))

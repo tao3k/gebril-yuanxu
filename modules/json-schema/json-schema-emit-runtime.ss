@@ -52,39 +52,35 @@
 (export #t yuanxu-json-schema-null?)
 
 ;; yuanxu-json-schema-any?
-;;   : (-> JsonSchemaDatum Boolean)
 ;;   | doc m%
 ;;       Accept any value for fallback schemas that are still proof-visible
 ;;       through metadata and diagnostics.
 ;;     %
-(def (yuanxu-json-schema-any? _value)
+(def (yuanxu-json-schema-any? _value) => :boolean
   #t)
 
 
 ;; yuanxu-json-schema-json-object-value?
-;;   : (-> JsonSchemaDatum Boolean)
 ;;   | doc m%
 ;;       Delegate object recognition to the contract functional boundary.
 ;;     %
-(def (yuanxu-json-schema-json-object-value? value)
-  (yuanxu-contract-json-object? value))
+(def (yuanxu-json-schema-json-object-value? value) => :boolean
+  (if (yuanxu-contract-json-object? value) #t #f))
 
 ;; yuanxu-json-schema-json-array-value?
-;;   : (-> JsonSchemaDatum Boolean)
 ;;   | doc m%
 ;;       Array schemas determine list/vector interpretation, including arrays
 ;;       of records. Wire producers use vectors/hashes to avoid ambiguity.
 ;;     %
-(def (yuanxu-json-schema-json-array-value? value)
-  (or (vector? value) (list? value)))
+(def (yuanxu-json-schema-json-array-value? value) => :boolean
+  (if (or (vector? value) (list? value)) #t #f))
 
 ;; yuanxu-json-schema-integer-value?
-;;   : (-> JsonSchemaDatum Boolean)
 ;;   | doc m%
 ;;       Keep integer predicate naming stable for generated contract metadata.
 ;;     %
-(def (yuanxu-json-schema-integer-value? value)
-  (integer? value))
+(def (yuanxu-json-schema-integer-value? value) => :boolean
+  (if (integer? value) #t #f))
 
 ;; yuanxu-json-schema-symbol-string
 ;;   : (-> JsonSchemaKey String)
@@ -96,11 +92,10 @@
       "json-schema"))
 
 ;; yuanxu-json-schema-contract-key
-;;   : (-> Symbol Symbol Symbol)
 ;;   | doc m%
 ;;       Build the generated slot contract key from object and slot identity.
 ;;     %
-(def (yuanxu-json-schema-contract-key object-key slot)
+(def (yuanxu-json-schema-contract-key (object-key : :symbol) (slot : :symbol))
   (string->symbol
    (string-append
     (yuanxu-json-schema-symbol-string object-key)
@@ -108,41 +103,37 @@
     (yuanxu-json-schema-symbol-string slot))))
 
 ;; yuanxu-json-schema-const-predicate
-;;   : (-> JsonSchemaDatum JsonSchemaPredicate)
 ;;   | doc m%
 ;;       Build a reusable equality predicate for `const` schemas.
 ;;     %
-(def (yuanxu-json-schema-const-predicate expected)
+(def (yuanxu-json-schema-const-predicate expected) => :procedure
   (lambda (value)
     (equal? value expected)))
 
 ;; yuanxu-json-schema-enum-predicate
-;;   : (-> [JsonSchemaDatum] JsonSchemaPredicate)
 ;;   | doc m%
 ;;       Build a reusable membership predicate for `enum` schemas.
 ;;     %
-(def (yuanxu-json-schema-enum-predicate values)
+(def (yuanxu-json-schema-enum-predicate (items : :list)) => :procedure
   (lambda (value)
-    (yuanxu-contract-member? value values)))
+    (yuanxu-contract-member? value items)))
 
 ;; yuanxu-json-schema-nullable-predicate
-;;   : (-> JsonSchemaPredicate JsonSchemaPredicate)
 ;;   | doc m%
 ;;       Build a nullable predicate without re-reading the normalized node.
 ;;     %
-(def (yuanxu-json-schema-nullable-predicate predicate)
+(def (yuanxu-json-schema-nullable-predicate (predicate : :procedure)) => :procedure
   (lambda (value)
     (or (yuanxu-json-schema-null? value)
         (predicate value))))
 
 ;; yuanxu-json-schema-array-predicate
-;;   : (-> JsonSchemaPredicate JsonSchemaPredicate)
 ;;   | doc m%
 ;;       Build a homogeneous array predicate from the already-emitted item
 ;;       predicate. Runtime checks stay bounded to one list scan and do not
 ;;       interpret the normalized schema again.
 ;;     %
-(def (yuanxu-json-schema-array-predicate item-predicate . maybe-metadata)
+(def (yuanxu-json-schema-array-predicate (item-predicate : :procedure) . maybe-metadata)
   (let* ((metadata (if (null? maybe-metadata) '() (car maybe-metadata)))
          (min-items (yuanxu-json-schema-metadata-ref metadata 'min-items #f))
          (max-items (yuanxu-json-schema-metadata-ref metadata 'max-items #f)))
@@ -153,8 +144,7 @@
                   (or (not max-items) (<= (length items) max-items))
                   (yuanxu-contract-all? item-predicate items)))))))
 
-;; : (-> JsonSchemaMetadata Symbol JsonSchemaDatum JsonSchemaDatum)
-(def (yuanxu-json-schema-metadata-ref metadata key default)
+(def (yuanxu-json-schema-metadata-ref (metadata : :list) (key : :symbol) default)
   (let ((found (assoc key metadata)))
     (if found (cdr found) default)))
 
@@ -188,15 +178,15 @@
           value))
       default)))
 
-;; : (-> JsonSchemaKey JsonSchemaKey Boolean)
-(def (yuanxu-json-schema-schema-key=? left right)
-  (cond
-   ((equal? left right) #t)
-   ((and (symbol? left) (string? right))
-    (string=? (symbol->string left) right))
-   ((and (string? left) (symbol? right))
-    (string=? left (symbol->string right)))
-   (else #f)))
+(def (yuanxu-json-schema-schema-key=? left right) => :boolean
+  (if (cond
+       ((equal? left right) #t)
+       ((and (symbol? left) (string? right))
+        (string=? (symbol->string left) right))
+       ((and (string? left) (symbol? right))
+        (string=? left (symbol->string right)))
+       (else #f))
+    #t #f))
 
 ;; : (-> JsonSchemaKey JsonSchemaKey)
 (def (yuanxu-json-schema-schema-key->string key)
@@ -205,8 +195,7 @@
    ((symbol? key) (symbol->string key))
    (else key)))
 
-;; : (-> YuanxuJsonSchemaNode JsonSchemaPredicate)
-(def (yuanxu-json-schema-string-predicate node)
+(def (yuanxu-json-schema-string-predicate (node :~ yuanxu-json-schema-node?)) => :procedure
   (let ((schema (yuanxu-json-schema-node-value node)))
     (lambda (value)
       (and (string? value)
@@ -223,17 +212,16 @@
                        pattern
                        value))))))))
 
-;; : (-> JsonSchemaPattern String Boolean)
-(def (yuanxu-json-schema-pattern-runtime-match? pattern value)
-  (with-catch
-   (lambda (_error) #f)
-   (lambda ()
-     (if (string? pattern)
-       (if (pregexp-match (pregexp pattern) value) #t #f)
-       #f))))
+(def (yuanxu-json-schema-pattern-runtime-match? pattern value) => :boolean
+  (if (with-catch
+       (lambda (_error) #f)
+       (lambda ()
+         (if (string? pattern)
+           (if (pregexp-match (pregexp pattern) value) #t #f)
+           #f)))
+    #t #f))
 
-;; : (-> YuanxuJsonSchemaNode JsonSchemaPredicate JsonSchemaPredicate)
-(def (yuanxu-json-schema-number-predicate node base-predicate)
+(def (yuanxu-json-schema-number-predicate (node :~ yuanxu-json-schema-node?) (base-predicate : :procedure)) => :procedure
   (let ((schema (yuanxu-json-schema-node-value node)))
     (lambda (value)
       (and (base-predicate value)
@@ -248,8 +236,7 @@
                   (or (not exclusive-minimum) (> value exclusive-minimum))
                   (or (not exclusive-maximum) (< value exclusive-maximum))))))))
 
-;; : (-> YuanxuJsonSchemaNode JsonSchemaPredicate)
-(def (yuanxu-json-schema-object-predicate node)
+(def (yuanxu-json-schema-object-predicate (node :~ yuanxu-json-schema-node?)) => :procedure
   (let ((schema (yuanxu-json-schema-node-value node))
         (metadata (yuanxu-json-schema-node-metadata node)))
     (lambda (value)
@@ -304,21 +291,20 @@
         rows))
     rows))
 
-;; : (-> YuanxuJsonSchemaObject JsonSchemaRuntimeObjectRows Boolean)
-(def (yuanxu-json-schema-object-children-valid? schema value)
+(def (yuanxu-json-schema-object-children-valid? schema (value : :list)) => :boolean
   (if (yuanxu-json-schema-object? schema)
-    (and (yuanxu-json-schema-object-properties-valid?
-          (yuanxu-json-schema-object-properties schema)
-          value)
-         (yuanxu-json-schema-object-pattern-properties-valid?
-          (yuanxu-json-schema-object-properties schema)
-          (yuanxu-json-schema-object-pattern-properties schema)
-          (yuanxu-json-schema-object-additional-properties schema)
-          value))
+    (if (and (yuanxu-json-schema-object-properties-valid?
+              (yuanxu-json-schema-object-properties schema)
+              value)
+             (yuanxu-json-schema-object-pattern-properties-valid?
+              (yuanxu-json-schema-object-properties schema)
+              (yuanxu-json-schema-object-pattern-properties schema)
+              (yuanxu-json-schema-object-additional-properties schema)
+              value))
+      #t #f)
     #t))
 
 ;; yuanxu-json-schema-object-properties-valid?
-;;   : (-> [YuanxuJsonSchemaProperty] JsonSchemaRuntimeObjectRows Boolean)
 ;;   | doc m%
 ;;       Validate static object properties against the emitted property
 ;;       predicates while treating missing optional properties as valid.
@@ -331,7 +317,7 @@
 ;;     %
 ;; Invariants: object validation keeps property, pattern, and additional
 ;; property checks as composable predicates so policy facts stay inspectable.
-(def (yuanxu-json-schema-object-properties-valid? properties value)
+(def (yuanxu-json-schema-object-properties-valid? (properties : :list) (value : :list)) => :boolean
   (if (every
        (lambda (property)
          (let* ((name (yuanxu-json-schema-property-name property))
@@ -346,7 +332,6 @@
     #f))
 
 ;; yuanxu-json-schema-object-pattern-properties-valid?
-;;   : (-> [YuanxuJsonSchemaProperty] [YuanxuJsonSchemaPatternProperty] JsonSchemaAdditionalProperties JsonSchemaRuntimeObjectRows Boolean)
 ;;   | doc m%
 ;;       Validate dynamic object entries against pattern properties, falling
 ;;       back to the additional-properties policy only when no pattern matches.
@@ -358,7 +343,7 @@
 ;;       ```
 ;;     %
 (def (yuanxu-json-schema-object-pattern-properties-valid?
-      properties pattern-properties additional-properties value)
+      (properties : :list) (pattern-properties : :list) additional-properties (value : :list)) => :boolean
   (if (every
        (lambda (entry)
          (let* ((key (car entry))
@@ -378,8 +363,7 @@
     #t
     #f))
 
-;; : (-> [YuanxuJsonSchemaPatternProperty] JsonSchemaKey [YuanxuJsonSchemaPatternProperty])
-(def (yuanxu-json-schema-matching-runtime-pattern-properties pattern-properties key)
+(def (yuanxu-json-schema-matching-runtime-pattern-properties (pattern-properties : :list) key)
   (let ((runtime-key (yuanxu-json-schema-schema-key->string key)))
     (filter-map
      (lambda (pattern-property)
@@ -390,7 +374,6 @@
      pattern-properties)))
 
 ;; yuanxu-json-schema-pattern-runtime-valid?
-;;   : (-> [YuanxuJsonSchemaPatternProperty] JsonSchemaDatum Boolean)
 ;;   | doc m%
 ;;       Apply every matched pattern-property predicate to the runtime value and
 ;;       preserve conjunctive JSON Schema semantics.
@@ -401,7 +384,7 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-pattern-runtime-valid? pattern-properties value)
+(def (yuanxu-json-schema-pattern-runtime-valid? (pattern-properties : :list) value) => :boolean
   (if (every
        (lambda (pattern-property)
          ((yuanxu-json-schema-node-predicate
@@ -411,17 +394,16 @@
     #t
     #f))
 
-;; : (-> JsonSchemaAdditionalProperties JsonSchemaDatum Boolean)
-(def (yuanxu-json-schema-additional-runtime-valid? additional-properties value)
-  (cond
-   ((eq? additional-properties #t) #t)
-   ((eq? additional-properties #f) #f)
-   ((yuanxu-json-schema-node? additional-properties)
-    ((yuanxu-json-schema-node-predicate additional-properties) value))
-   (else #t)))
+(def (yuanxu-json-schema-additional-runtime-valid? additional-properties value) => :boolean
+  (if (cond
+       ((eq? additional-properties #t) #t)
+       ((eq? additional-properties #f) #f)
+       ((yuanxu-json-schema-node? additional-properties)
+        ((yuanxu-json-schema-node-predicate additional-properties) value))
+       (else #t))
+    #t #f))
 
 ;; yuanxu-json-schema-static-property-name?
-;;   : (-> [YuanxuJsonSchemaProperty] JsonSchemaKey Boolean)
 ;;   | doc m%
 ;;       Detect whether a runtime object key is already covered by a static
 ;;       property definition before pattern/additional handling runs.
@@ -432,7 +414,7 @@
 ;;       ;; => #f
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-static-property-name? properties key)
+(def (yuanxu-json-schema-static-property-name? (properties : :list) key) => :boolean
   (if (find
        (lambda (property)
          (yuanxu-json-schema-schema-key=?
@@ -443,7 +425,6 @@
     #f))
 
 ;; yuanxu-json-schema-object-entry
-;;   : (-> JsonSchemaRuntimeObjectRows JsonSchemaKey JsonSchemaObjectEntry)
 ;;   | doc m%
 ;;       Return the runtime object entry whose key matches a schema key under
 ;;       the string-or-symbol normalization rule.
@@ -454,35 +435,28 @@
 ;;       ;; => (name . "p")
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-object-entry value key)
+(def (yuanxu-json-schema-object-entry (value : :list) key)
   (find
    (lambda (entry)
      (and (pair? entry)
           (yuanxu-json-schema-schema-key=? (car entry) key)))
    value))
 
-;; yuanxu-json-schema-node-constraints
-;;   : (-> YuanxuJsonSchemaNode Alist)
-;;   | doc m%
-;;       Read normalized constraint metadata from one schema node.
-;;     %
 ;; yuanxu-json-schema-node-predicate-list
-;;   : (-> [YuanxuJsonSchemaNode] [JsonSchemaPredicate])
 ;;   | doc m%
 ;;       Project child schema nodes into predicate closures through the contract
 ;;       SRFI-backed list helper.
 ;;     %
-(def (yuanxu-json-schema-node-predicate-list nodes)
+(def (yuanxu-json-schema-node-predicate-list (nodes : :list))
   (map
    yuanxu-json-schema-node-predicate
    nodes))
 
 ;; yuanxu-json-schema-node-value-kind
-;;   : (-> YuanxuJsonSchemaNode Symbol)
 ;;   | doc m%
 ;;       Map normalized schema node kinds to generated contract value kinds.
 ;;     %
-(def (yuanxu-json-schema-node-value-kind node)
+(def (yuanxu-json-schema-node-value-kind (node :~ yuanxu-json-schema-node?)) => :symbol
   (let (kind (yuanxu-json-schema-node-kind node))
     (cond
      ((eq? kind 'always) 'YuanxuJsonValue)
@@ -501,11 +475,10 @@
      (else 'YuanxuJsonValue))))
 
 ;; yuanxu-json-schema-node-predicate-key
-;;   : (-> YuanxuJsonSchemaNode Symbol)
 ;;   | doc m%
 ;;       Map normalized schema node kinds to generated predicate metadata keys.
 ;;     %
-(def (yuanxu-json-schema-node-predicate-key node)
+(def (yuanxu-json-schema-node-predicate-key (node :~ yuanxu-json-schema-node?)) => :symbol
   (let (kind (yuanxu-json-schema-node-kind node))
     (cond
      ((eq? kind 'always) 'yuanxu-json-schema-any?)
@@ -526,7 +499,6 @@
      (else 'yuanxu-json-schema-any?))))
 
 ;; yuanxu-json-schema-node-predicate
-;;   : (-> YuanxuJsonSchemaNode JsonSchemaPredicate)
 ;;   | result: runtime predicate used by generated slot contracts
 ;;   | doc m%
 ;;       Predicate generation is the only runtime-testing boundary in the JSON
@@ -537,7 +509,7 @@
 ;;       ;; => boolean
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-node-predicate node)
+(def (yuanxu-json-schema-node-predicate (node :~ yuanxu-json-schema-node?))
   (let (kind (yuanxu-json-schema-node-kind node))
     (yuanxu-json-schema-apply-node-constraints
      node
@@ -589,5 +561,3 @@
          (yuanxu-json-schema-node-value node))))
       (else yuanxu-json-schema-any?))
      yuanxu-json-schema-json-array-value?)))
-
-;; : (-> JsonSchemaDatum JsonSchemaDatum)

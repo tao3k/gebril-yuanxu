@@ -20,11 +20,11 @@
 (def cancellation-owner (make-parameter #f))
 (def cancellation-lock (make-mutex 'execution-cancellation))
 (def cancellation-owners '())
-(def (with-cancellation-lock thunk)
+(def (with-cancellation-lock (thunk : :procedure))
   (dynamic-wind
     (lambda () (mutex-lock! cancellation-lock)) thunk
     (lambda () (mutex-unlock! cancellation-lock))))
-(def (interrupt-execution! thread action)
+(def (interrupt-execution! thread (action : :procedure))
   (with-catch
     (lambda (cause)
       (unless (or (inactive-thread-exception? cause) (abandoned-mutex-exception? cause))
@@ -47,7 +47,7 @@
           (when (vector-ref entry 1)
             (error "Ops execution terminated" SIGTERM)))))
     owners))
-(def (call-with-execution-cancellation thunk)
+(def (call-with-execution-cancellation (thunk : :procedure))
   (def owner (current-thread))
   (if (eq? owner (cancellation-owner)) (thunk)
     (let (entry (vector owner #t #f))
@@ -71,7 +71,7 @@
 ;; The enclosing owner must interrupt and join these children on unwind.
 ;; Only that owner receives SIGTERM, so a child cannot start more work
 ;; between its own signal and the owner's cancellation.
-(def (make-execution-child thunk)
+(def (make-execution-child (thunk : :procedure))
   (unless (eq? (cancellation-owner) (current-thread))
     (error "Ops child requires an active cancellation owner"))
   (make-thread
@@ -83,7 +83,7 @@
   (validate ProcessScriptContract script))
 (def (prepare-script-command script (arguments '()))
   (script-command (validate-script script) arguments))
-(def (script-command script arguments)
+(def (script-command (script :~ object?) arguments)
   (unless (and (list? arguments) (every string? arguments))
     (error "Ops arguments must be strings"))
   (let (argv (append (.get script command) arguments))
@@ -114,7 +114,7 @@
         stderr-redirection: stderr-value)))
 
 ;; Runtime adaptation is private. Sample ambient state only during execution.
-(def (process-environment value)
+(def (process-environment (value :~ object?))
   (map (lambda (key) (string-append (symbol->string key) "=" (.ref value key)))
        (list-sort (lambda (a b) (string<? (symbol->string a) (symbol->string b)))
                   (.all-slots value))))
@@ -122,11 +122,11 @@
   (object<-alist
     (map (lambda (entry) (cons (string->symbol (car entry)) (cdr entry)))
          (get-environment-variables))))
-(def (process-exit-code wait-status)
+(def (process-exit-code (wait-status : :integer))
   (if (zero? (bitwise-and wait-status #xff))
     (arithmetic-shift wait-status -8)
     (+ 128 (bitwise-and wait-status #x7f))))
-(def (execute-script prepared environment forward exchange)
+(def (execute-script (prepared :~ object?) (environment :? :list) (forward :? :port) (exchange :? :procedure))
   (let* ((started (real-time)) (exit-status #f)
          (captured-output
           (run-process (.get prepared argv)

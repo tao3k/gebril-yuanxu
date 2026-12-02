@@ -17,6 +17,7 @@
                  yuanxu-observability-diagnostic-severity
                  yuanxu-observability-diagnostic->alist)
         (only-in "./json-schema-ir.ss"
+                 yuanxu-json-schema-diagnostic?
                  yuanxu-json-schema-diagnostic-severity
                  yuanxu-json-schema-diagnostic-reason
                  yuanxu-json-schema-diagnostic-message
@@ -32,7 +33,8 @@
         (only-in "./json-schema-emit.ss"
                  yuanxu-json-schema-node->object-type-contract))
 
-(export make-yuanxu-json-schema-contract-artifact
+(export yuanxu-json-schema-contract-artifact
+        make-yuanxu-json-schema-contract-artifact
         yuanxu-json-schema-contract-artifact?
         yuanxu-json-schema-contract-artifact-kind
         yuanxu-json-schema-contract-artifact-schema
@@ -67,12 +69,10 @@
   transparent: #t
   final: #t)
 
-;; : (-> Alist Symbol Value)
-(def (yuanxu-json-schema-option options key default-value)
+(def (yuanxu-json-schema-option (options : :list) (key : :symbol) default-value)
   (yuanxu-contract-option options key default-value))
 
-;; : (-> YuanxuJsonSchemaDiagnostic YuanxuObservabilityDiagnostic)
-(def (yuanxu-json-schema-diagnostic->observability diagnostic)
+(def (yuanxu-json-schema-diagnostic->observability (diagnostic :~ yuanxu-json-schema-diagnostic?))
   (yuanxu-observability-diagnostic-record
    (yuanxu-json-schema-diagnostic-severity diagnostic)
    'contract
@@ -87,22 +87,21 @@
     (cons 'diagnostic
           (yuanxu-json-schema-diagnostic->alist diagnostic)))))
 
-;; : (-> YuanxuObservabilityDiagnostic Boolean)
-(def (yuanxu-json-schema-diagnostic-fatal? diagnostic)
+(def (yuanxu-json-schema-diagnostic-fatal? diagnostic) => :boolean
   (let (severity (yuanxu-observability-diagnostic-severity diagnostic))
-    (or (eq? severity 'error)
-        (eq? severity 'fatal))))
+    (if (or (eq? severity 'error)
+            (eq? severity 'fatal))
+      #t #f)))
 
-;; : (-> YuanxuJsonSchemaContractArtifact Boolean)
-(def (yuanxu-json-schema-contract-artifact-valid? artifact)
-  (and (yuanxu-json-schema-contract-artifact? artifact)
-       (not
-        (yuanxu-contract-any?
-         yuanxu-json-schema-diagnostic-fatal?
-         (yuanxu-json-schema-contract-artifact-diagnostics artifact)))))
+(def (yuanxu-json-schema-contract-artifact-valid? artifact) => :boolean
+  (if (and (yuanxu-json-schema-contract-artifact? artifact)
+           (not
+            (yuanxu-contract-any?
+             yuanxu-json-schema-diagnostic-fatal?
+             (yuanxu-json-schema-contract-artifact-diagnostics artifact))))
+    #t #f))
 
-;; : (-> YuanxuJsonSchemaContractArtifact Alist)
-(def (yuanxu-json-schema-contract-artifact->alist artifact)
+(def (yuanxu-json-schema-contract-artifact->alist (artifact :~ yuanxu-json-schema-contract-artifact?))
   (list
    (cons 'kind
          (yuanxu-json-schema-contract-artifact-kind artifact))

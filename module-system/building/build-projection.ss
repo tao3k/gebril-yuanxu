@@ -46,10 +46,10 @@
   (module-entry-action 'tao3k/yuanxu/module-system/building/build-projection
     "tao3k/yuanxu/module-system/building/program"
     'tao3k/yuanxu/module-system/building/program#yuanxu-project-compiled-program))
-(def (collect-build-entries selected kept retained library-source?)
+(def (collect-build-entries (selected : :list) (kept : :list) (retained : :list) (library-source? : :procedure))
   (def sources (make-hash-table-eq))
   (def libraries-seen (make-hash-table-eq))
-  (def (first? entry (selected? #f))
+  (def (first? (entry :~ object?) (selected? #f)) => :boolean
     (def id (.ref entry 'compiler-identity))
     (cond
      ((hash-get sources id)
@@ -64,13 +64,15 @@
     (if (or (and (.slot? entry 'make-kind) (eq? (.ref entry 'make-kind) exe:))
             (and selected? (not (library-source? entry))))
       #t
-      (cond
-       ((hash-get libraries-seen id)
-        => (lambda (old)
-             (unless (equal? (.ref old 'options) (.ref entry 'options))
-               (error "conflicting compiler inputs" id))
-             #f))
-       (else (hash-put! libraries-seen id entry) #t))))
+      (let (old (hash-get libraries-seen id))
+        (if old
+          (begin
+            (unless (equal? (.ref old 'options) (.ref entry 'options))
+              (error "conflicting compiler inputs" id))
+            #f)
+          (begin
+            (hash-put! libraries-seen id entry)
+            #t)))))
   (def modules (filter (lambda (entry) (first? entry #t)) selected))
   (def libraries
     (filter-map
@@ -78,12 +80,12 @@
       kept retained))
   (values modules libraries))
 
-(def (yuanxu-project-source-spec source retained root entry-source demand: (demand #f))
+(def (yuanxu-project-source-spec source (retained : :list) root entry-source demand: (demand #f))
   (if demand
     (module-test-source-spec source demand root entry-source retained)
     (project-selected-source-spec source retained root entry-source)))
 
-(def (project-selected-source-spec source retained root entry-source)
+(def (project-selected-source-spec source (retained : :list) root entry-source)
   (when (current-module-build-phase?)
     (error "Module build phase cannot recursively project the root specification"))
   (unless (and (string? root) (path-absolute? root)
@@ -94,15 +96,15 @@
   (def roots (and context (.slot? context 'imported-source-roots) (.ref context 'imported-source-roots)))
   ;; Retained libraries may reach a selected dependency before it has .ssi
   ;; files. Their native expansion uses the same admitted source roots.
-  (def (with-source-roots action)
+  (def (with-source-roots (action : :procedure))
     (if roots (call-with-build-source-fallbacks roots action) (action)))
   (with-source-roots
     (lambda ()
       (parameterize ((current-module-build-selection
                        (and (.slot? view 'selected-graph) (.ref view 'selected-graph))))
-        (project-build-view view retained root entry-source with-source-roots (and roots #t))))))
+        (project-build-view view retained root entry-source with-source-roots (if roots #t #f))))))
 
-(def (project-build-view view retained root entry-source with-source-roots imported-sources?)
+(def (project-build-view (view :~ object?) (retained : :list) (root : :string) (entry-source : :string) (with-source-roots : :procedure) (imported-sources? : :boolean))
   (def entry-input
     (module-source-measure-operation 'build-entry-header
       (lambda () (yuanxu-prepare-module-build-source entry-source void))))
@@ -116,13 +118,15 @@
   (def owned-prelude
     (and language (not (string-prefix? identity-prefix (symbol->string language)))
          (path-normalize (path-expand "prelude.ss" root))))
-  (def (package-prelude-entry? entry)
-    (and owned-prelude (equal? (.ref entry 'path) owned-prelude)
-         (eq? (.ref entry 'compiler-identity) language)))
-  (def (local-entry? entry)
-    (or (package-prelude-entry? entry)
-        (string-prefix? identity-prefix
-                        (symbol->string (.ref entry 'compiler-identity)))))
+  (def (package-prelude-entry? (entry :~ object?)) => :boolean
+    (if (and owned-prelude (equal? (.ref entry 'path) owned-prelude)
+             (eq? (.ref entry 'compiler-identity) language))
+      #t #f))
+  (def (local-entry? (entry :~ object?)) => :boolean
+    (if (or (package-prelude-entry? entry)
+            (string-prefix? identity-prefix
+                            (symbol->string (.ref entry 'compiler-identity))))
+      #t #f))
   (let* ((graph (module-source-measure-operation 'build-selected-graph
                   (lambda ()
                     (call-with-build-stage 'build-selected-graph
@@ -197,10 +201,11 @@
                  (source-prefix
                    (string-append (path-strip-trailing-directory-separator (path-normalize root)) "/"))
                  (program? (ormap (lambda (row) (and (pair? row) (eq? (car row) exe:))) retained)))
-            (def (local-source? context)
+            (def (local-source? context) => :boolean
               (let (path (module-context-path context))
-                (and (string? path) (string=? (path-extension path) ".ss")
-                     (string-prefix? source-prefix (path-normalize path)))))
+                (if (and (string? path) (string=? (path-extension path) ".ss")
+                         (string-prefix? source-prefix (path-normalize path)))
+                  #t #f)))
             (def seen (and program? (make-hash-table-eq)))
             (def closure
               (package-library-spec/source-context root (string->symbol package-prefix)
@@ -357,7 +362,7 @@
         (.o module-spec: module-value retained-spec: library-value spec: value))
       value)
     (def spec-site (make-slot-cache 'std-make-spec))
-    (def (with-admitted-spec receiver action (check-outputs! current!))
+    (def (with-admitted-spec (receiver :~ object?) (action : :procedure) (check-outputs! : :procedure := current!))
       (parameterize ((current-module-build-selection (.ref graph 'selected-graph)))
         (current!)
         (admit-spec (.ref/inline receiver spec-site))
@@ -467,11 +472,11 @@
               (with-admitted-spec projection
                 (lambda ()
                   (def products (artifact-files (.ref projection 'compiler-identities) libdir #f))
-                  (def (product-exists? path)
+                  (def (product-exists? (path : :string)) => :boolean
                     (let (kind (module-source-type path))
                       (when (and kind (not (eq? kind 'regular)))
                         (error "selected clean product is not a regular file" path))
-                      (eq? kind 'regular)))
+                      (if (eq? kind 'regular) #t #f)))
                   (for-each product-exists? products)
                   ;; Unified Make targets need the same prefix-free directory.
                   (begin0

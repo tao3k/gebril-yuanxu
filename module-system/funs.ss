@@ -16,17 +16,17 @@
         yuanxu-module-depth-before?
         yuanxu-module-phase-order)
 
-(def (module-context-alist-ref/default entries key default-value)
+(def (module-context-alist-ref/default (entries : :list) key default-value)
   (let (entry (assoc key entries))
     (if entry (cdr entry) default-value)))
 
-(def (yuanxu-module-phase-file module phase . maybe-default)
+(def (yuanxu-module-phase-file (module :~ object?) phase . maybe-default)
   (module-context-alist-ref/default
    (.ref module 'phase-files)
    phase
    (if (null? maybe-default) #f (car maybe-default))))
 
-(def (yuanxu-module-hook-values module hook-id)
+(def (yuanxu-module-hook-values (module :~ object?) hook-id)
   (let (value
         (module-context-alist-ref/default
          (.ref module 'hooks)
@@ -37,11 +37,12 @@
 (def (module-context-flag-key flag)
   (if (symbol? flag) (symbol->string flag) flag))
 
-(def (module-context-negative-flag? flag)
+(def (module-context-negative-flag? flag) => :boolean
   (let (key (module-context-flag-key flag))
-    (and (string? key)
-         (> (string-length key) 0)
-         (char=? (string-ref key 0) #\-))))
+    (if (and (string? key)
+             (> (string-length key) 0)
+             (char=? (string-ref key 0) #\-))
+      #t #f)))
 
 (def (module-context-positive-flag flag)
   (let (key (module-context-flag-key flag))
@@ -50,25 +51,27 @@
        (string-append "+" (substring key 1 (string-length key))))
       flag)))
 
-(def (module-context-flag-equal? left right)
-  (equal? (module-context-flag-key left)
-          (module-context-flag-key right)))
+(def (module-context-flag-equal? left right) => :boolean
+  (if (equal? (module-context-flag-key left)
+              (module-context-flag-key right))
+    #t #f))
 
-(def (module-context-flag-present? flags flag)
+(def (module-context-flag-present? (flags : :list) flag) => :boolean
   (cond
    ((null? flags) #f)
    ((module-context-flag-equal? (car flags) flag) #t)
    (else
     (module-context-flag-present? (cdr flags) flag))))
 
-(def (yuanxu-module-flag-enabled? module flag)
+(def (yuanxu-module-flag-enabled? (module :~ object?) flag) => :boolean
   (if (module-context-negative-flag? flag)
-    (not (module-context-flag-present?
-          (.ref module 'flags)
-          (module-context-positive-flag flag)))
+    (if (module-context-flag-present?
+         (.ref module 'flags)
+         (module-context-positive-flag flag))
+      #f #t)
     (module-context-flag-present? (.ref module 'flags) flag)))
 
-(def (yuanxu-module-flags-enabled? module flags)
+(def (yuanxu-module-flags-enabled? (module :~ object?) (flags : :list)) => :boolean
   (cond
    ((null? flags) #t)
    ((yuanxu-module-flag-enabled? module (car flags))
@@ -84,14 +87,15 @@
          (else 0)))
     (if (number? value) value 0)))
 
-(def (yuanxu-module-depth-value module phase)
+(def (yuanxu-module-depth-value (module :~ object?) phase)
   (module-context-depth-part (.ref module 'depth) phase))
 
-(def (yuanxu-module-depth-before? left right phase)
-  (< (yuanxu-module-depth-value left phase)
-     (yuanxu-module-depth-value right phase)))
+(def (yuanxu-module-depth-before? (left :~ object?) (right :~ object?) phase) => :boolean
+  (if (< (yuanxu-module-depth-value left phase)
+         (yuanxu-module-depth-value right phase))
+    #t #f))
 
-(def (module-context-insert-by-depth module modules phase)
+(def (module-context-insert-by-depth (module :~ object?) (modules : :list) phase)
   (cond
    ((null? modules) (list module))
    ((yuanxu-module-depth-before? module (car modules) phase)
@@ -101,7 +105,7 @@
           (module-context-insert-by-depth module (cdr modules) phase)))))
 
 ;;; Equal-depth order is stable: a new item follows existing equal items.
-(def (module-context-phase-order/add modules sorted phase)
+(def (module-context-phase-order/add (modules : :list) (sorted : :list) phase)
   (if (null? modules)
     sorted
     (module-context-phase-order/add
@@ -109,7 +113,7 @@
      (module-context-insert-by-depth (car modules) sorted phase)
      phase)))
 
-(def (yuanxu-module-phase-order modules . maybe-phase)
+(def (yuanxu-module-phase-order (modules : :list) . maybe-phase)
   (module-context-phase-order/add
    modules
    '()

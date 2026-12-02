@@ -1,5 +1,5 @@
 ;;; Design blocks 2-5 extracted verbatim from module 26. Test scope only.
-(def (selection-obligations pipeline context)
+(def (selection-obligations (pipeline :~ object?) context)
   (if (and (.slot? pipeline 'selected-checks)
            (let ((names (.get pipeline selected-checks)))
              (and (list? names)
@@ -35,7 +35,7 @@
   default-check-contract: CheckPolicyContract
   reserved-slots: '(pipeline responsibilities .admit .type))
 
-(def (selection-name-errors policy names)
+(def (selection-name-errors (policy :~ object?) (names : :list))
   (let ((protected
          (append (.get policy reserved-slots)
                  (.all-slots (.get policy shape responsibilities))
@@ -47,7 +47,7 @@
           failures))
       '() names)))
 
-(def (project-selected-contract policy names)
+(def (project-selected-contract (policy :~ object?) (names : :list))
   (let* ((template (.get policy selected))
          (overrides (.get policy check-contracts))
          (selected-map
@@ -62,33 +62,34 @@
     (.cc template 'responsibilities
       (.+ (.get template responsibilities) selected-map))))
 
-(def (covers-responsibilities? descriptor candidate context evidence)
-  (and
-    (receipt-ok? descriptor candidate context evidence)
-    (.slot? evidence 'responsibility-evidence)
-    (let* ((contracts (.get descriptor responsibilities))
-           (required (.all-slots contracts))
-           (entries (.get evidence responsibility-evidence))
-           (actual (map (lambda (entry) (.get entry responsibility)) entries)))
-      (and
-        (= (length required) (length actual))
-        (= (length actual) (length (delete-duplicates/hash actual table: (make-hash-table-eq))))
-        (every (lambda (name) (memq name required)) actual)
-        (every
-          (lambda (entry)
-            (let ((name (.get entry responsibility)))
-              (and (.slot? candidate name)
-                   (receipt-ok? (.ref contracts name) (.ref candidate name)
-                                context entry))))
-          entries)))))
+(def (covers-responsibilities? (descriptor :~ object?) candidate (context :~ object?) evidence) => :boolean
+  (if (and
+        (receipt-ok? descriptor candidate context evidence)
+        (.slot? evidence 'responsibility-evidence)
+        (let* ((contracts (.get descriptor responsibilities))
+               (required (.all-slots contracts))
+               (entries (.get evidence responsibility-evidence))
+               (actual (map (lambda (entry) (.get entry responsibility)) entries)))
+          (and
+            (= (length required) (length actual))
+            (= (length actual) (length (delete-duplicates/hash actual table: (make-hash-table-eq))))
+            (every (lambda (name) (memq name required)) actual)
+            (every
+              (lambda (entry)
+                (let ((name (.get entry responsibility)))
+                  (and (.slot? candidate name)
+                       (receipt-ok? (.ref contracts name) (.ref candidate name)
+                                    context entry))))
+              entries))))
+    #t #f))
 
-(def (selection-refusal descriptor candidate context failures)
+(def (selection-refusal (descriptor :~ object?) candidate (context :~ object?) (failures : :list))
   (yuanxu-validation-evidence
     (.get descriptor identity) candidate
     (yuanxu-type-classify descriptor candidate context)
     failures #f failures context))
 
-(def (admit-selected-profile policy candidate context)
+(def (admit-selected-profile (policy :~ object?) candidate (context :~ object?))
   (let* ((shape (.get policy shape))
          (shape-evidence (yuanxu-contract-admit shape candidate context)))
     (if (not (covers-responsibilities? shape candidate context shape-evidence))

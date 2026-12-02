@@ -19,7 +19,7 @@
 (export register-reader-wrapper! make-reader-evaluation-scope reader-compiled-import-observer observe-reader-work release-reader-expansions!
         remove-reader-tree reader-body)
 
-(def (register-reader-wrapper! owned path origin)
+(def (register-reader-wrapper! (owned :~ hash-table?) (path : :string) origin)
   ;; Record the native spelling and its canonical alias while the wrapper's
   ;; directory is live. A later reader can see a foreign, completed context
   ;; whose temporary directory has already been removed.
@@ -32,20 +32,21 @@
 ;; reader can delegate to its parent without treating our adapter as user code.
 (defstruct reader-evaluation-owner (compile evaluate standard?) final: #t)
 (def current-reader-evaluation-owner (make-parameter #f))
-(def (standard-gerbil-evaluation?)
+(def (standard-gerbil-evaluation?) => :boolean
   (let ((compile (current-expander-compile)) (evaluate (current-expander-eval))
         (owner (current-reader-evaluation-owner)))
-    (or (and (or (eq? compile __compile-top) (eq? compile __compile-top-source))
-             (eq? evaluate ##eval))
-        (and owner (reader-evaluation-owner-standard? owner)
-             (eq? compile (reader-evaluation-owner-compile owner))
-             (eq? evaluate (reader-evaluation-owner-evaluate owner))))))
+    (if (or (and (or (eq? compile __compile-top) (eq? compile __compile-top-source))
+                 (eq? evaluate ##eval))
+            (and owner (reader-evaluation-owner-standard? owner)
+                 (eq? compile (reader-evaluation-owner-compile owner))
+                 (eq? evaluate (reader-evaluation-owner-evaluate owner))))
+      #t #f)))
 
 ;; A real core import can initialize transitive native libraries while reading
 ;; their .ssi declarations, before its caller receives an import descriptor.
 ;; Keep those initialization reads separate from live publication dependencies.
 ;; Failed imports, source imports and open callbacks retain their complete trace.
-(def (reader-compiled-import-observer admit-compiled!)
+(def (reader-compiled-import-observer (admit-compiled! : :procedure)) => :procedure
   (def importer (current-expander-module-import))
   (lambda (path (reload? #f))
     (if (not (and (eq? importer core-import-module) (standard-gerbil-evaluation?)
@@ -73,10 +74,10 @@
         (unless admitted? (%record-slot-reads! reads))
         (apply values results)))))
 
-(def (make-reader-evaluation-scope owned completed
-                                  (initialize (lambda (_context action) (action)))
-                                  (runtime-context? (lambda (_context) #f))
-                                  (retained-origin (lambda (_context) #f)))
+(def (make-reader-evaluation-scope (owned :~ hash-table?) (completed :~ hash-table?)
+                                  (initialize : :procedure := (lambda (_context action) (action)))
+                                  (runtime-context? : :procedure := (lambda (_context) #f))
+                                  (retained-origin : :procedure := (lambda (_context) #f))) => :procedure
   ;; Gerbil runtime imports bypass current-expander-module-eval. Pair the exact
   ;; phi-zero module body with its compiled program, then observe successful
   ;; evaluation of that same program. Macro-phase or partial evaluation alone
@@ -87,15 +88,16 @@
   (def pending (make-hash-table-eq))
   (def (code expression)
     (if (##source? expression) (##source-code expression) expression))
-  (def (runtime-import? entry)
-    (cond
-     ((module-context? entry) (runtime-context? entry))
-     ((module-import? entry)
-      (and (zero? (module-import-phi entry))
-           (runtime-context? (module-export-context (module-import-source entry)))))
-     ((import-set? entry)
-      (and (zero? (import-set-phi entry)) (runtime-context? (import-set-source entry))))
-     (else #f)))
+  (def (runtime-import? entry) => :boolean
+    (if (cond
+         ((module-context? entry) (runtime-context? entry))
+         ((module-import? entry)
+          (and (zero? (module-import-phi entry))
+               (runtime-context? (module-export-context (module-import-source entry)))))
+         ((import-set? entry)
+          (and (zero? (import-set-phi entry)) (runtime-context? (import-set-source entry))))
+         (else #f))
+      #t #f))
   (def (import-parts program)
     (and standard?
       (let* ((wrapped? (and (pair? program) (eq? (car program) __noexpand:)))
@@ -158,7 +160,7 @@
           (write (list 'READER-COMPILED-LOAD label
                    (filter (lambda (row) (not (hash-key? before (car row)))) (list-modules))))
           (newline) (force-output)))))
-  (def (body-event stage context)
+  (def (body-event (stage : :symbol) (context :~ module-context?))
     (let (observer (current-module-source-observer))
       (when observer
         (observer stage 1)
@@ -233,7 +235,7 @@
 
 ;; Closed event labels extend the existing test observer, not an execution
 ;; wrapper or a profiler-owned object graph. Preserve all values and failures.
-(def (observe-reader-work start end action)
+(def (observe-reader-work (start : :symbol) (end : :symbol) (action : :procedure))
   (module-source-measure-operation start
     (lambda ()
       (let (observer (current-module-source-observer))
@@ -242,7 +244,7 @@
             (lambda () (observer (list start 'body) 1))
             action
             (lambda () (observer (list end 'body) 1))))))))
-(def (release-reader-expansions! completed)
+(def (release-reader-expansions! (completed :~ hash-table?))
   ;; Only Core-generated interpreter wrappers occur in this completed set.
   ;; They are never compiler inputs: building projects the guarded originals.
   ;; Keep the context, imports, bindings, phases and runtime promise intact.
@@ -265,12 +267,12 @@
                              (cons 'evaluated-interface-bindings interface-bindings)) 1))
   (hash-clear! completed)
   interface-bindings)
-(def (remove-reader-tree path)
+(def (remove-reader-tree (path : :string))
   (if (eq? (module-source-type path) 'directory)
     (begin (for-each (lambda (name) (remove-reader-tree (path-expand name path))) (directory-files path))
            (delete-directory path))
     (delete-file path)))
-(def (reader-body forms (imports '()))
+(def (reader-body (forms : :list) (imports : :list := '()))
   ;; Preparation owns these runtime compiler headers; preserve its prelude while
   ;; assigning a fresh private identity to this interpreter-only projection.
   (let loop ((tail forms) (prelude '()))

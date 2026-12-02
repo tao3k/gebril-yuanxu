@@ -27,10 +27,9 @@
 (def ModuleAuthoringExecutor.
   (.o identity: 'module-authoring/default-executor))
 
-;; : (-> Symbol [Symbol] [Symbol] [Symbol] Symbol PooModuleSourceRole)
-(def (yuanxu-module-source-role identity-value recommended-forms-value
-                                  forbidden-slot-verbs-value
-                                  forbidden-root-forms-value freedom-value)
+(def (yuanxu-module-source-role (identity-value : :symbol) (recommended-forms-value : :list)
+                                  (forbidden-slot-verbs-value : :list)
+                                  (forbidden-root-forms-value : :list) (freedom-value : :symbol))
   (validate ModuleSourceRoleContract
     (.o (:: @ ModuleSourceRole.)
         identity: identity-value

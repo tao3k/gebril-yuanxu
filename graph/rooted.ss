@@ -23,36 +23,38 @@
         yuanxu-graph-root-transform
         yuanxu-graph-root-snapshot)
 
-(def (yuanxu-graph-root-id value)
+(def (yuanxu-graph-root-id (value :~ yuanxu-graph?))
   (last (yuanxu-graph-id value)))
 
-(def (graph-root-node value)
+(def (graph-root-node (value :~ yuanxu-graph?))
   (find (lambda (node)
           (equal? (yuanxu-graph-node-id node) (yuanxu-graph-id value)))
         (yuanxu-graph-nodes value)))
 
-(def (yuanxu-graph-root-payload value)
+(def (yuanxu-graph-root-payload (value :~ yuanxu-graph?))
   (yuanxu-graph-node-payload (graph-root-node value)))
 
-(def (graph-path-rebase path old-root new-root)
+(def (graph-path-rebase (path : :list) (old-root : :list) (new-root : :list))
   (append new-root (list-tail path (length old-root))))
 
-(def (graph-path-has-prefix? path prefix)
-  (let loop ((p path) (pre prefix))
-    (cond
-     ((null? pre) #t)
-     ((null? p) #f)
-     ((equal? (car p) (car pre)) (loop (cdr p) (cdr pre)))
-     (else #f))))
+(def (graph-path-has-prefix? (path : :list) (prefix : :list)) => :boolean
+  (if (let loop ((p path) (pre prefix))
+        (cond
+         ((null? pre) #t)
+         ((null? p) #f)
+         ((equal? (car p) (car pre)) (loop (cdr p) (cdr pre)))
+         (else #f)))
+    #t #f))
 
-(def (graph-facts-canonical? nodes edges root)
-  (and (andmap (lambda (n) (graph-path-has-prefix? (yuanxu-graph-node-id n) root)) nodes)
-       (andmap (lambda (e)
-                 (and (graph-path-has-prefix? (yuanxu-graph-edge-from e) root)
-                      (graph-path-has-prefix? (yuanxu-graph-edge-to e) root)))
-               edges)))
+(def (graph-facts-canonical? (nodes : :list) (edges : :list) (root : :list)) => :boolean
+  (if (and (andmap (lambda (n) (graph-path-has-prefix? (yuanxu-graph-node-id n) root)) nodes)
+           (andmap (lambda (e)
+                     (and (graph-path-has-prefix? (yuanxu-graph-edge-from e) root)
+                          (graph-path-has-prefix? (yuanxu-graph-edge-to e) root)))
+                   edges))
+    #t #f))
 
-(def (graph-root-rebase value new-root)
+(def (graph-root-rebase (value :~ yuanxu-graph?) (new-root : :list))
   (let* ((old-root (yuanxu-graph-id value))
          (nodes (yuanxu-graph-nodes value))
          (edges (yuanxu-graph-edges value)))
@@ -81,7 +83,7 @@
 
 ;; Append a child's rebased nodes and edges directly into accumulators without
 ;; materializing a throwaway intermediate `yuanxu-graph` POO object.
-(def (graph-append-rebased-child! child new-root root nodes-rev edges-rev)
+(def (graph-append-rebased-child! (child :~ yuanxu-graph?) (new-root : :list) (root : :list) (nodes-rev : :list) (edges-rev : :list))
   (let* ((old-root (yuanxu-graph-id child))
          (c-nodes (yuanxu-graph-nodes child))
          (c-edges (yuanxu-graph-edges child))
@@ -112,7 +114,7 @@
 
 ;; Build at the final path once. Replacing a nested root must not first build
 ;; at a temporary path and then clone every fact merely to restore its path.
-(def (graph-rooted-at root root-node children metadata)
+(def (graph-rooted-at (root : :list) (root-node :~ yuanxu-graph-node?) (children : :list) metadata)
   (let loop ((rest children) (nodes-rev (list root-node)) (edges-rev '()))
     (if (null? rest)
       (yuanxu-graph/checked root (reverse nodes-rev) (reverse edges-rev) metadata)
@@ -122,15 +124,15 @@
                       (graph-append-rebased-child! child new-root root nodes-rev edges-rev)))
           (loop (cdr rest) next-nodes-rev next-edges-rev))))))
 
-(def (yuanxu-graph-rooted identity payload children)
+(def (yuanxu-graph-rooted identity payload (children : :list))
   (let (root (list identity))
     (graph-rooted-at root (yuanxu-graph-node root payload) children '())))
 
 ;; Index source positions once. A view retains every original fact in original
 ;; order, including repeated IDs; traversal order is not publication order.
-(def (graph-root-position-index values identity-of)
+(def (graph-root-position-index (items : :list) (identity-of : :procedure))
   (let (index (make-hash-table))
-    (let loop ((rest values) (position 0))
+    (let loop ((rest items) (position 0))
       (if (null? rest)
         index
         (let* ((value (car rest))
@@ -139,14 +141,14 @@
             (cons (cons position value) (or (hash-get index identity) '())))
           (loop (cdr rest) (+ position 1)))))))
 
-(def (graph-root-indexed-values identities index)
+(def (graph-root-indexed-values (identities : :list) (index :~ hash-table?))
   (let (rows
          (foldl (lambda (identity found)
                   (foldl cons found (or (hash-get index identity) '())))
                 '() identities))
     (map cdr (list-sort (lambda (left right) (< (car left) (car right))) rows))))
 
-(def (graph-root-view/indexed value root outgoing nodes edges)
+(def (graph-root-view/indexed (value :~ yuanxu-graph?) root (outgoing :~ hash-table?) (nodes :~ hash-table?) (edges :~ hash-table?))
   (if (null? (graph-adjacency-ref outgoing root))
     (let ((bucket (hash-get nodes root)))
       (yuanxu-graph/checked root
@@ -163,7 +165,7 @@
         (graph-root-indexed-values reachable edges)
         (yuanxu-graph-metadata value)))))
 
-(def (yuanxu-graph-root-children value)
+(def (yuanxu-graph-root-children (value :~ yuanxu-graph?))
   (let* ((outgoing
            (edge-pairs->outgoing-index (yuanxu-graph-edge-pairs value)))
          (children (graph-adjacency-ref outgoing (yuanxu-graph-id value))))
@@ -178,10 +180,10 @@
         (map (lambda (id) (graph-root-view/indexed value id outgoing nodes edges))
              children)))))
 
-(def (yuanxu-graph-root-ref values identity)
-  (find (lambda (value) (equal? (yuanxu-graph-root-id value) identity)) values))
+(def (yuanxu-graph-root-ref (items : :list) identity)
+  (find (lambda (value) (equal? (yuanxu-graph-root-id value) identity)) items))
 
-(def (yuanxu-graph-root-replace value payload children)
+(def (yuanxu-graph-root-replace (value :~ yuanxu-graph?) payload (children : :list))
   (let ((root-node (graph-root-node value)))
     (graph-rooted-at
      (yuanxu-graph-id value)
@@ -191,7 +193,7 @@
      children
      (yuanxu-graph-metadata value))))
 
-(def (yuanxu-graph-root-replace-payload value payload)
+(def (yuanxu-graph-root-replace-payload (value :~ yuanxu-graph?) payload)
   (let* ((root (yuanxu-graph-id value))
          (next-nodes
           (let loop ((rest (yuanxu-graph-nodes value)) (acc '()) (replaced? #f))
@@ -208,7 +210,7 @@
 ;;; A matched ancestor owns its entire subtree; do not apply again below it.
 ;;; Unaffected branches retain their native object instead of allocating a new
 ;;; graph and rebasing identical paths during every ordered contribution.
-(def (yuanxu-graph-root-transform value identity transform)
+(def (yuanxu-graph-root-transform (value :~ yuanxu-graph?) identity (transform : :procedure))
   (def root (yuanxu-graph-id value))
   (if (equal? (if (list? identity) root (yuanxu-graph-root-id value))
               identity)
@@ -291,7 +293,7 @@
                     value))))))))))
 
 ;;; Compare semantic facts, excluding POO identity and lazy slot caches.
-(def (yuanxu-graph-root-snapshot value)
+(def (yuanxu-graph-root-snapshot (value :~ yuanxu-graph?))
   (list
    (yuanxu-graph-id value)
    (map (lambda (node)

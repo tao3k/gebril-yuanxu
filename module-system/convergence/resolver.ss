@@ -30,22 +30,22 @@
 ;;; Dotted Slot Path & Contract Helpers
 ;;; ---------------------------------------------------------------------------
 
-(def (parse-dotted-slot-path sym)
+(def (parse-dotted-slot-path (sym : :symbol))
   (let* ((parts (string-split (symbol->string sym) #\.))
          (syms (map string->symbol parts)))
     (if (= (length syms) 2)
       (values (car syms) (cadr syms))
       (values #f #f))))
 
-(def (find-slot-spec mod-decl slot-name)
+(def (find-slot-spec (mod-decl :~ object?) (slot-name : :symbol))
   (if (eq? slot-name 'enabled?)
     (make-slot-spec 'enabled? stage: 'assembly combiner: 'exclusive default: #t)
     (find (lambda (sp) (eq? (.ref sp 'name) slot-name))
           (.ref mod-decl 'slot-specs))))
 
-(def (slot-value-valid? slot-spec val)
+(def (slot-value-valid? (slot-spec :~ object?) val) => :boolean
   (let ((allowed (.ref slot-spec 'allowed-values)))
-    (or (not allowed) (and (member val allowed) #t))))
+    (if (or (not allowed) (member val allowed)) #t #f)))
 
 (def (normalize-profile-list v)
   (cond
@@ -54,12 +54,12 @@
    ((object? v) (list v))
    (else '())))
 
-(def (module-has-tag? mod-decl tag)
-  (and (memq tag (.ref mod-decl 'tags)) #t))
+(def (module-has-tag? (mod-decl :~ object?) (tag : :symbol)) => :boolean
+  (if (memq tag (.ref mod-decl 'tags)) #t #f))
 
 ;; Build a closed `sys` POO proxy over `admitted-ids` (INV-1).
 ;; Unadmitted catalog modules expose ONLY `enabled?: #f` (never pulled into closure).
-(def (build-sys-proxy catalog-by-id admitted-ids slot-table)
+(def (build-sys-proxy (catalog-by-id :~ hash-table?) (admitted-ids : :list) (slot-table :~ hash-table?))
   (let ((all-ids (hash-keys catalog-by-id)))
     (object<-alist
      (map (lambda (mid)
@@ -90,7 +90,7 @@
     (map (lambda (k) (cons k (cons source-id (.ref obj k))))
          (.all-slots obj))))
 
-(def (resolve-global-profile-targets gp admitted-ids catalog-by-id)
+(def (resolve-global-profile-targets (gp :~ object?) (admitted-ids : :list) (catalog-by-id :~ hash-table?))
   (let ((targets (.ref gp 'targets)))
     (let loop ((rest targets) (acc '()))
       (if (null? rest)
@@ -115,7 +115,7 @@
 ;; Resolve a module's concise POO `.o` dispatch table (`profiles: (.o env.mode: (.o ...))`)
 ;; for the requested `target-stage` ('assembly or 'runtime).
 ;; Returns (values matched-profiles receipts diagnostics).
-(def (evaluate-profiles-table mod-decl target-stage admitted-ids catalog-by-id sys-proxy)
+(def (evaluate-profiles-table (mod-decl :~ object?) (target-stage : :symbol) (admitted-ids : :list) (catalog-by-id :~ hash-table?) (sys-proxy :~ object?))
   (let ((mid (.ref mod-decl 'identity))
         (ptable (.ref mod-decl 'profiles-table))
         (matched '())
@@ -194,7 +194,7 @@
     (values (reverse matched) (reverse receipts) (reverse diags))))
 
 ;; Apply one band's slot contributions per module (with same-band peer conflict checks INV-4).
-(def (apply-band-table! band-entries-by-mod admitted-ids catalog-by-id slot-table)
+(def (apply-band-table! (band-entries-by-mod :~ hash-table?) (admitted-ids : :list) (catalog-by-id :~ hash-table?) (slot-table :~ hash-table?))
   (let ((diags '()))
     (for-each
      (lambda (mid)
@@ -234,7 +234,7 @@
      admitted-ids)
     diags))
 
-(def (record-band-entry! band-by-mod mid slot-name src-id val)
+(def (record-band-entry! (band-by-mod :~ hash-table?) (mid : :symbol) (slot-name : :symbol) src-id val)
   (let ((m (or (hash-get band-by-mod mid)
                (let ((t (make-hash-table-eq)))
                  (hash-put! band-by-mod mid t)
@@ -245,7 +245,7 @@
 ;;; Public Phase 1 + Phase 2 Assembly Convergence
 ;;; ---------------------------------------------------------------------------
 
-(def (converge-assembly catalog-decls admitted-modules
+(def (converge-assembly (catalog-decls : :list) (admitted-modules : :list)
                         explicit-flags: (explicit-flags '())
                         global-profiles: (global-profiles '())
                         module-profiles: (module-profiles '()))
@@ -498,7 +498,7 @@
 ;;; Dynamic Runtime-Stage C4 Overlay (Zero Recompilation — INV-6)
 ;;; ---------------------------------------------------------------------------
 
-(def (converge-runtime-overlay catalog-decls assembly-result runtime-slot-updates)
+(def (converge-runtime-overlay (catalog-decls : :list) (assembly-result :~ object?) (runtime-slot-updates : :list))
   ;; `runtime-slot-updates`: alist of (module-id . POO-object-of-runtime-slots)
   (let* ((admitted (.ref assembly-result 'admitted-modules))
          (catalog-by-id (make-hash-table-eq))

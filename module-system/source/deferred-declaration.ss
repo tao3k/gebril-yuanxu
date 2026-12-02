@@ -30,7 +30,7 @@
 ;; Runtime source evaluation and compiled runtime loading have different
 ;; initialization authorities. Inspect the actual creating owner, not a user
 ;; flag, a visible global, file existence or a caught loader error.
-(def (module-entry-action owner module binding)
+(def (module-entry-action (owner : :symbol) (module : :string) (binding : :symbol))
   (def context (current-expander-context))
   (if (and (module-context? context)
            (eq? owner (expander-context-id context))
@@ -38,7 +38,7 @@
            (equal? ".ss" (path-extension (module-context-path context))))
     (source-entry-action module binding)
     (module-action module binding)))
-(def (source-entry-action module binding)
+(def (source-entry-action (module : :string) (binding : :symbol)) => :procedure
   ;; Only immutable identifiers enter the closure, not the creating context.
   ;; Official expander/import state owns source initialization and its errors.
   (def specifier (string->symbol (string-append ":" module)))
@@ -56,7 +56,7 @@
        (when (memq key seen) (error "duplicate closed declaration field" key))
        (loop tail (cons key seen) (cons (cons key value) rows)))
       (else (error "open declaration field" rest)))))
-(def (closed-field rows key)
+(def (closed-field (rows : :list) (key : :keyword))
   (cond ((assq key rows) => cdr)
         (else (error "missing closed declaration field" key))))
 (def (closed-object expression)
@@ -68,14 +68,15 @@
   (match expression
     (['quote (? symbol? name)] name)
     (else (error "calculated declaration identity" expression))))
-(def (role-exports role text observe-private-import)
+(def (role-exports (role : :symbol) (text : :string) (observe-private-import : :procedure))
   (def forms (call-with-input-string text read-all))
   ;; The reader expands private import metadata through its existing confined
   ;; source resolver before publishing the delayed runtime values.
-  (def (source-path? spec)
-    (cond ((string? spec) #t)
-          ((pair? spec) (or (source-path? (car spec)) (source-path? (cdr spec))))
-          (else #f)))
+  (def (source-path? spec) => :boolean
+    (if (cond ((string? spec) #t)
+              ((pair? spec) (or (source-path? (car spec)) (source-path? (cdr spec))))
+              (else #f))
+      #t #f))
   (for-each (lambda (form)
     (match form
       (['import . specs]
@@ -100,7 +101,7 @@
 
 ;; Internal projection after the runtime role body has expanded. The expander
 ;; owns optional Config binding, just as in export-role-config.
-(def (module-role-values names)
+(def (module-role-values (names : :list))
   (def fields
     (filter (lambda (name)
               (or (not (eq? name 'Config))
@@ -110,7 +111,7 @@
     (map (lambda (name)
            (cons name (eval-syntax (datum->syntax #f name))))
       fields)))
-(def (module-deferred-role-exports interface-text role-texts
+(def (module-deferred-role-exports (interface-text :? :string) (role-texts : :list)
                                   interface-forms: (interface-forms #f)
                                   private-import: (observe-private-import void))
   ;; Only inspect the already guarded byte snapshots. No source initializer,
@@ -157,7 +158,7 @@
 
 ;; The generated role receiver has no implicit lexical slot bindings. Use
 ;; the same native slot specifications with the current owner resolver.
-(def (deferred-role-values load roles)
+(def (deferred-role-values (load : :procedure) (roles : :list))
   (make-object
     slots: (prototype-map
              (append-map
@@ -173,7 +174,7 @@
 
 ;; A closed payload without local slot references needs the same lazy POO
 ;; frame, but no per-owner lexical slot transformers.
-(def (deferred-payload-object parents fields)
+(def (deferred-payload-object (parents : :list) (fields : :list))
   (make-object
     supers: parents
     slots: (prototype-map
@@ -183,7 +184,7 @@
 
 ;; The native expander seals this recipe after checking lexical bindings.
 ;; It describes lazy POO slots; each invocation supplies its own role object.
-(def (stock-interface-value recipe roles)
+(def (stock-interface-value (recipe : :pair) roles)
   (match recipe
     (['literal value] value)
     (['alias name] (.ref roles name))
@@ -194,10 +195,10 @@
               (cons (car field) (lambda (_self) (stock-interface-value (cdr field) roles))))
             fields)))))
 
-(def (stock-interface-scoped recipe core private)
+(def (stock-interface-scoped (recipe : :pair) (core :~ object?) (private : :symbol))
   (stock-interface-value (cdr recipe) (and (car recipe) (.ref core private))))
 
-(def (stock-interface-core rows private role-specs resolver)
+(def (stock-interface-core (rows : :list) (private : :symbol) (role-specs : :list) (resolver : :procedure))
   (deferred-payload-object '()
     (append
       (map (lambda (field)
@@ -206,7 +207,7 @@
            rows)
       (list (cons private (lambda (_self) (deferred-role-values resolver role-specs)))))))
 
-(def (stock-interface-publication rows private role-specs resolver)
+(def (stock-interface-publication (rows : :list) (private : :symbol) (role-specs : :list) (resolver : :procedure)) => wrapper-delivery
   (make-wrapper-delivery
     (deferred-payload-object '()
       (map (lambda (field)

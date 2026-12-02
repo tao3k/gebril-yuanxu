@@ -19,8 +19,7 @@
         yuanxu-json-schema-read-file
         yuanxu-json-schema-read-port)
 
-;; : (-> Pair Pair)
-(def (yuanxu-json-schema-source-row->json-like row)
+(def (yuanxu-json-schema-source-row->json-like (row : :pair))
   (cons (car row)
         (yuanxu-json-schema-source->json-like (cdr row))))
 
@@ -40,13 +39,11 @@
 ;;; Boundary: the bridge consumes symbol-key walists so downstream contract
 ;;; logic stays independent from hash-table iteration order and string/symbol
 ;;; key drift.
-;; : (-> InputPort JsonLikeSchema)
-(def (yuanxu-json-schema-read-port port)
+(def (yuanxu-json-schema-read-port (port : :port))
   (parameterize ((current-json-read-options
                   (JSONReadOptions key-as-symbol: #t)))
     (yuanxu-json-schema-source->json-like
      (read-json port))))
 
-;; : (-> PathString JsonLikeSchema)
-(def (yuanxu-json-schema-read-file path)
+(def (yuanxu-json-schema-read-file (path : :string))
   (call-with-input-file path yuanxu-json-schema-read-port))

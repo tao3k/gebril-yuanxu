@@ -17,6 +17,7 @@ jobs:
       artifact-id: ${{ steps.package-artifact.outputs.artifact-id }}
     env:
       GERBIL_PATH: ${{ github.workspace }}/.gerbil
+      CORCXXFLAGS_GAMBUILD: -pipe -foptimize-sibling-calls -D___SINGLE_HOST_LIMIT=512
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
       - uses: ./.github/actions/setup-gerbil
@@ -83,6 +84,7 @@ jobs:
       matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
     env:
       GERBIL_PATH: ${{ github.workspace }}/.gerbil
+      CORCXXFLAGS_GAMBUILD: -pipe -foptimize-sibling-calls -D___SINGLE_HOST_LIMIT=512
       YUANXU_TEST_FILES: ${{ matrix.files }}
       YUANXU_TEST_HEAP: ${{ matrix.heap }}
       YUANXU_TEST_BATCH: ${{ matrix.batch }}
@@ -193,6 +195,7 @@ jobs:
     timeout-minutes: 15
     env:
       GERBIL_PATH: ${{ github.workspace }}/.gerbil
+      CORCXXFLAGS_GAMBUILD: -pipe -foptimize-sibling-calls -D___SINGLE_HOST_LIMIT=512
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
       - uses: ./.github/actions/restore-yuanxu

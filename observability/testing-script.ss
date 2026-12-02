@@ -15,7 +15,7 @@
 ;; One explicit .run owns one deadline, including source and final admission. This
 ;; dynamic extent is not a cached result and is restored on failure/nesting.
 (def current-testing-deadline (make-parameter #f))
-(def (limit-testing-script script)
+(def (limit-testing-script (script :~ object?))
   (let (deadline (current-testing-deadline))
     (if (not deadline) script
       (let (remaining (exact->inexact (/ (- deadline (current-jiffy)) (jiffies-per-second))))
@@ -47,7 +47,7 @@
 ;; Use the original harness's feature channel, not an environment probe or a
 ;; second launcher. Only observation booleans cross this process boundary;
 ;; arbitrary procedures and prototype identities are never serialized.
-(def (testing-harness-options script)
+(def (testing-harness-options (script :~ object?))
   (if (.get script profile emit?)
     ;; gxtest accepts one comma-separated -D, not repeated options.
     (list "-D"
@@ -63,7 +63,7 @@
                (andmap (lambda (file) (and (string? file) (not (string-empty? file)))) files))
     (error "testing spec requires explicit nonempty runtime harness inputs" files)))
 
-(def (admit-testing-process-result result files)
+(def (admit-testing-process-result (result :~ object?) files)
   (check-testing-spec files)
   (def output (.get result output))
   (unless (and (eqv? (.get result status) 0) (string? output))
@@ -76,7 +76,7 @@
     (error "runtime test harness completion is missing" files (.get result status) output))
   result)
 
-(def (admit-testing-result result files)
+(def (admit-testing-result (result :~ object?) files)
   (admit-testing-process-result result files)
   (let (lines (string-split (.get result output) #\newline))
     (unless (and (andmap (lambda (file) (member (string-append "MODULE-OK " file) lines)) files)
@@ -85,7 +85,7 @@
       (error "runtime test harness completion is missing" files (.get result status) (.get result output))))
   result)
 
-(def (admit-testing-script-result script result)
+(def (admit-testing-script-result (script :~ object?) (result :~ object?))
   (def files (.get script source spec))
   (def harness (.get script harness))
   (if harness
@@ -113,7 +113,7 @@
 
 ;; Explicit external-process qualifications retain their source guard. Ordinary
 ;; module tests are std/test inputs; this boundary never prepares or compiles.
-(def (call-with-testing-source script action)
+(def (call-with-testing-source (script :~ object?) (action : :procedure))
   (def source (.get script source))
   (unless (and (object? source) (.slot? source 'spec) (.slot? source 'admit-current))
     (error "testing requires a source object binding spec and currentness"))
@@ -130,7 +130,7 @@
         .release: (lambda (_files) (current!)))
     (lambda (_files) (action script files))))
 
-(def (run-testing-script script)
+(def (run-testing-script (script :~ object?))
   (def milliseconds (.get script profile max-duration-milliseconds))
   (parameterize ((current-testing-deadline
                    (+ (current-jiffy) (* (/ milliseconds 1000) (jiffies-per-second)))))

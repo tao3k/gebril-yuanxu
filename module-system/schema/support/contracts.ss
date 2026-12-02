@@ -93,13 +93,11 @@
 ;; | PooModuleObjectsRootIdentity = Symbol
 (def yuanxu-module-objects-root-identity 'objects)
 
-;; : (-> PooModuleValueCandidate PooModuleKindId Boolean)
-(def (yuanxu-module-object-kind? value kind)
-  (and (object? value) (equal? (.ref value 'kind) kind)))
+(def (yuanxu-module-object-kind? value kind) => :boolean
+  (if (and (object? value) (equal? (.ref value 'kind) kind)) #t #f))
 
 ;; | PooModuleAlistCandidate = (U Null Pair)
-;; : (-> PooModuleAlistCandidate Boolean)
-(def (yuanxu-module-alist? value)
+(def (yuanxu-module-alist? value) => :boolean
   (cond ((null? value) #t)
         ((and (pair? value) (pair? (car value)))
          (yuanxu-module-alist? (cdr value)))
@@ -108,14 +106,14 @@
 ;;; Module field types are gerbil-poo Type descriptors.  The symbol in
 ;;; `module-value-kind` is a report-only projection; Type owns semantic
 ;;; dispatch and admission.
-(def (yuanxu-module-value-type base-type kind)
+(def (yuanxu-module-value-type (base-type :~ object?) (kind : :symbol))
   (.cc base-type
        'module-value-kind kind
        'sexp kind))
 
 (def YuanxuModuleAnyType
   (yuanxu-module-value-type Any 'Any))
-(def (yuanxu-module-list-type element-type)
+(def (yuanxu-module-list-type (element-type :~ object?))
   (yuanxu-module-value-type (List element-type) 'List))
 (def YuanxuModuleListType
   (yuanxu-module-list-type Any))
@@ -141,24 +139,25 @@
                             yuanxu-graph?)
    'Node))
 
-(def (yuanxu-module-value-type? value-type)
-  (and (element? Type value-type)
-       (.slot? value-type 'module-value-kind)
-       (symbol? (.ref value-type 'module-value-kind))))
+(def (yuanxu-module-value-type? value-type) => :boolean
+  (if (and (element? Type value-type)
+           (.slot? value-type 'module-value-kind)
+           (symbol? (.ref value-type 'module-value-kind)))
+    #t #f))
 
 (def (yuanxu-module-value-type-kind value-type)
   (unless (yuanxu-module-value-type? value-type)
     (raise-type-error Type value-type))
   (.ref value-type 'module-value-kind))
 
-(def (yuanxu-module-value-type-accepts? value-type value)
-  (and (yuanxu-module-value-type? value-type)
-       (element? value-type value)))
+(def (yuanxu-module-value-type-accepts? value-type value) => :boolean
+  (if (and (yuanxu-module-value-type? value-type)
+           (element? value-type value))
+    #t #f))
 
 ;;; Field contracts translate object-level C4 inheritance into merge operations
 ;;; without hardcoding backend-specific fields in the module system.
-;; : (-> Symbol Symbol Symbol PooModuleFieldDefault PooModuleFieldMetadata PooModuleFieldContract)
-(def (yuanxu-module-field-contract identity value-type merge default metadata)
+(def (yuanxu-module-field-contract (identity : :symbol) value-type merge default metadata)
   (unless (yuanxu-module-value-type? value-type)
     (raise-type-error Type value-type))
   (let ((identity-value identity)
@@ -173,31 +172,23 @@
         default: default-value
         metadata: metadata-value)))
 
-;; : (-> PooModuleFieldContractCandidate Boolean)
-(def (yuanxu-module-field-contract? value)
+(def (yuanxu-module-field-contract? value) => :boolean
   (yuanxu-module-object-kind? value yuanxu-module-field-contract-kind))
 
-;; : (-> PooModuleFieldContract Symbol)
-(def (yuanxu-module-field-contract-identity field) (.ref field 'identity))
-;; : (-> PooModuleFieldContract Symbol)
-(def (yuanxu-module-field-contract-value-type field) (.ref field 'value-type))
-;; : (-> PooModuleFieldContract Symbol)
-(def (yuanxu-module-field-contract-merge field) (.ref field 'merge))
-;; : (-> PooModuleFieldContract PooModuleFieldDefault)
-(def (yuanxu-module-field-contract-default field) (.ref field 'default))
-;; : (-> PooModuleFieldContract PooModuleFieldMetadata)
-(def (yuanxu-module-field-contract-metadata field) (.ref field 'metadata))
+(def (yuanxu-module-field-contract-identity (field :~ object?)) (.ref field 'identity))
+(def (yuanxu-module-field-contract-value-type (field :~ object?)) (.ref field 'value-type))
+(def (yuanxu-module-field-contract-merge (field :~ object?)) (.ref field 'merge))
+(def (yuanxu-module-field-contract-default (field :~ object?)) (.ref field 'default))
+(def (yuanxu-module-field-contract-metadata (field :~ object?)) (.ref field 'metadata))
 
 ;;; Value-kind checks are intentionally shallow; object-specific transformer
 ;;; contracts can refine this before an extension operation is projected.
-;; : (-> PooModuleFieldContract PooModuleFieldValueCandidate Boolean)
-(def (yuanxu-module-field-contract-accepts? field value)
+(def (yuanxu-module-field-contract-accepts? (field :~ object?) value) => :boolean
   (yuanxu-module-value-type-accepts?
    (yuanxu-module-field-contract-value-type field)
    value))
 
-;; : (-> PooModuleFieldContract Symbol PooModuleFieldContract)
-(def (yuanxu-module-field-contract-with-merge field merge)
+(def (yuanxu-module-field-contract-with-merge (field :~ object?) (merge : :symbol))
   (yuanxu-module-field-contract
    (yuanxu-module-field-contract-identity field)
    (yuanxu-module-field-contract-value-type field)
@@ -219,8 +210,7 @@
 
 ;;; Field contributions are object-aware extension requests: the field decides
 ;;; merge behavior while the contribution carries target and value.
-;; : (-> Symbol PooModuleFieldContract PooModuleFieldValue PooModuleFieldContribution)
-(def (yuanxu-module-field-contribution target field value)
+(def (yuanxu-module-field-contribution (target : :symbol) field value)
   (let* ((target-value target)
          (field-value field)
          (value-value value)
@@ -247,66 +237,57 @@
                  (cons 'field-value-type field-value-type-value)
                  (cons 'field-contract? field-contract?)))))
 
-;; : (-> PooModuleFieldContributionCandidate Boolean)
-(def (yuanxu-module-field-contribution? value)
+(def (yuanxu-module-field-contribution? value) => :boolean
   (yuanxu-module-object-kind? value yuanxu-module-field-contribution-kind))
 
 ;;; Boundary: module field contribution target is the policy-visible edge for
 ;;; module-system, object, core behavior, keeping validation, lookup, or
 ;;; projection responsibilities centralized for callers.
-;; : (-> PooModuleFieldContribution Symbol)
-(def (yuanxu-module-field-contribution-target contribution)
+(def (yuanxu-module-field-contribution-target (contribution :~ object?))
   (.ref contribution 'target))
 ;;; Boundary: module field contribution field is the policy-visible edge for
 ;;; module-system, object, core behavior, keeping validation, lookup, or
 ;;; projection responsibilities centralized for callers.
-;; : (-> PooModuleFieldContribution PooModuleFieldContract)
-(def (yuanxu-module-field-contribution-field contribution)
+(def (yuanxu-module-field-contribution-field (contribution :~ object?))
   (.ref contribution 'field))
 ;;; Boundary: module field contribution value is the policy-visible edge for
 ;;; module-system, object, core behavior, keeping validation, lookup, or
 ;;; projection responsibilities centralized for callers.
-;; : (-> PooModuleFieldContribution PooModuleFieldValue)
-(def (yuanxu-module-field-contribution-value contribution)
+(def (yuanxu-module-field-contribution-value (contribution :~ object?))
   (.ref contribution 'value))
 ;;; Boundary: module field contribution field contract predicate is the policy-
 ;;; visible edge for module-system, object, core behavior, keeping validation,
 ;;; lookup, or projection responsibilities centralized for callers.
-;; : (-> PooModuleFieldContribution Boolean)
-(def (yuanxu-module-field-contribution-field-contract? contribution)
-  (.ref contribution 'field-contract?))
+(def (yuanxu-module-field-contribution-field-contract? contribution) => :boolean
+  (if (.ref contribution 'field-contract?) #t #f))
 ;;; Boundary: module field contribution field value kind is the policy-visible
 ;;; edge for module-system, object, core behavior, keeping validation, lookup,
 ;;; or projection responsibilities centralized for callers.
-;; : (-> PooModuleFieldContribution Symbol)
-(def (yuanxu-module-field-contribution-field-value-type contribution)
+(def (yuanxu-module-field-contribution-field-value-type (contribution :~ object?))
   (.ref contribution 'field-value-type))
 
 ;;; Boundary: module field contribution field identity is the policy-visible
 ;;; edge for module-system, object, core behavior, keeping validation, lookup,
 ;;; or projection responsibilities centralized for callers.
-;; : (-> PooModuleFieldContribution Symbol)
-(def (yuanxu-module-field-contribution-field-identity contribution)
+(def (yuanxu-module-field-contribution-field-identity (contribution :~ object?))
   (.ref contribution 'field-identity))
 
 ;;; Boundary: module field contribution merge is the policy-visible edge for
 ;;; module-system, object, core behavior, keeping validation, lookup, or
 ;;; projection responsibilities centralized for callers.
-;; : (-> PooModuleFieldContribution Symbol)
-(def (yuanxu-module-field-contribution-merge contribution)
+(def (yuanxu-module-field-contribution-merge (contribution :~ object?))
   (.ref contribution 'field-merge))
 
-;; : (-> PooModuleFieldContribution Boolean)
-(def (yuanxu-module-field-contribution-valid? contribution)
-  (or (not (yuanxu-module-field-contribution-field-contract? contribution))
-      (yuanxu-module-value-type-accepts?
-       (yuanxu-module-field-contribution-field-value-type contribution)
-       (yuanxu-module-field-contribution-value contribution))))
+(def (yuanxu-module-field-contribution-valid? contribution) => :boolean
+  (if (or (not (yuanxu-module-field-contribution-field-contract? contribution))
+          (yuanxu-module-value-type-accepts?
+           (yuanxu-module-field-contribution-field-value-type contribution)
+           (yuanxu-module-field-contribution-value contribution)))
+    #t #f))
 
 ;;; Field merge names are interpreted once behind the prototype method.  The
 ;;; contribution-to-extension path dispatches through POO slots.
-;; : (-> Symbol Symbol PooModuleFieldValue PooGraphOperation)
-(def (yuanxu-module-field-operation field-identity merge value)
+(def (yuanxu-module-field-operation (field-identity : :symbol) (merge : :symbol) value)
   (cond
    ((eq? merge 'override)
     (yuanxu-graph-slot-override field-identity value))
@@ -332,8 +313,7 @@
 ;;; Boundary: module field contribution to extension is the policy-visible edge
 ;;; for module-system, object, core behavior, keeping validation, lookup, or
 ;;; projection responsibilities centralized for callers.
-;; : (-> PooModuleFieldContribution PooGraphContribution)
-(def (yuanxu-module-field-contribution->extension contribution)
+(def (yuanxu-module-field-contribution->extension (contribution :~ object?))
   (if (yuanxu-module-field-contribution-valid? contribution)
     (yuanxu-graph-contribution
      (yuanxu-module-field-contribution-target contribution)
@@ -343,21 +323,18 @@
 
 ;;; Field contribution projection is a map because validation happens at each
 ;;; contribution boundary before the generic extension graph sees operations.
-;; : (-> [PooModuleFieldContribution] [PooGraphContribution])
-(def (yuanxu-module-field-contributions->extensions contributions)
+(def (yuanxu-module-field-contributions->extensions (contributions : :list))
   (map yuanxu-module-field-contribution->extension contributions))
 
 ;;; Transformer contracts are object-owned wrappers around standard
 ;;; list/map-shaped operations. They validate user or agent repair payloads
 ;;; before those payloads become ordinary field contributions.
-;; : (forall (m) (-> Symbol Symbol Symbol Symbol Symbol Boolean MaybeSymbol m PooModuleTransformerContract))
-;; : (-> Symbol Symbol Symbol Symbol Symbol Boolean MaybeSymbol Alist PooModuleTransformerContract)
-(def (yuanxu-module-transformer-contract identity
-                                           merge
+(def (yuanxu-module-transformer-contract (identity : :symbol)
+                                           (merge : :symbol)
                                            input-type
                                            argument-type
                                            output-type
-                                           idempotent?
+                                           (idempotent? : :boolean)
                                            identity-key
                                            metadata)
   (for-each
@@ -383,33 +360,24 @@
         identity-key: identity-key-value
         metadata: metadata-value)))
 
-;; : (-> PooModuleTransformerContractCandidate Boolean)
-(def (yuanxu-module-transformer-contract? value)
+(def (yuanxu-module-transformer-contract? value) => :boolean
   (yuanxu-module-object-kind? value yuanxu-module-transformer-contract-kind))
 
-;; : (-> PooModuleTransformerContract Symbol)
-(def (yuanxu-module-transformer-contract-identity transformer)
+(def (yuanxu-module-transformer-contract-identity (transformer :~ object?))
   (.ref transformer 'identity))
-;; : (-> PooModuleTransformerContract Symbol)
-(def (yuanxu-module-transformer-contract-merge transformer)
+(def (yuanxu-module-transformer-contract-merge (transformer :~ object?))
   (.ref transformer 'merge))
-;; : (-> PooModuleTransformerContract Symbol)
-(def (yuanxu-module-transformer-contract-input-type transformer)
+(def (yuanxu-module-transformer-contract-input-type (transformer :~ object?))
   (.ref transformer 'input-type))
-;; : (-> PooModuleTransformerContract Symbol)
-(def (yuanxu-module-transformer-contract-argument-type transformer)
+(def (yuanxu-module-transformer-contract-argument-type (transformer :~ object?))
   (.ref transformer 'argument-type))
-;; : (-> PooModuleTransformerContract Symbol)
-(def (yuanxu-module-transformer-contract-output-type transformer)
+(def (yuanxu-module-transformer-contract-output-type (transformer :~ object?))
   (.ref transformer 'output-type))
-;; : (-> PooModuleTransformerContract Boolean)
-(def (yuanxu-module-transformer-contract-idempotent? transformer)
-  (.ref transformer 'idempotent?))
-;; : (-> PooModuleTransformerContract MaybeSymbol)
-(def (yuanxu-module-transformer-contract-identity-key transformer)
+(def (yuanxu-module-transformer-contract-idempotent? transformer) => :boolean
+  (if (.ref transformer 'idempotent?) #t #f))
+(def (yuanxu-module-transformer-contract-identity-key (transformer :~ object?))
   (.ref transformer 'identity-key))
-;; : (-> PooModuleTransformerContract Alist)
-(def (yuanxu-module-transformer-contract-metadata transformer)
+(def (yuanxu-module-transformer-contract-metadata (transformer :~ object?))
   (.ref transformer 'metadata))
 
 ;; : PooModuleTransformerContract
@@ -448,18 +416,17 @@
    #f
    '((scope . object-core) (standard-library-shape . map.set))))
 
-;; : (-> Symbol Symbol Boolean)
-(def (yuanxu-module-transformer-type-compatible? expected actual)
-  (or (eq? expected YuanxuModuleAnyType)
-      (eq? actual YuanxuModuleAnyType)
-      (eq? expected actual)
-      (and (eq? expected YuanxuModuleMapType)
-           (eq? actual YuanxuModuleAlistType))
-      (and (eq? expected YuanxuModuleAlistType)
-           (eq? actual YuanxuModuleMapType))))
+(def (yuanxu-module-transformer-type-compatible? expected actual) => :boolean
+  (if (or (eq? expected YuanxuModuleAnyType)
+          (eq? actual YuanxuModuleAnyType)
+          (eq? expected actual)
+          (and (eq? expected YuanxuModuleMapType)
+               (eq? actual YuanxuModuleAlistType))
+          (and (eq? expected YuanxuModuleAlistType)
+               (eq? actual YuanxuModuleMapType)))
+    #t #f))
 
-;; : (-> Symbol PooModuleTransformerContract String)
-(def (yuanxu-module-transformer-diagnostic code transformer)
+(def (yuanxu-module-transformer-diagnostic (code : :symbol) (transformer :~ object?))
   (string-append
    "transformer:"
    (symbol->string (yuanxu-module-transformer-contract-identity transformer))
@@ -469,8 +436,7 @@
 ;;; Boundary: module transformer contract diagnostics is the policy-visible
 ;;; edge for module-system, object, core behavior, keeping validation, lookup,
 ;;; or projection responsibilities centralized for callers.
-;; : (-> PooModuleTransformerContract PooModuleFieldContract PooModuleFieldValue [String])
-(def (yuanxu-module-transformer-contract-diagnostics transformer field value)
+(def (yuanxu-module-transformer-contract-diagnostics (transformer :~ object?) (field :~ object?) value)
   (append
    (if (yuanxu-module-transformer-type-compatible?
         (yuanxu-module-transformer-contract-input-type transformer)
@@ -487,18 +453,17 @@
             'argument-kind-mismatch
             transformer)))))
 
-;; : (-> PooModuleTransformerContract PooModuleFieldContract PooModuleFieldValue Boolean)
-(def (yuanxu-module-transformer-contract-valid? transformer field value)
-  (null? (yuanxu-module-transformer-contract-diagnostics
-          transformer
-          field
-          value)))
+(def (yuanxu-module-transformer-contract-valid? (transformer :~ object?) (field :~ object?) value) => :boolean
+  (if (null? (yuanxu-module-transformer-contract-diagnostics
+              transformer
+              field
+              value))
+    #t #f))
 
 ;;; Boundary: module transformer field contribution is the policy-visible edge
 ;;; for module-system, object, core behavior, keeping validation, lookup, or
 ;;; projection responsibilities centralized for callers.
-;; : (-> Symbol PooModuleFieldContract PooModuleTransformerContract PooModuleFieldValue PooModuleFieldContribution)
-(def (yuanxu-module-transformer-field-contribution target field transformer value)
+(def (yuanxu-module-transformer-field-contribution (target : :symbol) (field :~ object?) (transformer :~ object?) value)
   (if (yuanxu-module-transformer-contract-valid? transformer field value)
     (yuanxu-module-field-contribution
      target

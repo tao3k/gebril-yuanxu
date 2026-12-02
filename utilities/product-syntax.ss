@@ -14,10 +14,10 @@
 
 ;; Keep the two list operations as functions: callers may already have rows as
 ;; values, while the syntax helpers below own only literal field lowering.
-(def (yuanxu-product-rows/tail rows tail)
+(def (yuanxu-product-rows/tail (rows : :list) (tail : :list))
   (append rows tail))
 
-(def (yuanxu-product-rows-into/rev rows rows-rev)
+(def (yuanxu-product-rows-into/rev (rows : :list) (rows-rev : :list))
   (append (reverse rows) rows-rev))
 
 ;; This is the same small product rule used by upstream gerbil-poo: each

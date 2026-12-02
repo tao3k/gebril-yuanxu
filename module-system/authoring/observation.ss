@@ -56,55 +56,52 @@
 ;;; Call-head inspection deliberately ignores quoted and syntax data.  Other
 ;;; nested forms remain visible so a shadowed call cannot hide in a branch or
 ;;; a local sequencing form.
-;; : (forall (a) (-> Symbol [a] Boolean))
-;; : (-> Symbol List Boolean)
-(def (yuanxu-scheme-lexical-call-shadow-called-in-elements? identifier elements)
+(def (yuanxu-scheme-lexical-call-shadow-called-in-elements? (identifier : :symbol) elements) => :boolean
   (cond
    ((null? elements) #f)
    ((pair? elements)
-    (or (yuanxu-scheme-lexical-call-shadow-identifier-called?
-         identifier (car elements))
-        (yuanxu-scheme-lexical-call-shadow-called-in-elements?
-         identifier (cdr elements))))
+    (if (or (yuanxu-scheme-lexical-call-shadow-identifier-called?
+             identifier (car elements))
+            (yuanxu-scheme-lexical-call-shadow-called-in-elements?
+             identifier (cdr elements)))
+      #t #f))
    (else
     (yuanxu-scheme-lexical-call-shadow-identifier-called?
      identifier elements))))
 
-;; : (-> Symbol [Pair] Boolean)
-(def (yuanxu-scheme-lexical-call-shadow-called-in-bindings? identifier bindings)
+(def (yuanxu-scheme-lexical-call-shadow-called-in-bindings? (identifier : :symbol) bindings) => :boolean
   (cond
    ((null? bindings) #f)
    ((not (pair? bindings)) #f)
    (else
     (let (binding (car bindings))
-      (or (and (pair? binding)
-               (yuanxu-scheme-lexical-call-shadow-called-in-elements?
-                identifier (cdr binding)))
-          (yuanxu-scheme-lexical-call-shadow-called-in-bindings?
-           identifier (cdr bindings)))))))
+      (if (or (and (pair? binding)
+                   (yuanxu-scheme-lexical-call-shadow-called-in-elements?
+                    identifier (cdr binding)))
+              (yuanxu-scheme-lexical-call-shadow-called-in-bindings?
+               identifier (cdr bindings)))
+        #t #f)))))
 
-;; : (-> Symbol Value Boolean)
-(def (yuanxu-scheme-lexical-call-shadow-called-in-let? identifier datum)
+(def (yuanxu-scheme-lexical-call-shadow-called-in-let? (identifier : :symbol) (datum : :pair)) => :boolean
   (let* ((tail (cdr datum))
          (named? (and (pair? tail) (symbol? (car tail))))
          (binding-tail (if named? (cdr tail) tail))
          (bindings (if (pair? binding-tail) (car binding-tail) '()))
          (body (if (pair? binding-tail) (cdr binding-tail) '())))
-    (or (yuanxu-scheme-lexical-call-shadow-called-in-bindings?
-         identifier bindings)
-        (yuanxu-scheme-lexical-call-shadow-called-in-elements?
-         identifier body))))
+    (if (or (yuanxu-scheme-lexical-call-shadow-called-in-bindings?
+             identifier bindings)
+            (yuanxu-scheme-lexical-call-shadow-called-in-elements?
+             identifier body))
+      #t #f)))
 
-;; : (-> Symbol Value Boolean)
-(def (yuanxu-scheme-lexical-call-shadow-called-in-poo? identifier datum)
-  (any (lambda (binding)
-         (yuanxu-scheme-lexical-call-shadow-identifier-called?
-          identifier (cdr binding)))
-       (yuanxu-poo-slot-authoring-datum-bindings datum)))
+(def (yuanxu-scheme-lexical-call-shadow-called-in-poo? (identifier : :symbol) datum) => :boolean
+  (if (any (lambda (binding)
+             (yuanxu-scheme-lexical-call-shadow-identifier-called?
+              identifier (cdr binding)))
+           (yuanxu-poo-slot-authoring-datum-bindings datum))
+    #t #f))
 
-;; : (forall (a) (-> Symbol a Boolean))
-;; : (-> Symbol Value Boolean)
-(def (yuanxu-scheme-lexical-call-shadow-identifier-called? identifier datum)
+(def (yuanxu-scheme-lexical-call-shadow-identifier-called? (identifier : :symbol) datum) => :boolean
   (cond
    ((not (pair? datum)) #f)
    ((memq (car datum) '(quote quasiquote syntax quasisyntax)) #f)
@@ -114,14 +111,14 @@
    ((memq (car datum) '(.o .def))
     (yuanxu-scheme-lexical-call-shadow-called-in-poo? identifier datum))
    (else
-    (or (and (pair? (car datum))
-             (yuanxu-scheme-lexical-call-shadow-identifier-called?
-              identifier (car datum)))
-        (yuanxu-scheme-lexical-call-shadow-called-in-elements?
-         identifier (cdr datum))))))
+    (if (or (and (pair? (car datum))
+                 (yuanxu-scheme-lexical-call-shadow-identifier-called?
+                  identifier (car datum)))
+            (yuanxu-scheme-lexical-call-shadow-called-in-elements?
+             identifier (cdr datum)))
+      #t #f))))
 
-;; : (-> Symbol Symbol Symbol Alist)
-(def (yuanxu-scheme-lexical-call-shadow-observation scope definition identifier)
+(def (yuanxu-scheme-lexical-call-shadow-observation (scope : :symbol) (definition : :symbol) (identifier : :symbol))
   (list
    (cons 'kind yuanxu-scheme-lexical-call-shadow-observation-kind)
    (cons 'scope scope)
@@ -137,9 +134,8 @@
           (cons 'recommendation 'rename-lexical-binding)))
    (cons 'runtime-executed #f)))
 
-;; : (-> Symbol Symbol [Symbol] [Value] [Alist])
 (def (yuanxu-scheme-lexical-call-shadow-local-observations
-      scope definition formals body)
+      (scope : :symbol) (definition : :symbol) (formals : :list) body)
   (filter-map
    (lambda (identifier)
      (and (memq identifier formals)
@@ -152,7 +148,7 @@
 ;;; Tail-passing discovery keeps nested source traversal linear: each pair is
 ;;; visited once and no recursive result list is copied by `append`.
 (def (yuanxu-scheme-lexical-call-shadow-datum-observations/into
-      scope datum tail)
+      (scope : :symbol) datum (tail : :list))
   (cond
    ((not (pair? datum)) tail)
    ((memq (car datum) '(quote quasiquote syntax quasisyntax)) tail)
@@ -180,15 +176,11 @@
 
 ;;; Definition discovery stays on reader data and recognizes only ordinary
 ;;; function headers.  Quoted examples and syntax templates are not code.
-;; : (forall (a) (-> Symbol a [Alist]))
-;; : (-> Symbol Value [Alist])
-(def (yuanxu-scheme-lexical-call-shadow-datum-observations scope datum)
+(def (yuanxu-scheme-lexical-call-shadow-datum-observations (scope : :symbol) datum)
   (yuanxu-scheme-lexical-call-shadow-datum-observations/into
    scope datum '()))
 
-;; : (-> Symbol InputPort [Alist])
 ;; yuanxu-scheme-lexical-call-shadow-port-observations
-;;   : (-> Symbol InputPort [Alist])
 ;;   | doc m%
 ;;       Read Scheme datums in source order and report function formals that
 ;;       shadow `values` exactly where the corresponding body invokes it.
@@ -203,14 +195,12 @@
 ;;       ;; => one lexical-procedure-shadow observation
 ;;       ```
 ;;     %
-(def (yuanxu-scheme-lexical-call-shadow-port-observations scope port)
+(def (yuanxu-scheme-lexical-call-shadow-port-observations (scope : :symbol) (port : :port))
   (yuanxu-read-datums/append-map
    (cut yuanxu-scheme-lexical-call-shadow-datum-observations scope <>)
    port))
 
-;; : (forall (k v) (-> Symbol PathString [(Pair k v)]))
-;; : (-> Symbol PathString [Alist])
-(def (yuanxu-scheme-lexical-call-shadow-file-observations scope path)
+(def (yuanxu-scheme-lexical-call-shadow-file-observations (scope : :symbol) (path : :string))
   (call-with-input-file
    path
    (lambda (port)
@@ -223,22 +213,20 @@
 (def yuanxu-scheme-inline-prototype-observation-kind
   "yuanxu.scheme-inline-prototype-observation.v1")
 
-;; : (-> SchemeDatum Boolean)
-(def (yuanxu-scheme-inline-prototype-ref? datum)
-  (and (pair? datum)
-       (eq? (car datum) '.ref)
-       (pair? (cdr datum))
-       (pair? (cddr datum))
-       (null? (cdddr datum))
-       (equal? (caddr datum) '(quote proto))))
+(def (yuanxu-scheme-inline-prototype-ref? datum) => :boolean
+  (if (and (pair? datum)
+           (eq? (car datum) '.ref)
+           (pair? (cdr datum))
+           (pair? (cddr datum))
+           (null? (cdddr datum))
+           (equal? (caddr datum) '(quote proto)))
+    #t #f))
 
-;; : (-> Value Symbol)
-(def (yuanxu-scheme-inline-prototype-owner datum)
+(def (yuanxu-scheme-inline-prototype-owner (datum : :pair))
   (let (owner (cadr datum))
     (if (symbol? owner) owner 'dynamic-prototype-owner)))
 
-;; : (-> Symbol Value Alist)
-(def (yuanxu-scheme-inline-prototype-observation scope prototype-ref)
+(def (yuanxu-scheme-inline-prototype-observation (scope : :symbol) (prototype-ref : :pair))
   (let (owner (yuanxu-scheme-inline-prototype-owner prototype-ref))
     (list
      (cons 'kind yuanxu-scheme-inline-prototype-observation-kind)
@@ -256,8 +244,7 @@
                   'bind-prototype-once-before-repeated-construction)))
      (cons 'runtime-executed #f))))
 
-;; : (-> Symbol Value [Alist] [Alist])
-(def (yuanxu-scheme-inline-prototype-refs-observations/into scope refs tail)
+(def (yuanxu-scheme-inline-prototype-refs-observations/into (scope : :symbol) refs (tail : :list))
   (if (pair? refs)
     (let* ((prototype-ref (car refs))
            (next
@@ -272,9 +259,8 @@
 
 ;;; Source datums may use dotted `.o` forms.  Walk the pair spine instead of
 ;;; requiring every constructor clause list to be proper.
-;; : (-> Symbol Value [Alist] [Alist])
 (def (yuanxu-scheme-inline-prototype-super-observations/into
-      scope clauses tail)
+      (scope : :symbol) clauses (tail : :list))
   (if (pair? clauses)
     (let* ((clause (car clauses))
            (next
@@ -292,7 +278,7 @@
 ;;; ordinary slot initializer may be runtime-dependent and is not this rule.
 ;;; Quoted examples and syntax templates remain inert.
 (def (yuanxu-scheme-inline-prototype-datum-observations/into
-      scope datum tail)
+      (scope : :symbol) datum (tail : :list))
   (cond
    ((not (pair? datum)) tail)
    ((memq (car datum) '(quote quasiquote syntax quasisyntax)) tail)
@@ -309,15 +295,11 @@
      (yuanxu-scheme-inline-prototype-datum-observations/into
       scope (cdr datum) tail)))))
 
-;; : (forall (a) (-> Symbol a [Alist]))
-;; : (-> Symbol Value [Alist])
-(def (yuanxu-scheme-inline-prototype-datum-observations scope datum)
+(def (yuanxu-scheme-inline-prototype-datum-observations (scope : :symbol) datum)
   (yuanxu-scheme-inline-prototype-datum-observations/into
    scope datum '()))
 
-;; : (-> Symbol InputPort [Alist])
 ;; yuanxu-scheme-inline-prototype-port-observations
-;;   : (-> Symbol InputPort [Alist])
 ;;   | doc m%
 ;;       Read Scheme datums in source order and report direct contract
 ;;       prototype lookups nested in `.o` super clauses. Quoted data and
@@ -331,14 +313,12 @@
 ;;       ;; => one inline-prototype-lookup observation
 ;;       ```
 ;;     %
-(def (yuanxu-scheme-inline-prototype-port-observations scope port)
+(def (yuanxu-scheme-inline-prototype-port-observations (scope : :symbol) (port : :port))
   (yuanxu-read-datums/append-map
    (cut yuanxu-scheme-inline-prototype-datum-observations scope <>)
    port))
 
-;; : (forall (k v) (-> Symbol PathString [(Pair k v)]))
-;; : (-> Symbol PathString [Alist])
-(def (yuanxu-scheme-inline-prototype-file-observations scope path)
+(def (yuanxu-scheme-inline-prototype-file-observations (scope : :symbol) (path : :string))
   (call-with-input-file
    path
    (lambda (port)

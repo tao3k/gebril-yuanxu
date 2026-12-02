@@ -10,15 +10,15 @@
         program-path program-identity? projection-program-targets module-build-ffi-targets
         module-build-autoloads?)
 
-(def (make-target-kind entry)
+(def (make-target-kind (entry :~ object?))
   (if (.slot? entry 'make-kind) (.get entry make-kind) 'gxc:))
 
-(def (make-target-spec entry name)
+(def (make-target-spec (entry :~ object?) (name : :string))
   (if (eq? (make-target-kind entry) 'exe:)
     `(exe: ,name bin: ,(.get entry bin-name) ,@(.get entry options))
     `(gxc: ,name ,@(.get entry options))))
 
-(def (program-targets entries)
+(def (program-targets (entries : :list))
   (def programs
     (filter-map
     (lambda (entry)
@@ -30,30 +30,31 @@
     (error "programs share one binary output" names))
   programs)
 
-(def (projection-program-targets projection)
+(def (projection-program-targets (projection :~ object?))
   (if (.slot? projection 'program-targets) (.get projection program-targets) '()))
 
-(def (program-identity? identity programs)
+(def (program-identity? (identity : :symbol) (programs : :list))
   (find (lambda (program) (eq? (.get program compiler-identity) identity)) programs))
 
-(def (program-path program libdir)
+(def (program-path (program :~ object?) (libdir : :string))
   (path-expand (.get program bin-name) (path-expand "bin" libdir)))
 
 ;; std/make treats the first list after a gxc: target name as target
 ;; properties. Keep the extra-inputs row intact all the way to Make.
-(def (make-library-options? options)
-  (match options
-    ([[extra-inputs: (? list? inputs)] . flags]
-     (and (andmap (lambda (input) (and (string? input) (> (string-length input) 0))) inputs)
-          (andmap string? flags)))
-    (else (andmap string? options))))
+(def (make-library-options? options) => :boolean
+  (if (match options
+        ([[extra-inputs: (? list? inputs)] . flags]
+         (and (andmap (lambda (input) (and (string? input) (> (string-length input) 0))) inputs)
+              (andmap string? flags)))
+        (else (and (list? options) (andmap string? options))))
+    #t #f))
 
 ;; Make runs relative to the package root, even when the declaration lives
 ;; under a Module. Bind relative dependencies to that same physical root.
-(def (resolve-make-target-inputs target root observe!)
+(def (resolve-make-target-inputs target (root : :string) (observe! : :procedure))
   (match target
     ([gxc: name [extra-inputs: inputs] . options]
-     (def (observe input)
+     (def (observe (input : :string))
        (unless (and (not (path-absolute? input))
                     (andmap module-source-name? (string-split input #\/)))
          (error "Make extra input must be package-relative" input))
@@ -70,22 +71,24 @@
      [gxc: name [extra-inputs: (map observe inputs)] options ...])
     (else target)))
 
-(def (build-root? value)
-  (or (and (string? value) (> (string-length value) 0))
-      (and (list? value) (>= (length value) 2) (eq? (car value) 'gxc:)
-           (string? (cadr value)) (> (string-length (cadr value)) 0)
-           (make-library-options? (cddr value)))))
+(def (build-root? value) => :boolean
+  (if (or (and (string? value) (> (string-length value) 0))
+          (and (list? value) (>= (length value) 2) (eq? (car value) 'gxc:)
+               (string? (cadr value)) (> (string-length (cadr value)) 0)
+               (make-library-options? (cddr value))))
+    #t #f))
 ;; Executables are native Make products, not test-only demands. Their source
 ;; ownership and currentness are checked by the enclosing projection.
-(def (make-target? value)
-  (or (build-root? value)
-      (and (list? value) (>= (length value) 2) (eq? (car value) 'exe:)
-           (string? (cadr value)) (> (string-length (cadr value)) 0)
-           (let (options (cddr value))
-             (if (and (pair? options) (eq? (car options) 'bin:))
-               (and (pair? (cdr options)) (string? (cadr options))
-                    (module-source-name? (cadr options)) (andmap string? (cddr options)))
-               (andmap string? options))))))
+(def (make-target? value) => :boolean
+  (if (or (build-root? value)
+          (and (list? value) (>= (length value) 2) (eq? (car value) 'exe:)
+               (string? (cadr value)) (> (string-length (cadr value)) 0)
+               (let (options (cddr value))
+                 (if (and (pair? options) (eq? (car options) 'bin:))
+                   (and (pair? (cdr options)) (string? (cadr options))
+                        (module-source-name? (cadr options)) (andmap string? (cddr options)))
+                   (andmap string? options)))))
+    #t #f))
 (define-type (StdMakeRowContract @ Type.)
   identity: 'module/std-make-row .element?: make-target?)
 
@@ -102,19 +105,21 @@
 
 ;; Build is a POO object, so an inherited Build supplies the same effective
 ;; parameter slot as a directly defined Build.
-(def (module-build-autoloads? groups)
-  (def (group? group)
-    (and (object? group) (= (length (.all-slots group)) 2)
-         (.slot? group 'module) (.slot? group 'exports)
-         (let ((module (.get group module)) (exports (.get group exports)))
-           (and (symbol? module)
-                (string-prefix? ":" (symbol->string module))
-                (> (string-length (symbol->string module)) 1)
-                (object? exports)
-                (pair? (.all-slots exports))
-                (andmap (lambda (name) (symbol? (.ref exports name))) (.all-slots exports))))))
-  (and (object? groups)
-       (andmap (lambda (name) (group? (.ref groups name))) (.all-slots groups))))
+(def (module-build-autoloads? groups) => :boolean
+  (def (group? group) => :boolean
+    (if (and (object? group) (= (length (.all-slots group)) 2)
+             (.slot? group 'module) (.slot? group 'exports)
+             (let ((module (.get group module)) (exports (.get group exports)))
+               (and (symbol? module)
+                    (string-prefix? ":" (symbol->string module))
+                    (> (string-length (symbol->string module)) 1)
+                    (object? exports)
+                    (pair? (.all-slots exports))
+                    (andmap (lambda (name) (symbol? (.ref exports name))) (.all-slots exports)))))
+      #t #f))
+  (if (and (object? groups)
+           (andmap (lambda (name) (group? (.ref groups name))) (.all-slots groups)))
+    #t #f))
 
 (define-type (ModuleBuildContract @ Type.)
   identity: 'module/build
@@ -130,5 +135,5 @@
                                       (andmap build-root? targets)
                                       (null? (filter (cut member <> (.get script spec)) targets))))))))))
 
-(def (module-build-ffi-targets build)
+(def (module-build-ffi-targets (build :~ object?))
   (if (.slot? build 'ffi) (.get build ffi) '()))

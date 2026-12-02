@@ -37,8 +37,7 @@
 
 ;;; Ordinary operation application flushes pending batches before invoking the
 ;;; receiver-owned method. Specialized prototypes replace only this stage slot.
-;; : (-> PooGraphOperation PooGraphOperationState PooGraphOperationState)
-(def (yuanxu-graph-stage-operation operation state)
+(def (yuanxu-graph-stage-operation operation (state : :list))
   (match state
     ([current pending-node-extends pending-slot-overrides]
      [(yuanxu-graph-operation-apply
@@ -50,8 +49,7 @@
       '()])))
 
 ;;; Node extension batches preserve encounter order until the merge boundary.
-;; : (-> PooGraphOperation PooGraphOperationState PooGraphOperationState)
-(def (yuanxu-graph-stage-node-extend operation state)
+(def (yuanxu-graph-stage-node-extend operation (state : :list))
   (match state
     ([current pending-node-extends pending-slot-overrides]
      [current
@@ -61,8 +59,7 @@
 
 ;;; Slot overrides batch as key/value rows and use the common deterministic
 ;;; slot merge only when an operation family requires a flush.
-;; : (-> PooGraphOperation PooGraphOperationState PooGraphOperationState)
-(def (yuanxu-graph-stage-slot-override operation state)
+(def (yuanxu-graph-stage-slot-override operation (state : :list))
   (match state
     ([current pending-node-extends pending-slot-overrides]
      [current
@@ -184,28 +181,23 @@
                     (cons 'node node)
                     (cons 'target target))))
 
-;; : (-> Symbol PooModuleSlotValue PooGraphOperation)
-(def (yuanxu-graph-slot-override slot value)
+(def (yuanxu-graph-slot-override (slot : :symbol) value)
   (yuanxu-graph-operation-instance
    yuanxu-graph-slot-override-prototype slot value #f #f))
 
-;; : (-> Symbol [PooModuleSlotValue] PooGraphOperation)
-(def (yuanxu-graph-slot-append slot values)
+(def (yuanxu-graph-slot-append (slot : :symbol) values)
   (yuanxu-graph-operation-instance
    yuanxu-graph-slot-append-prototype slot values #f #f))
 
-;; : (-> Symbol [PooModuleSlotValue] PooGraphOperation)
-(def (yuanxu-graph-slot-prepend slot values)
+(def (yuanxu-graph-slot-prepend (slot : :symbol) values)
   (yuanxu-graph-operation-instance
    yuanxu-graph-slot-prepend-prototype slot values #f #f))
 
-;; : (-> Symbol [PooModuleSlotValue] PooGraphOperation)
-(def (yuanxu-graph-slot-remove slot values)
+(def (yuanxu-graph-slot-remove (slot : :symbol) values)
   (yuanxu-graph-operation-instance
    yuanxu-graph-slot-remove-prototype slot values #f #f))
 
-;; : (-> YuanxuGraph PooGraphOperation)
-(def (yuanxu-graph-node-extend node)
+(def (yuanxu-graph-node-extend (node :~ yuanxu-graph?))
   (yuanxu-graph-operation-instance
    yuanxu-graph-node-extend-prototype #f #f node #f))
 
@@ -220,8 +212,7 @@
   slot: .apply)
 
 ;;; Public order remains node-first while semantic dispatch stays receiver-first.
-;; : (-> YuanxuGraph PooGraphOperation YuanxuGraph)
-(def (yuanxu-graph-apply-operation node operation)
+(def (yuanxu-graph-apply-operation (node :~ yuanxu-graph?) operation)
   (yuanxu-graph-operation-apply operation node))
 
 ;;; Batch-state dispatch is likewise owned by operation prototypes.
@@ -229,26 +220,20 @@
 (.defgeneric (yuanxu-graph-operation-state operation state)
   slot: .stage)
 
-;; : (-> PooGraphOperation Boolean)
-(def (yuanxu-graph-local-operation? operation)
-  (.ref operation 'local?))
+(def (yuanxu-graph-local-operation? operation) => :boolean
+  (if (.ref operation 'local?) #t #f))
 
-;; : (-> PooGraphOperation Boolean)
-(def (yuanxu-graph-node-extend-operation? operation)
-  (.ref operation 'node-extend?))
+(def (yuanxu-graph-node-extend-operation? operation) => :boolean
+  (if (.ref operation 'node-extend?) #t #f))
 
-;; : (-> PooGraphOperation Boolean)
-(def (yuanxu-graph-slot-append-operation? operation)
-  (.ref operation 'slot-append?))
+(def (yuanxu-graph-slot-append-operation? operation) => :boolean
+  (if (.ref operation 'slot-append?) #t #f))
 
-;; : (forall (a) (-> [a] [a] [a]))
-;; : (-> [PooModuleSlotValue] [PooModuleSlotValue] [PooModuleSlotValue])
-(def (yuanxu-graph-slot-values/rev-onto values tail)
-  (foldl cons tail values))
+(def (yuanxu-graph-slot-values/rev-onto (items : :list) (tail : :list))
+  (foldl cons tail items))
 
 ;;; Emit the pending slot append batch when coalescing changes families.
-;; : (-> Boolean MaybeSymbol [PooModuleSlotValue] [PooGraphOperation] [PooGraphOperation])
-(def (yuanxu-graph-flush-slot-append pending? slot reversed-values output)
+(def (yuanxu-graph-flush-slot-append (pending? : :boolean) slot (reversed-values : :list) (output : :list))
   (if pending?
     (cons (yuanxu-graph-slot-append
            slot
@@ -257,7 +242,6 @@
     output))
 
 ;; yuanxu-graph-coalesce-slot-appends
-;;   : (-> [PooGraphOperation] [PooGraphOperation])
 ;;   | doc m%
 ;;       Adjacent appends for one slot collapse before generic application.
 ;;       Other operation families remain opaque and retain prototype order.
@@ -268,7 +252,7 @@
 ;;       ;; => ordered operations with adjacent same-slot appends combined
 ;;       ```
 ;;     %
-(def (yuanxu-graph-coalesce-slot-appends operations)
+(def (yuanxu-graph-coalesce-slot-appends (operations : :list))
   (let loop ((remaining operations)
              (pending? #f)
              (pending-slot #f)

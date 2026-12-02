@@ -11,12 +11,12 @@
 (export module-init-intent module-init-export-name module-interface-tags module-init-source-root
         module-interface-declaration? module-feature-implied-modules)
 
-(def (module-init-source-root intent source-path)
+(def (module-init-source-root (intent :~ object?) (source-path : :string))
   (path-expand (.ref intent 'root) (path-directory source-path)))
 
 ;; A filename is not a Module declaration. Native public library facades can
 ;; also be named interface.ss; they remain ordinary compiler import edges.
-(def (module-interface-declaration? path text)
+(def (module-interface-declaration? (path : :string) (text : :string)) => :boolean
   (def forms (call-with-input-string text read-all))
   (def declaration?
     (any (lambda (form)
@@ -40,20 +40,21 @@
                                     (module-feature-declaration? path form))))
                          forms))
       (error "invalid native Interface facade" path)))
-  declaration?)
+  (if declaration? #t #f))
 
 ;; A declaration belongs to its runtime module identity, not its prelude, Git
 ;; remote or the caller's filesystem spelling. init.ss is a convention, not a
 ;; restriction on where yuanxu! may declare a directory window.
-(def (valid-tags? tags)
-  (and (pair? tags) (list? tags) (andmap init-name? tags)
-       (let loop ((remaining tags))
-         (or (null? remaining)
-             (and (not (memq (car remaining) (cdr remaining))) (loop (cdr remaining)))))))
+(def (valid-tags? tags) => :boolean
+  (if (and (pair? tags) (list? tags) (andmap init-name? tags)
+           (let loop ((remaining tags))
+             (or (null? remaining)
+                 (and (not (memq (car remaining) (cdr remaining))) (loop (cdr remaining))))))
+    #t #f))
 
 ;; Return false for an ordinary Gerbil library. Module tags are literal
 ;; Interface metadata, never a slot getter or an author callback.
-(def (module-interface-tags path text)
+(def (module-interface-tags (path : :string) (text : :string))
   (def forms (call-with-input-string text read-all))
   (def declarations
     (filter (lambda (form)
@@ -84,7 +85,7 @@
 
 ;; Cold, zero-eval extraction of literal `implied-modules:` from a directory-hosted
 ;; `features/<name>/interface.ss` file (INV-6: inactive features never load objects.ss).
-(def (module-feature-implied-modules path text)
+(def (module-feature-implied-modules (path : :string) (text : :string))
   (def forms (call-with-input-string text read-all))
   (def declarations
     (filter (lambda (form) (module-feature-declaration? path form)) forms))
@@ -106,7 +107,7 @@
          ((and (keyword? (car tail)) (pair? (cdr tail))) (walk (cddr tail)))
          (else (walk (cdr tail))))))))
 
-(def (module-init-intent forms source-path)
+(def (module-init-intent (forms : :list) (source-path : :string))
   (def (decision row)
     (with ([identity group module flags disabled? disable-specified? source-root row-profiles] row)
       (.o identity disabled? disable-specified? source-root

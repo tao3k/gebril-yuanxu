@@ -9,73 +9,79 @@ prelude: :gerbil/core
         module-feature-interface? module-feature-declaration?
         module-build-role-kind module-build-declaration?)
 
-(def (module-build-declaration? form)
-  (match form
-    (['.def 'Build . _] #t)
-    (['.def ['Build '@ _ . _] . _] #t)
-    (else #f)))
+(def (module-build-declaration? form) => :boolean
+  (if (match form
+        (['.def 'Build . _] #t)
+        (['.def ['Build '@ _ . _] . _] #t)
+        (else #f))
+    #t #f))
 
-(def (module-build-role-kind forms)
+(def (module-build-role-kind (forms : :list)) => :symbol
   (cond
     ((ormap (lambda (form) (and (pair? form) (eq? (car form) 'defbuild-script))) forms)
      'package-script)
     ((= 1 (length (filter module-build-declaration? forms))) 'make-parameters)
     (else 'invalid)))
 
-(def (module-feature-declaration? path form)
-  (and (string? path) (pair? form) (eq? (car form) '.def)
-       (pair? (cdr form))
-       (let ((head (cadr form)))
-         (or (eq? head 'Feature)
-             (and (pair? head) (eq? (car head) 'Feature))))
-       (string=? (path-strip-directory path) "interface.ss")
-       (string=? (path-strip-directory
-                    (path-strip-trailing-directory-separator
-                      (path-directory (path-strip-trailing-directory-separator
-                                        (path-directory path)))))
-                 "features")))
+(def (module-feature-declaration? path form) => :boolean
+  (if (and (string? path) (pair? form) (eq? (car form) '.def)
+           (pair? (cdr form))
+           (let ((head (cadr form)))
+             (or (eq? head 'Feature)
+                 (and (pair? head) (eq? (car head) 'Feature))))
+           (string=? (path-strip-directory path) "interface.ss")
+           (string=? (path-strip-directory
+                        (path-strip-trailing-directory-separator
+                          (path-directory (path-strip-trailing-directory-separator
+                                            (path-directory path)))))
+                     "features"))
+    #t #f))
 
-(def (module-feature-interface? path forms)
-  (and (list? forms)
-       (andmap (lambda (form)
-                 (and (pair? form) (list? form)
-                      (or (eq? (car form) 'import)
-                          (equal? form '(export Feature))
-                          (module-feature-declaration? path form))))
-               forms)
-       (= 1 (length (filter (cut module-feature-declaration? path <>) forms)))))
+(def (module-feature-interface? path forms) => :boolean
+  (if (and (list? forms)
+           (andmap (lambda (form)
+                     (and (pair? form) (list? form)
+                          (or (eq? (car form) 'import)
+                              (equal? form '(export Feature))
+                              (module-feature-declaration? path form))))
+                   forms)
+           (= 1 (length (filter (cut module-feature-declaration? path <>) forms))))
+    #t #f))
 
 ;; A Gerbil facade re-exports directly imported files within its directory.
 ;; A Yuanxu Interface declares its publication with exactly one .def.
-(def (module-interface-form? form forms)
-  (def (imported-file? file)
-    (and (string? file) (string=? (path-extension file) ".ss")
-         (andmap (lambda (part) (not (member part '("" "." ".."))))
-                 (string-split file #\/))
-         (not (string=? file "interface.ss"))
-         (ormap (lambda (input)
-                  (and (list? input) (pair? input) (eq? (car input) 'import)
-                       (member file (cdr input))))
-                forms)))
-  (def (publication-binding? name)
-    (and (symbol? name)
-         (ormap (lambda (source)
-                  (and (pair? source) (eq? (car source) '.def) (pair? (cdr source))
-                       (let (binding (cadr source))
-                         (eq? (if (pair? binding) (car binding) binding) name))))
-                forms)))
-  (and (pair? form) (list? form)
-       (case (car form)
-         ((import .def) #t)
-         ((export)
-          (and (pair? (cdr form))
-               (andmap
-                 (lambda (spec)
-                   (or (publication-binding? spec)
-                       (and (list? spec) (pair? spec) (eq? (car spec) 'import:)
-                            (pair? (cdr spec)) (andmap imported-file? (cdr spec)))))
-                 (cdr form))))
-         (else #f))))
+(def (module-interface-form? form (forms : :list)) => :boolean
+  (def (imported-file? file) => :boolean
+    (if (and (string? file) (string=? (path-extension file) ".ss")
+             (andmap (lambda (part) (not (member part '("" "." ".."))))
+                     (string-split file #\/))
+             (not (string=? file "interface.ss"))
+             (ormap (lambda (input)
+                      (and (list? input) (pair? input) (eq? (car input) 'import)
+                           (member file (cdr input))))
+                    forms))
+      #t #f))
+  (def (publication-binding? name) => :boolean
+    (if (and (symbol? name)
+             (ormap (lambda (source)
+                      (and (pair? source) (eq? (car source) '.def) (pair? (cdr source))
+                           (let (binding (cadr source))
+                             (eq? (if (pair? binding) (car binding) binding) name))))
+                    forms))
+      #t #f))
+  (if (and (pair? form) (list? form)
+           (case (car form)
+             ((import .def) #t)
+             ((export)
+              (and (pair? (cdr form))
+                   (andmap
+                     (lambda (spec)
+                       (or (publication-binding? spec)
+                           (and (list? spec) (pair? spec) (eq? (car spec) 'import:)
+                                (pair? (cdr spec)) (andmap imported-file? (cdr spec)))))
+                     (cdr form))))
+             (else #f)))
+    #t #f))
 
 ;; Runtime owner identity is metadata, not selection or object construction.
 (def (module-init-export-name identity)
@@ -90,34 +96,36 @@ prelude: :gerbil/core
             name)
           ".exports")))))
 (def yuanxu-module-allowed-entrypoint-roles '(types objects func config interface build))
-(def (module-role-file role)
+(def (module-role-file (role : :symbol))
   (string-append (symbol->string role) ".ss"))
 (def yuanxu-module-required-role-files
   (map module-role-file '(types objects interface)))
-(def (module-publication-role-imports root present?)
+(def (module-publication-role-imports (root : :string) (present? : :procedure))
   (filter-map
     (lambda (role)
       (and (memq role '(types func objects config))
            (let (name (module-role-file role))
              (and (present? (path-expand name root)) (string-append "./" name)))))
     yuanxu-module-allowed-entrypoint-roles))
-(def (module-regular-role-file? path)
-  (with-catch
-    (lambda (e) (if (no-such-file-or-directory-exception? e) #f (raise e)))
-    (lambda ()
-      (unless (eq? (file-info-type (file-info path #f)) 'regular)
-        (error "Module role is non-regular or a symlink" path))
-      #t)))
+(def (module-regular-role-file? (path : :string)) => :boolean
+  (if (with-catch
+        (lambda (e) (if (no-such-file-or-directory-exception? e) #f (raise e)))
+        (lambda ()
+          (unless (eq? (file-info-type (file-info path #f)) 'regular)
+            (error "Module role is non-regular or a symlink" path))
+          #t))
+    #t #f))
 
 ;; The same literal declaration grammar serves the expander and the source
 ;; reader. Only the runtime reader needs selection objects.
 (export init-name? parse-module-init module-init-windows module-init-build-roots)
 
-(def (init-name? name)
-  (and (symbol? name)
-       (let (text (symbol->string name))
-         (and (> (string-length text) 0) (not (member text '("." "..")))
-              (andmap (lambda (c) (not (memv c '(#\/ #\\ #\:)))) (string->list text))))))
+(def (init-name? name) => :boolean
+  (if (and (symbol? name)
+           (let (text (symbol->string name))
+             (and (> (string-length text) 0) (not (member text '("." "..")))
+                  (andmap (lambda (c) (not (memv c '(#\/ #\\ #\:)))) (string->list text)))))
+    #t #f))
 (def (test-directory-value directory source-path)
   (unless (string? directory) (error "test directory requires a literal path" source-path))
   (def relative (if (string-prefix? "./" directory)
@@ -128,12 +136,13 @@ prelude: :gerbil/core
     (error "test directory must be relative to the yuanxu! declaration" directory source-path))
   relative)
 
-(def (valid-profile-list? value)
-  (and (pair? value) (list? value) (andmap init-name? value)
-       (let loop ((rest value))
-         (or (null? rest)
-             (and (not (memq (car rest) (cdr rest)))
-                  (loop (cdr rest)))))))
+(def (valid-profile-list? value) => :boolean
+  (if (and (pair? value) (list? value) (andmap init-name? value)
+           (let loop ((rest value))
+             (or (null? rest)
+                 (and (not (memq (car rest) (cdr rest)))
+                      (loop (cdr rest))))))
+    #t #f))
 
 (def (parse-init-window body source-path (root #f))
   (def window? (and root #t))
@@ -256,17 +265,18 @@ prelude: :gerbil/core
 
 ;; Windows normalize into the existing selection intent. Mount names route
 ;; values; they never rewrite publication/requirement identities.
-(def (init-source-reference? value)
-  (match value
-    (['from: (? symbol? owner) (? init-name? binding)]
-     (let (name (symbol->string owner))
-       (and (string-prefix? ":" name)
-            (andmap (lambda (part) (and (not (string-empty? part))
-                                        (init-name? (string->symbol part))))
-                    (string-split (substring name 1 (string-length name)) #\/)))))
-    (else #f)))
+(def (init-source-reference? value) => :boolean
+  (if (match value
+        (['from: (? symbol? owner) (? init-name? binding)]
+         (let (name (symbol->string owner))
+           (and (string-prefix? ":" name)
+                (andmap (lambda (part) (and (not (string-empty? part))
+                                            (init-name? (string->symbol part))))
+                        (string-split (substring name 1 (string-length name)) #\/)))))
+        (else #f))
+    #t #f))
 
-(def (parse-init-windows body source-path)
+(def (parse-init-windows (body : :list) source-path)
   (match body
     ([] '())
     ([':load-modules root . tail]
@@ -299,7 +309,7 @@ prelude: :gerbil/core
          (split (cdr rest) (cons (car rest) clauses)))))
     (_ (error "expected a :load-modules window" source-path))))
 
-(def (module-init-build-roots declaration)
+(def (module-init-build-roots (declaration : :pair))
   (let (body (cdr declaration))
     (if (and (pair? body) (eq? (car body) ':build-roots))
       (begin
@@ -308,7 +318,7 @@ prelude: :gerbil/core
         (cadr body))
       '())))
 
-(def (parse-module-init forms source-path)
+(def (parse-module-init (forms : :list) source-path)
   ;; A native Gerbil header lets init import before the package prelude
   ;; exists. The source reader interprets only the inert declaration below.
   (when (and (pair? forms) (eq? (car forms) prelude:)
@@ -327,7 +337,7 @@ prelude: :gerbil/core
         (set! body (cddr body))
         entries)
       '()))
-  (def (check-build-roots-disjoint! window-roots)
+  (def (check-build-roots-disjoint! (window-roots : :list))
     (def base (if source-path (path-directory source-path) (current-directory)))
     (for-each
       (lambda (entry)
@@ -383,7 +393,7 @@ prelude: :gerbil/core
         (hash-keys bindings))
       (values windows #t))))
 
-(def (module-init-windows forms (source-path #f))
+(def (module-init-windows (forms : :list) (source-path #f))
   (let-values (((windows mounted?) (parse-module-init forms source-path)))
     (if mounted?
       (map (lambda (window) (with ([_ _ mount _ _ _ _ binding _] window) (cons mount binding))) windows)

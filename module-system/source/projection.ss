@@ -12,12 +12,11 @@
         yuanxu-module-auto-imports-resolve
         yuanxu-module-auto-imports-result-source-refs)
 
-;; : (-> [ModuleLoaderBackend] [PooModuleSourceRef] Alist [LazyLoadPlan] [LazyLoadPlan])
 (def (yuanxu-module-source-refs->lazy-load-plans/rev
-      backends
-      source-refs
-      metadata
-      plans-rev)
+      (backends : :list)
+      (source-refs : :list)
+      (metadata : :list)
+      (plans-rev : :list))
   (if (null? source-refs)
     plans-rev
     (yuanxu-module-source-refs->lazy-load-plans/rev
@@ -29,8 +28,7 @@
                                           metadata)
            plans-rev))))
 
-;; : (-> [ModuleLoaderBackend] [PooModuleSourceRef] Alist [LazyLoadPlan])
-(def (yuanxu-module-source-refs->lazy-load-plans backends source-refs metadata)
+(def (yuanxu-module-source-refs->lazy-load-plans (backends : :list) (source-refs : :list) (metadata : :list))
   (reverse
    (yuanxu-module-source-refs->lazy-load-plans/rev
     backends
@@ -46,14 +44,12 @@
 ;;; Boundary: loader alist ref default is the policy-visible edge for module-
 ;;; system behavior, keeping validation, lookup, or projection responsibilities
 ;;; centralized for callers.
-;; : (-> PooModuleLoaderMetadata Symbol PooModuleLoaderMetadataValue PooModuleLoaderMetadataValue)
-(def (yuanxu-loader-alist-ref/default entries key default-value)
+(def (yuanxu-loader-alist-ref/default (entries : :list) (key : :symbol) default-value)
   (let (entry (assoc key entries))
     (if entry (cdr entry) default-value)))
 
 ;;; Boundary: each source ref is an importable entrypoint node.
-;; : (-> PooModuleSourceRef YuanxuGraph)
-(def (yuanxu-module-auto-import-entry-node source-ref)
+(def (yuanxu-module-auto-import-entry-node (source-ref :~ yuanxu-module-source-ref?))
   (let* ((metadata (yuanxu-module-source-ref-metadata source-ref))
          (entrypoint-role
           (yuanxu-loader-alist-ref/default metadata 'entrypoint-role #f))
@@ -78,30 +74,26 @@
      '())))
 
 ;;; Boundary: auto-import roots are POO graphs so extensions can remove entries.
-;; : (-> [PooModuleSourceRef] YuanxuGraph)
-(def (yuanxu-module-auto-imports-node source-refs)
+(def (yuanxu-module-auto-imports-node (source-refs : :list))
   (yuanxu-graph-rooted
    yuanxu-module-auto-import-root-identity
    '((namespace . auto-imports))
    (map yuanxu-module-auto-import-entry-node source-refs)))
 
 ;;; Boundary: disabling an auto import is a regular node-remove contribution.
-;; : (-> [PooModuleSourceRef] [PooGraphContribution] PooGraphResult)
-(def (yuanxu-module-auto-imports-resolve source-refs contributions)
+(def (yuanxu-module-auto-imports-resolve (source-refs : :list) (contributions : :list))
   (yuanxu-graph-resolve
    (yuanxu-module-auto-imports-node source-refs)
    contributions))
 
-;; : (-> YuanxuGraph MaybePooModuleSourceRef)
-(def (yuanxu-module-auto-import-entry-source-ref entry-node)
+(def (yuanxu-module-auto-import-entry-source-ref (entry-node :~ yuanxu-graph?))
   (yuanxu-loader-alist-ref/default
    (yuanxu-graph-root-payload entry-node)
    'source-ref
    #f))
 
 ;;; Boundary: resolved source refs are read after POO removals/extensions apply.
-;; : (-> PooGraphResult [PooModuleSourceRef])
-(def (yuanxu-module-auto-imports-result-source-refs result)
+(def (yuanxu-module-auto-imports-result-source-refs (result :~ yuanxu-graph-result?))
   (let (root (yuanxu-graph-result-root result))
     (map yuanxu-module-auto-import-entry-source-ref
          (yuanxu-graph-root-children root))))

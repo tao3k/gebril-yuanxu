@@ -177,16 +177,13 @@
 (def (yuanxu-graph-node-list? value) => :boolean
   (yuanxu-graph-list-of? yuanxu-graph-node? value))
 
-;; : (-> YuanxuGraphNode Object)
-(def (yuanxu-graph-node-id node)
+(def (yuanxu-graph-node-id (node :~ yuanxu-graph-node?))
   (.ref node 'id))
 
-;; : (-> YuanxuGraphNode Object)
-(def (yuanxu-graph-node-payload node)
+(def (yuanxu-graph-node-payload (node :~ yuanxu-graph-node?))
   (.ref node 'payload))
 
-;; : (-> YuanxuGraphNode [Alist])
-(def (yuanxu-graph-node-metadata node)
+(def (yuanxu-graph-node-metadata (node :~ yuanxu-graph-node?))
   (.ref node 'metadata))
 
 ;; : (-> YuanxuGraphNode Alist)
@@ -246,20 +243,16 @@
 (def (yuanxu-graph-edge-list? value) => :boolean
   (yuanxu-graph-list-of? yuanxu-graph-edge? value))
 
-;; : (-> YuanxuGraphEdge Object)
-(def (yuanxu-graph-edge-from edge)
+(def (yuanxu-graph-edge-from (edge :~ yuanxu-graph-edge?))
   (.ref edge 'from))
 
-;; : (-> YuanxuGraphEdge Object)
-(def (yuanxu-graph-edge-to edge)
+(def (yuanxu-graph-edge-to (edge :~ yuanxu-graph-edge?))
   (.ref edge 'to))
 
-;; : (-> YuanxuGraphEdge Symbol)
-(def (yuanxu-graph-edge-kind edge)
+(def (yuanxu-graph-edge-kind (edge :~ yuanxu-graph-edge?))
   (.ref edge 'edge-kind))
 
-;; : (-> YuanxuGraphEdge [Alist])
-(def (yuanxu-graph-edge-metadata edge)
+(def (yuanxu-graph-edge-metadata (edge :~ yuanxu-graph-edge?))
   (.ref edge 'metadata))
 
 ;; : (-> YuanxuGraphEdge Alist)
@@ -288,7 +281,7 @@
 ;; `edges` were already constructed by `yuanxu-graph-node` / `yuanxu-graph-edge`
 ;; or retained verbatim from a validated `yuanxu-graph`. Avoids cold-instantiating
 ;; newly built POO nodes/edges solely to re-check their `kind` slot.
-(def (yuanxu-graph/checked graph-id nodes edges metadata-value)
+(def (yuanxu-graph/checked graph-id (nodes : :list) (edges : :list) metadata-value)
   (.o (:: self graph)
       (graph-id := graph-id)
       (nodes := nodes)
@@ -321,20 +314,16 @@
                 +yuanxu-graph-prototype-kind+))
     #t #f))
 
-;; : (-> YuanxuGraph Object)
-(def (yuanxu-graph-id graph-value)
+(def (yuanxu-graph-id (graph-value :~ yuanxu-graph?))
   (.ref graph-value 'graph-id))
 
-;; : (-> YuanxuGraph [YuanxuGraphNode])
-(def (yuanxu-graph-nodes graph-value)
+(def (yuanxu-graph-nodes (graph-value :~ yuanxu-graph?))
   (.ref graph-value 'nodes))
 
-;; : (-> YuanxuGraph [YuanxuGraphEdge])
-(def (yuanxu-graph-edges graph-value)
+(def (yuanxu-graph-edges (graph-value :~ yuanxu-graph?))
   (.ref graph-value 'edges))
 
-;; : (-> YuanxuGraph [Alist])
-(def (yuanxu-graph-metadata graph-value)
+(def (yuanxu-graph-metadata (graph-value :~ yuanxu-graph?))
   (.ref graph-value 'metadata))
 
 ;; : (-> YuanxuGraph Alist)
@@ -355,17 +344,16 @@
            (metadata (.ref checked-graph 'metadata))
            (runtime-executed (.ref checked-graph 'runtime-executed)))))
 
-;; : (-> Object Nat Nat [Object] [Object] [Object] [Object] MaybeList MaybeList [Alist] [Alist] YuanxuGraphAnalysis)
 (def (yuanxu-graph-analysis graph-id
-                              node-count
-                              edge-count
-                              root-ids
-                              terminal-ids
-                              reachable-ids
-                              dependency-cone
+                              (node-count : :integer)
+                              (edge-count : :integer)
+                              (root-ids : :list)
+                              (terminal-ids : :list)
+                              (reachable-ids : :list)
+                              (dependency-cone : :list)
                               topological-order
                               cycle-path
-                              diagnostics
+                              (diagnostics : :list)
                               . maybe-metadata)
   (yuanxu-graph-require "graph analysis id must be a stable id"
                           (yuanxu-graph-id? graph-id)
@@ -397,10 +385,8 @@
                 +yuanxu-graph-analysis-prototype-kind+))
     #t #f))
 
-;; : (-> Object [[Object]] [[Object]] [[Number Number]] [Alist]
-;;       [Alist] YuanxuGraphLoopAnalysis)
 (def (yuanxu-graph-loop-analysis
-      graph-id components cyclic-components condensation-edges diagnostics
+      graph-id components cyclic-components condensation-edges (diagnostics : :list)
       . maybe-metadata)
   (yuanxu-graph-require
    "graph loop analysis id must be a stable id"

@@ -36,18 +36,15 @@
 (def +yuanxu-graph-loop-edge-kinds+
   '(loop back-edge retry self-loop))
 
-;; : (-> Symbol Object Pair)
-(def (control-row key value)
+(def (control-row (key : :symbol) value)
   (cons key value))
 
-;; : (-> Boolean Symbol Object Alist Alist)
-(def (control-row-if condition key value rows)
+(def (control-row-if condition (key : :symbol) value (rows : :list))
   (if condition
     (cons (cons key value) rows)
     rows))
 
-;; : (-> YuanxuGraph [Object] [Object])
-(def (graph-entry-ids graph-value root-ids)
+(def (graph-entry-ids (graph-value :~ yuanxu-graph?) root-ids)
   (let ((explicit-ids (graph-metadata-ref/default graph-value
                                                   'entry-ids
                                                   #f)))
@@ -60,8 +57,7 @@
           (list explicit-id)
           root-ids)))))
 
-;; : (-> YuanxuGraph [Object] [Object])
-(def (graph-finish-ids graph-value terminal-ids)
+(def (graph-finish-ids (graph-value :~ yuanxu-graph?) terminal-ids)
   (let ((explicit-ids (graph-metadata-ref/default graph-value
                                                   'finish-ids
                                                   #f)))
@@ -74,8 +70,7 @@
           (list explicit-id)
           terminal-ids)))))
 
-;; : (-> YuanxuGraph [Object] [Object] [Object])
-(def (graph-dead-end-ids graph-value reachable-ids finish-ids)
+(def (graph-dead-end-ids (graph-value :~ yuanxu-graph?) (reachable-ids : :list) (finish-ids : :list))
   (let ((finish-index (ids->membership-index finish-ids))
         (outgoing-node-index
          (edge-source-index (yuanxu-graph-edges graph-value))))
@@ -85,31 +80,30 @@
             (not (hash-key? outgoing-node-index id))))
      reachable-ids)))
 
-;; : (-> [Object] [Object] [Object] [Object] [Object] [[Object Object]] [Object] Boolean)
-(def (control-finish-total? node-ids
-                            entry-ids
-                            finish-ids
-                            reachable-ids
-                            finish-reachable-ids
-                            undeclared-edge-pairs
-                            dead-end-ids)
-  (and (not (null? entry-ids))
-       (not (null? finish-ids))
-       (ids-subset? entry-ids node-ids)
-       (ids-subset? finish-ids node-ids)
-       (null? undeclared-edge-pairs)
-       (null? dead-end-ids)
-       (ids-subset? reachable-ids finish-reachable-ids)))
+(def (control-finish-total? (node-ids : :list)
+                            (entry-ids : :list)
+                            (finish-ids : :list)
+                            (reachable-ids : :list)
+                            (finish-reachable-ids : :list)
+                            (undeclared-edge-pairs : :list)
+                            (dead-end-ids : :list)) => :boolean
+  (if (and (not (null? entry-ids))
+           (not (null? finish-ids))
+           (ids-subset? entry-ids node-ids)
+           (ids-subset? finish-ids node-ids)
+           (null? undeclared-edge-pairs)
+           (null? dead-end-ids)
+           (ids-subset? reachable-ids finish-reachable-ids))
+    #t #f))
 
-;; : (-> [Object] [Object] [Object] [[Object Object]] [Object] [Object] [Object] [Object] MaybeList Alist)
-(def (control-diagnostic-rows node-ids
-                              entry-ids
-                              finish-ids
-                              undeclared-edge-pairs
-                              branch-target-ids
-                              unreachable-ids
-                              dead-end-ids
-                              finish-unreachable-ids
+(def (control-diagnostic-rows (node-ids : :list)
+                              (entry-ids : :list)
+                              (finish-ids : :list)
+                              (undeclared-edge-pairs : :list)
+                              (branch-target-ids : :list)
+                              (unreachable-ids : :list)
+                              (dead-end-ids : :list)
+                              (finish-unreachable-ids : :list)
                               unexpected-cycle-path)
   (reverse
    (let* ((rows '())
@@ -151,28 +145,24 @@
                                 rows)))
      rows)))
 
-;; : (-> YuanxuGraph Symbol Object)
-(def (graph-metadata-ref/default graph-value key default)
+(def (graph-metadata-ref/default (graph-value :~ yuanxu-graph?) (key : :symbol) default)
   (metadata-ref/default key
                         (yuanxu-graph-metadata graph-value)
                         default))
 
-;; : (-> Symbol Alist Object Object)
-(def (metadata-ref/default key metadata default)
+(def (metadata-ref/default (key : :symbol) (metadata : :list) default)
   (let (entry (assoc key metadata))
     (if entry
       (cdr entry)
       default)))
 
-;; : (-> YuanxuGraph [Symbol] [[Object Object]])
-(def (edge-pairs-by-kinds graph-value edge-kinds)
+(def (edge-pairs-by-kinds (graph-value :~ yuanxu-graph?) (edge-kinds : :list))
   (reverse
    (edge-pairs-by-kinds/rev (yuanxu-graph-edges graph-value)
                             edge-kinds
                             '())))
 
-;; : (-> [YuanxuGraphEdge] [Symbol] [[Object Object]] [[Object Object]])
-(def (edge-pairs-by-kinds/rev edges edge-kinds pairs-rev)
+(def (edge-pairs-by-kinds/rev (edges : :list) (edge-kinds : :list) (pairs-rev : :list))
   (fold
    (lambda (edge pairs)
      (if (symbol-member? (yuanxu-graph-edge-kind edge) edge-kinds)
@@ -183,15 +173,13 @@
    pairs-rev
    edges))
 
-;; : (-> YuanxuGraph [Symbol] [Object])
-(def (edge-targets-by-kinds graph-value edge-kinds)
+(def (edge-targets-by-kinds (graph-value :~ yuanxu-graph?) (edge-kinds : :list))
   (reverse
    (edge-targets-by-kinds/rev (yuanxu-graph-edges graph-value)
                               edge-kinds
                               '())))
 
-;; : (-> [YuanxuGraphEdge] [Symbol] [Object] [Object])
-(def (edge-targets-by-kinds/rev edges edge-kinds ids-rev)
+(def (edge-targets-by-kinds/rev (edges : :list) (edge-kinds : :list) (ids-rev : :list))
   (fold
    (lambda (edge ids)
      (if (symbol-member? (yuanxu-graph-edge-kind edge) edge-kinds)
@@ -200,12 +188,11 @@
    ids-rev
    edges))
 
-;; : (-> [YuanxuGraphEdge] [Object] [[Object Object]] [[Object Object]])
-(def (undeclared-edge-pairs/rev edges node-ids pairs-rev)
+(def (undeclared-edge-pairs/rev (edges : :list) (node-ids : :list) (pairs-rev : :list))
   (undeclared-edge-pairs/indexed/rev
    edges (ids->membership-index node-ids) pairs-rev))
 
-(def (undeclared-edge-pairs/indexed/rev edges node-index pairs-rev)
+(def (undeclared-edge-pairs/indexed/rev (edges : :list) (node-index :~ hash-table?) (pairs-rev : :list))
   (fold
    (lambda (edge pairs)
      (if (and (hash-key? node-index (yuanxu-graph-edge-from edge))
@@ -217,35 +204,31 @@
    pairs-rev
    edges))
 
-;; : (-> Predicate [Object] [Object])
-(def (select-ids predicate ids)
+(def (select-ids (predicate : :procedure) (ids : :list))
   (filter predicate ids))
 
-;; : (-> [Object] [Object] [Object])
-(def (remove-ids ids-to-remove ids)
+(def (remove-ids (ids-to-remove : :list) (ids : :list))
   (let (remove-index (ids->membership-index ids-to-remove))
     (filter
      (lambda (id) (not (hash-key? remove-index id)))
      ids)))
 
-;; : (-> [Object] [Object] [Object])
-(def (intersection-ids ids candidates)
+(def (intersection-ids (ids : :list) (candidates : :list))
   (let (candidate-index (ids->membership-index candidates))
     (filter
      (lambda (id) (hash-key? candidate-index id))
      ids)))
 
-;; : (-> [Object] [Object] Boolean)
-(def (ids-subset? subset ids)
+(def (ids-subset? (subset : :list) (ids : :list)) => :boolean
   (let (id-index (ids->membership-index ids))
     (if (every (lambda (id) (hash-key? id-index id)) subset) #t #f)))
 
-(def (ids->membership-index ids)
+(def (ids->membership-index (ids : :list))
   (let (index (make-hash-table))
     (for-each (lambda (id) (hash-put! index id #t)) ids)
     index))
 
-(def (edge-source-index edges)
+(def (edge-source-index (edges : :list))
   (let (index (make-hash-table))
     (for-each
      (lambda (edge)
@@ -253,10 +236,8 @@
      edges)
     index))
 
-;; : (-> Object [Object] Boolean)
-(def (id-member? id ids)
+(def (id-member? id (ids : :list)) => :boolean
   (if (any (lambda (candidate) (equal? id candidate)) ids) #t #f))
 
-;; : (-> Symbol [Symbol] Boolean)
-(def (symbol-member? id ids)
+(def (symbol-member? (id : :symbol) (ids : :list)) => :boolean
   (if (any (lambda (candidate) (eq? id candidate)) ids) #t #f))

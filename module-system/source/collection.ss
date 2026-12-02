@@ -42,12 +42,12 @@
         make-yuanxu-user-interface-module-load-path
 )
 
-(def (nonempty-string? value)
-  (and (string? value) (> (string-length value) 0)))
+(def (nonempty-string? value) => :boolean
+  (if (and (string? value) (> (string-length value) 0)) #t #f))
 
 ;; The directory context supplies its normal observation boundary, so missing
 ;; components and path kinds remain part of the admitted selection.
-(def (yuanxu-module-source-collection-optional-entrypoint root owner contributor parts observe-kind)
+(def (yuanxu-module-source-collection-optional-entrypoint (root : :string) owner contributor parts (observe-kind : :procedure))
   (unless (and (pair? parts) (every module-source-name? parts))
     (error "invalid Module entrypoint components" owner contributor parts))
   (let walk ((parent root) (remaining parts))
@@ -60,30 +60,31 @@
              (error "invalid Module entrypoint path" owner contributor path))
            (if directory? (walk path (cdr remaining)) path)))))
 
-(def (yuanxu-directory-module-source-collection? value)
-  (and (yuanxu-module-source-collection? value)
-       (every (lambda (slot) (.slot? value slot))
-              '(owner source-root modules-directory style-policy excluded-directories))
-       (symbol? (.ref value 'owner))
-       (nonempty-string? (.ref value 'source-root))
-       (nonempty-string? (.ref value 'modules-directory))
-       (object? (.ref value 'style-policy))
-       (.slot? (.ref value 'style-policy) 'validate)
-       (procedure? (.ref (.ref value 'style-policy) 'validate))
-       (list? (.ref value 'excluded-directories))
-       (every module-source-name? (.ref value 'excluded-directories))
-       (procedure? (.ref value 'locate))))
+(def (yuanxu-directory-module-source-collection? value) => :boolean
+  (if (and (yuanxu-module-source-collection? value)
+           (every (lambda (slot) (.slot? value slot))
+                  '(owner source-root modules-directory style-policy excluded-directories))
+           (symbol? (.ref value 'owner))
+           (nonempty-string? (.ref value 'source-root))
+           (nonempty-string? (.ref value 'modules-directory))
+           (object? (.ref value 'style-policy))
+           (.slot? (.ref value 'style-policy) 'validate)
+           (procedure? (.ref (.ref value 'style-policy) 'validate))
+           (list? (.ref value 'excluded-directories))
+           (every module-source-name? (.ref value 'excluded-directories))
+           (procedure? (.ref value 'locate)))
+    #t #f))
 
-(def (yuanxu-module-source-collection-owner collection)
+(def (yuanxu-module-source-collection-owner (collection :~ object?))
   (.ref collection 'owner))
 
-(def (yuanxu-module-source-collection-source-root collection)
+(def (yuanxu-module-source-collection-source-root (collection :~ object?))
   (.ref collection 'source-root))
 
-(def (yuanxu-module-source-collection-modules-directory collection)
+(def (yuanxu-module-source-collection-modules-directory (collection :~ object?))
   (.ref collection 'modules-directory))
 
-(def (yuanxu-module-source-collection-modules-root collection)
+(def (yuanxu-module-source-collection-modules-root (collection :~ object?))
   (let ((source-root
          (yuanxu-module-source-collection-source-root collection))
         (modules-directory
@@ -92,8 +93,8 @@
       modules-directory
       (path-expand modules-directory source-root))))
 
-(def (yuanxu-module-source-entrypoint collection module-key module-root
-                                         entrypoint-role)
+(def (yuanxu-module-source-entrypoint (collection :~ object?) (module-key : :pair) (module-root : :string)
+                                         (entrypoint-role : :symbol))
   (let* ((module-root (path-normalize module-root))
          (entrypoint
           (path-expand (string-append (symbol->string entrypoint-role) ".ss")
@@ -122,8 +123,8 @@
                (module-source-name? (symbol->string (car module-key)))
                (module-source-name? (symbol->string (cdr module-key))))
     (error "invalid source collection module key" module-key)))
-(def (yuanxu-module-source-collection-default-locate collection module-key
-                                                       entrypoint-roles)
+(def (yuanxu-module-source-collection-default-locate (collection :~ object?) module-key
+                                                       (entrypoint-roles : :list))
   (module-source-key-valid! module-key)
   (let (module-name (cdr module-key))
     (if (eq? module-name
@@ -146,7 +147,7 @@
                entrypoint-roles))
           '())))))
 
-(def (yuanxu-module-source-collection-directory-names collection)
+(def (yuanxu-module-source-collection-directory-names (collection :~ object?))
   (let (modules-root
         (yuanxu-module-source-collection-modules-root collection))
     ;; Enumeration is a demand on this declared directory, not an optional
@@ -160,7 +161,7 @@
       module-names)))
 
 (def (yuanxu-module-source-collection-validate-directory-names!
-      collection module-names)
+      (collection :~ object?) (module-names : :list))
   (let (modules-root
         (yuanxu-module-source-collection-modules-root collection))
     (for-each
@@ -177,7 +178,7 @@
            entrypoint-role yuanxu-module-allowed-entrypoint-roles))
   entrypoint-role)
 
-(def (yuanxu-module-source-collection-validate! collection)
+(def (yuanxu-module-source-collection-validate! (collection :~ object?))
   (yuanxu-module-source-collection-validate-directory-names!
    collection
    (yuanxu-module-source-collection-directory-names collection)))
@@ -236,7 +237,7 @@
 ;;; A contribution root is an on-demand projection over checked-out package
 ;;; directories.  The selected module identity chooses packages/<identity>;
 ;;; no contributor name, URL, or revision is registered in Scheme.
-(def (yuanxu-contribution-root-locate collection module-key entrypoint-roles)
+(def (yuanxu-contribution-root-locate (collection :~ object?) module-key (entrypoint-roles : :list))
   (module-source-key-valid! module-key)
   (let* ((identity (cdr module-key))
          (source-root
@@ -283,7 +284,7 @@
 
 (def (make-yuanxu-user-interface-module-load-path identity-value
                                                      user-interface-root-value
-                                                     base-load-path)
+                                                     (base-load-path :~ object?))
   (make-yuanxu-module-load-path
    identity-value
    (cons

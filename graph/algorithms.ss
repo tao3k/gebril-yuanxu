@@ -39,60 +39,52 @@
 
 (import :tao3k/yuanxu/graph/algorithms-list-support)
 
-(def (ids->adjacency-map ids index)
+(def (ids->adjacency-map (ids : :list) (index :~ hash-table?))
   (map (lambda (id)
          (cons id (graph-adjacency-ref index id)))
        ids))
 
-(def (yuanxu-graph-outgoing-ids graph-value id)
+(def (yuanxu-graph-outgoing-ids (graph-value :~ yuanxu-graph?) id)
   (graph-adjacency-ref (yuanxu-graph-outgoing-index graph-value) id))
 
-;; : (-> YuanxuGraph Object [Object])
-(def (yuanxu-graph-incoming-ids graph-value id)
+(def (yuanxu-graph-incoming-ids (graph-value :~ yuanxu-graph?) id)
   (graph-adjacency-ref (yuanxu-graph-incoming-index graph-value) id))
 
-;; : (-> YuanxuGraph Alist)
-(def (yuanxu-graph-outgoing-map graph-value)
+(def (yuanxu-graph-outgoing-map (graph-value :~ yuanxu-graph?))
   (ids->adjacency-map
    (yuanxu-graph-node-ids graph-value)
    (yuanxu-graph-outgoing-index graph-value)))
 
-;; : (-> YuanxuGraph Alist)
-(def (yuanxu-graph-incoming-map graph-value)
+(def (yuanxu-graph-incoming-map (graph-value :~ yuanxu-graph?))
   (ids->adjacency-map
    (yuanxu-graph-node-ids graph-value)
    (yuanxu-graph-incoming-index graph-value)))
 
-;; : (-> YuanxuGraph [Object])
-(def (yuanxu-graph-root-ids graph-value)
+(def (yuanxu-graph-root-ids (graph-value :~ yuanxu-graph?))
   (let (incoming-index (yuanxu-graph-incoming-index graph-value))
     (filter
      (lambda (id)
        (null? (graph-adjacency-ref incoming-index id)))
      (yuanxu-graph-node-ids graph-value))))
 
-;; : (-> YuanxuGraph [Object])
-(def (yuanxu-graph-terminal-ids graph-value)
+(def (yuanxu-graph-terminal-ids (graph-value :~ yuanxu-graph?))
   (let (outgoing-index (yuanxu-graph-outgoing-index graph-value))
     (filter
      (lambda (id)
        (null? (graph-adjacency-ref outgoing-index id)))
      (yuanxu-graph-node-ids graph-value))))
 
-;; : (-> YuanxuGraph [Object] [Object])
-(def (yuanxu-graph-reachable-ids graph-value start-ids)
+(def (yuanxu-graph-reachable-ids (graph-value :~ yuanxu-graph?) (start-ids : :list))
   (walk-adjacency/indexed
    (yuanxu-graph-outgoing-index graph-value)
    start-ids))
 
-;; : (-> YuanxuGraph [Object] [Object])
-(def (yuanxu-graph-dependency-cone graph-value target-ids)
+(def (yuanxu-graph-dependency-cone (graph-value :~ yuanxu-graph?) (target-ids : :list))
   (walk-adjacency/indexed
    (yuanxu-graph-incoming-index graph-value)
    target-ids))
 
-;; : (-> YuanxuGraph MaybeList)
-(def (cycle-dfs/indexed outgoing-index id stack states)
+(def (cycle-dfs/indexed (outgoing-index :~ hash-table?) id (stack : :list) (states :~ hash-table?))
   (let ((state (hash-get states id)))
     (cond
      ((eq? state 'visiting)
@@ -110,7 +102,7 @@
         (hash-put! states id 'visited)
         cycle)))))
 
-(def (cycle-dfs-neighbors/indexed outgoing-index ids stack states)
+(def (cycle-dfs-neighbors/indexed (outgoing-index :~ hash-table?) (ids : :list) (stack : :list) (states :~ hash-table?))
   (cond
    ((null? ids) #f)
    (else
@@ -123,7 +115,7 @@
                                      stack
                                      states)))))
 
-(def (find-cycle-from-nodes/indexed outgoing-index ids states)
+(def (find-cycle-from-nodes/indexed (outgoing-index :~ hash-table?) (ids : :list) (states :~ hash-table?))
   (cond
    ((null? ids) #f)
    (else
@@ -135,19 +127,19 @@
                                        (cdr ids)
                                        states)))))
 
-(def (yuanxu-graph-outgoing-index graph-value)
+(def (yuanxu-graph-outgoing-index (graph-value :~ yuanxu-graph?))
   (edge-pairs->outgoing-index (yuanxu-graph-edge-pairs graph-value)))
 
-(def (yuanxu-graph-incoming-index graph-value)
+(def (yuanxu-graph-incoming-index (graph-value :~ yuanxu-graph?))
   (edge-pairs->incoming-index (yuanxu-graph-edge-pairs graph-value)))
 
-(def (graph-adjacency-indexes edge-pairs)
+(def (graph-adjacency-indexes (edge-pairs : :list))
   (values (edge-pairs->outgoing-index edge-pairs)
           (edge-pairs->incoming-index edge-pairs)))
 
 ;; Keep workflow equality and declaration order while giving POO an opaque
 ;; symbol per vertex. Edge-only vertices participate in structural cycles.
-(def (graph-strong-components/indexed node-ids edge-pairs outgoing-index)
+(def (graph-strong-components/indexed (node-ids : :list) (edge-pairs : :list) (outgoing-index :~ hash-table?))
   (def keys (make-hash-table))
   (def ids (make-hash-table-eq))
   (def order-rev '())
@@ -175,45 +167,39 @@
   (group-same node-ids key: (lambda (id) (owner (hash-ref keys id)))
     table: (make-hash-table-eq)))
 
-(def (yuanxu-graph-cycle-path graph-value)
+(def (yuanxu-graph-cycle-path (graph-value :~ yuanxu-graph?))
   (find-cycle-from-nodes/indexed
    (yuanxu-graph-outgoing-index graph-value)
    (yuanxu-graph-node-ids graph-value)
    (make-hash-table)))
 
-;; : (-> YuanxuGraph Boolean)
-(def (yuanxu-graph-acyclic? graph-value)
-  (not (yuanxu-graph-cycle-path graph-value)))
+(def (yuanxu-graph-acyclic? (graph-value :~ yuanxu-graph?)) => :boolean
+  (if (yuanxu-graph-cycle-path graph-value) #f #t))
 
-;; : (-> YuanxuGraph MaybeList)
-(def (yuanxu-graph-topological-order graph-value)
+(def (yuanxu-graph-topological-order (graph-value :~ yuanxu-graph?))
   (yuanxu-graph-topological-order/acyclic graph-value))
 
-;; : (-> YuanxuGraph MaybeList)
-(def (yuanxu-graph-topological-order/acyclic graph-value)
+(def (yuanxu-graph-topological-order/acyclic (graph-value :~ yuanxu-graph?))
   (let* ((node-ids (yuanxu-graph-node-ids graph-value))
          (edge-pairs (yuanxu-graph-edge-pairs graph-value))
          (outgoing-index (yuanxu-graph-outgoing-index graph-value)))
     (topological-order/indexed node-ids edge-pairs outgoing-index)))
 
-;; : (-> [Object] [Object] [Object])
-(def (yuanxu-graph-analysis-start-ids roots maybe-start+target)
+(def (yuanxu-graph-analysis-start-ids (roots : :list) (maybe-start+target : :list))
   (if (or (null? maybe-start+target)
           (not (car maybe-start+target)))
     roots
     (car maybe-start+target)))
 
-;; : (-> [Object] [Object] [Object])
-(def (yuanxu-graph-analysis-target-ids terminals maybe-start+target)
+(def (yuanxu-graph-analysis-target-ids (terminals : :list) (maybe-start+target : :list))
   (if (or (null? maybe-start+target)
           (null? (cdr maybe-start+target))
           (not (cadr maybe-start+target)))
     terminals
     (cadr maybe-start+target)))
 
-;; : (-> YuanxuGraph MaybeList MaybeList)
 (def (yuanxu-graph-analysis-topological-order*
-      node-ids edge-pairs outgoing-index cycle-path)
+      (node-ids : :list) (edge-pairs : :list) (outgoing-index :~ hash-table?) cycle-path)
   (if cycle-path
     #f
     (topological-order/indexed node-ids edge-pairs outgoing-index)))
@@ -224,10 +210,12 @@
     (list (cons 'cycle-path cycle-path))
     '()))
 
-;; : (-> YuanxuGraph [Object] [[Object Object]] HashTable HashTable List YuanxuGraphAnalysis)
-(def (graph-analysis-receipt/indexed graph-value node-ids edge-pairs
-                                     outgoing-index incoming-index
-                                     maybe-start+target)
+(def (graph-analysis-receipt/indexed (graph-value :~ yuanxu-graph?)
+                                     (node-ids : :list)
+                                     (edge-pairs : :list)
+                                     (outgoing-index :~ hash-table?)
+                                     (incoming-index :~ hash-table?)
+                                     (maybe-start+target : :list))
   (let* ((roots
               (filter
                (lambda (id)
@@ -262,8 +250,7 @@
          cycle-path
          diagnostics)))
 
-;; : (-> YuanxuGraph YuanxuGraphAnalysis)
-(def (yuanxu-graph-analysis-receipt graph-value . maybe-start+target)
+(def (yuanxu-graph-analysis-receipt (graph-value :~ yuanxu-graph?) . maybe-start+target)
   (let* ((node-ids (yuanxu-graph-node-ids graph-value))
          (edge-pairs (yuanxu-graph-edge-pairs graph-value)))
     (let-values (((outgoing-index incoming-index)
@@ -272,9 +259,10 @@
        graph-value node-ids edge-pairs outgoing-index incoming-index
        maybe-start+target))))
 
-;; : (-> YuanxuGraph [Object] [[Object Object]] HashTable YuanxuGraphLoopAnalysis)
-(def (graph-loop-analysis-receipt/indexed graph-value node-ids edge-pairs
-                                          outgoing-index)
+(def (graph-loop-analysis-receipt/indexed (graph-value :~ yuanxu-graph?)
+                                          (node-ids : :list)
+                                          (edge-pairs : :list)
+                                          (outgoing-index :~ hash-table?))
   (let* ((components (graph-strong-components/indexed node-ids edge-pairs outgoing-index))
          (component-index (components->membership components)))
       (let* ((cyclic-components
@@ -294,8 +282,7 @@
 
 ;; Build the shared graph projection and adjacency indexes once when callers
 ;; require both the ordinary and loop-analysis receipts.
-;; : (-> YuanxuGraph (Values YuanxuGraphAnalysis YuanxuGraphLoopAnalysis))
-(def (yuanxu-graph-analysis-receipts graph-value . maybe-start+target)
+(def (yuanxu-graph-analysis-receipts (graph-value :~ yuanxu-graph?) . maybe-start+target)
   (let* ((node-ids (yuanxu-graph-node-ids graph-value))
          (edge-pairs (yuanxu-graph-edge-pairs graph-value)))
     (let-values (((outgoing-index incoming-index)
@@ -307,8 +294,7 @@
        (graph-loop-analysis-receipt/indexed
         graph-value node-ids edge-pairs outgoing-index)))))
 
-;; : (-> YuanxuGraph YuanxuGraphLoopAnalysis)
-(def (yuanxu-graph-loop-analysis-receipt graph-value)
+(def (yuanxu-graph-loop-analysis-receipt (graph-value :~ yuanxu-graph?))
   (let* ((node-ids (yuanxu-graph-node-ids graph-value))
          (edge-pairs (yuanxu-graph-edge-pairs graph-value))
          (outgoing-index
@@ -316,17 +302,17 @@
     (graph-loop-analysis-receipt/indexed
      graph-value node-ids edge-pairs outgoing-index)))
 
-(def (yuanxu-graph-loop-analysis-diagnostics cyclic-components)
+(def (yuanxu-graph-loop-analysis-diagnostics (cyclic-components : :list))
   (if (null? cyclic-components)
     '()
     (list (cons 'cyclic-components cyclic-components))))
 
-(def (index-component-members! members membership component-id)
+(def (index-component-members! (members : :list) (membership :~ hash-table?) (component-id : :integer))
   (for-each
    (lambda (member) (hash-put! membership member component-id))
    members))
 
-(def (components->membership components)
+(def (components->membership (components : :list))
   (let (membership (make-hash-table))
     (let loop ((remaining components) (component-id 0))
       (unless (null? remaining)
@@ -334,7 +320,7 @@
         (loop (cdr remaining) (+ component-id 1))))
     membership))
 
-(def (select-cyclic-components components outgoing-index)
+(def (select-cyclic-components (components : :list) (outgoing-index :~ hash-table?))
   (cond
    ((null? components) '())
    ((component-cyclic? (car components) outgoing-index)
@@ -343,17 +329,21 @@
    (else
     (select-cyclic-components (cdr components) outgoing-index))))
 
-(def (component-cyclic? component outgoing-index)
-  (or (not (null? (cdr component)))
-      (member (car component)
-              (graph-adjacency-ref outgoing-index (car component)))))
+(def (component-cyclic? (component : :pair) (outgoing-index :~ hash-table?)) => :boolean
+  (if (or (not (null? (cdr component)))
+          (member (car component)
+                  (graph-adjacency-ref outgoing-index (car component))))
+    #t #f))
 
-(def (graph-condensation-edges edge-pairs component-index)
+(def (graph-condensation-edges (edge-pairs : :list) (component-index :~ hash-table?))
   (reverse
    (graph-condensation-edges/rev
     edge-pairs component-index (make-hash-table) '())))
 
-(def (graph-condensation-edges/rev edge-pairs component-index seen edges-rev)
+(def (graph-condensation-edges/rev (edge-pairs : :list)
+                                   (component-index :~ hash-table?)
+                                   (seen :~ hash-table?)
+                                   (edges-rev : :list))
   (cond
    ((null? edge-pairs) edges-rev)
    (else
@@ -374,8 +364,7 @@
                                         seen
                                         (cons component-edge edges-rev))))))))
 
-;; : (-> Object [Object] [Object])
-(def (cycle-path-from id stack)
+(def (cycle-path-from id (stack : :list))
   (call/cc
    (lambda (return)
      (foldl
@@ -387,15 +376,14 @@
       stack)
      (list id))))
 
-;; : (-> [Object] Object [Object])
-(def (cycle-path-close path-tail id)
+(def (cycle-path-close (path-tail : :list) id)
   (cond
    ((null? path-tail) (list id))
    (else
     (cons (car path-tail)
           (cycle-path-close (cdr path-tail) id)))))
 
-(def (graph-indegrees node-ids edge-pairs)
+(def (graph-indegrees (node-ids : :list) (edge-pairs : :list))
   (let (indegrees (make-hash-table))
     (for-each (lambda (id) (hash-put! indegrees id 0)) node-ids)
     (for-each
@@ -407,7 +395,7 @@
      edge-pairs)
     indegrees))
 
-(def (topological-enqueue-targets! targets indegrees pending)
+(def (topological-enqueue-targets! (targets : :list) (indegrees :~ hash-table?) pending)
   (for-each
    (lambda (target)
      (when (hash-key? indegrees target)
@@ -417,7 +405,7 @@
            (enqueue! pending target)))))
    targets))
 
-(def (topological-order/indexed node-ids edge-pairs outgoing-index)
+(def (topological-order/indexed (node-ids : :list) (edge-pairs : :list) (outgoing-index :~ hash-table?))
   (let* ((indegrees (graph-indegrees node-ids edge-pairs))
          (ready-ids
           (filter

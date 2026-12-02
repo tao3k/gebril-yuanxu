@@ -14,13 +14,13 @@
 
 (export resolve-feature-profile schedule-core-rows)
 
-(def (selection-id selection)
+(def (selection-id (selection :~ object?))
   (.ref selection 'feature-id))
 
-(def (selection-descriptor selection)
+(def (selection-descriptor (selection :~ object?))
   (.ref selection 'descriptor))
 
-(def (index-feature-selections selections)
+(def (index-feature-selections (selections : :list))
   (def index (make-hash-table-eq))
   (def keys '())
   (def diagnostics '())
@@ -35,7 +35,7 @@
     selections)
   (values index (reverse keys) (reverse diagnostics)))
 
-(def (missing-dependency-diagnostics selections index)
+(def (missing-dependency-diagnostics (selections : :list) (index :~ hash-table?))
   (foldr
    (lambda (selection diagnostics)
      (let* ((descriptor (selection-descriptor selection))
@@ -51,7 +51,7 @@
    '()
    selections))
 
-(def (conflict-diagnostics selections index)
+(def (conflict-diagnostics (selections : :list) (index :~ hash-table?))
   (foldr
    (lambda (selection diagnostics)
      (let* ((descriptor (selection-descriptor selection))
@@ -67,7 +67,7 @@
    '()
    selections))
 
-(def (selected-dependencies descriptor index)
+(def (selected-dependencies (descriptor :~ object?) (index :~ hash-table?))
   (append
    (filter-map
     (lambda (required-id)
@@ -78,7 +78,7 @@
       (and (hash-key? index optional-id) optional-id))
     (.ref descriptor 'optional-requires))))
 
-(def (schedule-feature-ids keys codes)
+(def (schedule-feature-ids (keys : :list) (codes : :list))
   (def scheduled
     (with-catch
       (lambda (cause)
@@ -101,10 +101,10 @@
                    (feature-diagnostic 'dependency-cycle key key group))))
           (scc.partition-groups partition))))))
 
-(def (dependency-code key reads)
+(def (dependency-code key (reads : :list))
   (and (pair? reads) (cons key (.cc Computation. reads: reads))))
 
-(def (topological-feature-selections keys index)
+(def (topological-feature-selections (keys : :list) (index :~ hash-table?))
   (def codes
     (filter-map
       (lambda (key)
@@ -113,13 +113,13 @@
   (let-values (((ordered diagnostics) (schedule-feature-ids keys codes)))
     (values (map (cut hash-ref index <>) ordered) diagnostics)))
 
-(def (schedule-core-rows rows)
+(def (schedule-core-rows (rows : :list))
   ;; The admitted owner closure supplies distinct keys and all required owners.
   ;; Core has no optional edges or conflicts.
   (schedule-feature-ids (map car rows)
     (filter-map (lambda (row) (dependency-code (car row) (cdr row))) rows)))
 
-(def (resolve-feature-profile profile)
+(def (resolve-feature-profile (profile :~ object?))
   (let ((selections (.ref profile 'selections)))
     (let-values (((index keys duplicate-diagnostics)
                   (index-feature-selections selections)))

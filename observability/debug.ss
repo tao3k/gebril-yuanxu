@@ -69,13 +69,11 @@
 ;; : (Parameter [Symbol])
 (def yuanxu-debug-active-call-path (make-parameter '()))
 
-;; : (-> Integer Natural)
-(def (yuanxu-debug-elapsed-nanoseconds started-jiffy)
+(def (yuanxu-debug-elapsed-nanoseconds (started-jiffy : :integer))
   (quotient (* (- (current-jiffy) started-jiffy) 1000000000)
             (jiffies-per-second)))
 
-;; : (-> Value Symbol)
-(def (yuanxu-debug-operator-kind operator)
+(def (yuanxu-debug-operator-kind operator) => :symbol
   (cond ((procedure? operator) 'procedure)
         ((pair? operator) 'pair)
         ((null? operator) 'null)
@@ -85,13 +83,11 @@
         ((boolean? operator) 'boolean)
         (else 'other)))
 
-;; : (-> YuanxuDebugCallReceipt OutputPort Unit)
-(def (yuanxu-debug-emit-call-receipt receipt port)
+(def (yuanxu-debug-emit-call-receipt (receipt :~ object?) (port : :port))
   (parameterize ((current-error-port port))
     (DDT 'debug-call yuanxu-debug-call-receipt-sexp receipt)))
 
-;; : (-> YuanxuDebugCallReceipt Never)
-(def (yuanxu-debug-raise-call-anomaly receipt)
+(def (yuanxu-debug-raise-call-anomaly (receipt :~ object?))
   (let (failure
         (YuanxuDebugCallAnomaly
          "Yuanxu debug call admission rejected the invocation"
@@ -103,7 +99,6 @@
 ;;; a zero-argument thunk returning only the symbol `returned`; raw arguments,
 ;;; multiple results, and failures stay outside its printer.  Admission rejects
 ;;; a shadowed non-procedure and a recursive/deep call edge before invocation.
-;; : (forall (a) (-> YuanxuDebugCallPolicy Symbol Value [Value] port: OutputPort emit?: Boolean a))
 ;; call-with-yuanxu-debug-trace
 ;;   : (-> YuanxuDebugCallPolicy Symbol Value [Value] port: OutputPort emit?: Boolean Object)
 ;;   | doc m%
@@ -180,23 +175,6 @@
          port))
       (apply values result-values))))
 
-;; : (-> YuanxuDebugMemoryReceipt Never)
-;; yuanxu-debug-raise-memory-anomaly
-;;   : (-> YuanxuDebugMemoryReceipt Never)
-;;   | doc m%
-;;       Raise the typed fail-closed anomaly while retaining the exact rejected
-;;       receipt for Scheme handlers and audit projections.
-;;       The specialized constructor path mutates only the exception's receipt
-;;       field before raising and cannot substitute or recompute the evidence.
-;;
-;;       # Examples
-;;
-;;       ```scheme
-;;       (yuanxu-debug-raise-memory-anomaly rejected-receipt)
-;;       ;; => raises YuanxuDebugMemoryAnomaly with rejected-receipt
-;;       ```
-;;     %
-;; : (-> YuanxuObservation YuanxuObservationSummary)
 (def (yuanxu-observation-debug-summary observation)
   (with-exception-catcher
    (λ (_failure)
@@ -207,7 +185,6 @@
 ;;; This entry point intentionally does not dispatch an arbitrary user .summary
 ;;; renderer. A fresh closed-schema aggregate is built before any output occurs.
 ;;; trace? traces only the aggregate view, never the observed Module receiver.
-;; : (-> YuanxuObservation OutputPort trace?: Boolean YuanxuObservationSummary)
 ;; yuanxu-observation-debug
 ;;   : (-> YuanxuObservation OutputPort trace?: Boolean YuanxuObservationSummary)
 ;;   | doc m%

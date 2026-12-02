@@ -80,7 +80,7 @@
                 allow-network: allow-network
                 allow-write: allow-write)))
 
-(def (governance-envelope-meet a b)
+(def (governance-envelope-meet (a :~ object?) (b :~ object?))
   (make-governance-envelope
    (min (.ref a 'trust-ceiling) (.ref b 'trust-ceiling))
    (and (.ref a 'allow-network) (.ref b 'allow-network))
@@ -93,7 +93,8 @@
 (def (by-tag tag)
   (validate TagSelector (.o bind-these: #f kind: 'by-tag-selector tag: tag)))
 
-(def (tag-selector? v) (element? TagSelector v))
+(def (tag-selector? v) => :boolean
+  (if (element? TagSelector v) #t #f))
 
 (define-type ConvergenceProfileTarget (Or Symbol TagSelector))
 (define-type ConvergenceReceiptId (Or Symbol (List Symbol)))
@@ -109,7 +110,7 @@
           conflicts: [(List Symbol)]
           contributions: [Object]))
 
-(def (make-feature-decl owner-id feature-name
+(def (make-feature-decl (owner-id : :symbol) (feature-name : :symbol)
                         enabled-fn: (enabled-fn #f)
                         requires: (requires '())
                         conflicts: (conflicts '())

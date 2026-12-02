@@ -5,11 +5,11 @@
         (only-in :tao3k/yuanxu/configuration/json config-field-origin))
 (export config-diagnostic-locator)
 
-(def (field-value object path)
+(def (field-value object (path : :list))
   (foldl (lambda (name value)
            (if (and (object? value) (.slot? value name)) (.ref value name) 'missing))
          object path))
-(def (relative-path prefix path)
+(def (relative-path (prefix : :list) path)
   (cond ((null? prefix) path)
         ((and (pair? path) (eq? (car prefix) (car path)))
          (relative-path (cdr prefix) (cdr path)))
@@ -17,8 +17,8 @@
 
 ;; documents maps the immediate owner slots below root to their JSON documents.
 ;; No field table is copied from a Contract and no candidate tree is scanned.
-(def (config-diagnostic-locator documents root)
-  (def (origin candidate path observe?)
+(def (config-diagnostic-locator (documents :~ object?) (root : :list)) => :procedure
+  (def (origin candidate (path : :list) (observe? : :boolean))
     (def tail (relative-path root path))
     (and (pair? tail) (.slot? documents (car tail))
       (let (effective (field-value candidate (append root (list (car tail)))))

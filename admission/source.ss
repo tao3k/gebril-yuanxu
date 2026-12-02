@@ -19,7 +19,7 @@
 ;; Consume MOP observations; the object engine owns recording and cache replay.
 ;; Before-read checks protect cold getters too. Return-time replay must not reuse
 ;; a previous source-currentness decision or a manually enumerated leaf catalog.
-(def (call-with-source-slot-reads action)
+(def (call-with-source-slot-reads (action : :procedure))
   (def roots (make-hash-table-eq))
   (def (check-source receiver key)
     (cond
@@ -44,13 +44,13 @@
 
 ;; Domain-owned stages run inside SourceAdmissionContract's MOP observer.
 ;; Contract reads discover leaves; do not maintain another source path list.
-(def (source-diagnose-at constraint path)
+(def (source-diagnose-at constraint (path : :list)) => :procedure
   (lambda (candidate location)
     (diagnose constraint
       (foldl (lambda (name value) (.ref value name)) candidate path)
       (append location path))))
 
-(def (source-contract-admit contract next candidate context)
+(def (source-contract-admit (contract :~ object?) (next : :procedure) candidate context)
   (def (sources-current!)
     (module-source-admit-current! (.get contract source-inputs)
       "configuration source changed"))
@@ -69,7 +69,7 @@
           contract candidate classification '() #f failures context))))
   ;; Decoration sees original slot specifications; the receipt still describes
   ;; the normalized candidate and retains exact contextual child receipts.
-  (def (locate failures)
+  (def (locate (failures : :list))
     (map (cut (.get contract .locate-diagnostic) candidate <>) failures))
   ;; Complete locator checks inside collection, before the final replay.
   ;; Runtime .cc receives these eagerly evaluated values, not deferred hooks.

@@ -12,7 +12,7 @@
 (export yuanxu-slot-view
         yuanxu-slot-presentation)
 
-(def (yuanxu-direct-slot-mode prototype slot)
+(def (yuanxu-direct-slot-mode (prototype :~ object?) (slot : :symbol)) => (Maybe :symbol)
   (let (method (assq slot (object-slots prototype)))
     (cond
      (method
@@ -49,13 +49,13 @@
      (.all-slots registry))
     index))
 
-(def (yuanxu-prototype-source index prototype)
+(def (yuanxu-prototype-source (index :~ hash-table?) (prototype :~ object?))
   (let (entry (hash-get index prototype))
     (unless entry
       (error "unlabeled POO prototype" prototype))
     entry))
 
-(def (yuanxu-slot-declaration-steps precedence slot index)
+(def (yuanxu-slot-declaration-steps (precedence : :list) (slot : :symbol) (index :~ hash-table?))
   (let (reversed '())
     (for-each
      (lambda (prototype)

@@ -30,15 +30,12 @@
 ;; definition walks on shared contract mappers so contributed schemas produce
 ;; deterministic nodes and diagnostics.
 
-;; : (-> Object Diagnostics Pair)
-(def (yuanxu-json-schema-result node diagnostics) (cons node diagnostics))
+(def (yuanxu-json-schema-result node (diagnostics : :list)) (cons node diagnostics))
 
-;; : (-> Symbol Symbol String Object Alist JsonSchemaDiagnostic)
-(def (yuanxu-json-schema-diagnostic severity reason message value context)
+(def (yuanxu-json-schema-diagnostic (severity : :symbol) (reason : :symbol) (message : :string) value (context : :list))
   (yuanxu-json-schema-diagnostic-record severity reason message value context))
 
-;; : (-> JsonObject Alist Pair)
-(def (yuanxu-json-schema-parse-array-schema schema context)
+(def (yuanxu-json-schema-parse-array-schema (schema : :list) (context : :list))
   (let ((unique (yuanxu-contract-object-ref schema "uniqueItems" +yuanxu-json-schema-missing+))
         (parsed (yuanxu-json-schema-parse-array-shape schema context)))
     (if (or (eq? unique +yuanxu-json-schema-missing+) (boolean? unique))
@@ -49,7 +46,7 @@
                     "JSON Schema uniqueItems must be a boolean" unique context)
                   (cdr parsed))))))
 
-(def (yuanxu-json-schema-parse-array-shape schema context)
+(def (yuanxu-json-schema-parse-array-shape (schema : :list) (context : :list))
   (let ((items (yuanxu-contract-object-ref schema "items" +yuanxu-json-schema-missing+)))
     (cond
      ((eq? items +yuanxu-json-schema-missing+)
@@ -77,7 +74,6 @@
 ;; Boundary: tuple schemas are parsed as indexed item projections, not generic
 ;; array validation; diagnostics stay tied to each tuple position.
 ;; yuanxu-json-schema-parse-tuple-schema
-;;   : (-> JsonObject JsonArray Alist Pair)
 ;;   | doc m%
 ;;       Parse tuple-style `items` schemas with the shared diagnostic mapper.
 ;;       The indexed projection is a pure value transform and keeps tuple node
@@ -90,7 +86,7 @@
 ;;       ;; => (array-node . diagnostics)
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-parse-tuple-schema schema items context)
+(def (yuanxu-json-schema-parse-tuple-schema (schema : :list) items (context : :list))
   (let* ((item-list (yuanxu-json-schema-array-value items))
          (indexed-items (map cons item-list (iota (length item-list))))
          (parsed-items
@@ -110,8 +106,7 @@
       (yuanxu-json-schema-array-metadata schema context))
      (cdr parsed-items))))
 
-;; : (-> JsonObject Alist Pair)
-(def (yuanxu-json-schema-parse-object-schema schema context)
+(def (yuanxu-json-schema-parse-object-schema (schema : :list) (context : :list))
   (let* ((required (yuanxu-json-schema-required-symbols schema))
          (properties-result
           (yuanxu-json-schema-parse-properties schema required context))
@@ -136,7 +131,6 @@
 ;; Boundary: this helper projects required names only; malformed required
 ;; entries are left for validation diagnostics instead of parse-time failure.
 ;; yuanxu-json-schema-required-symbols
-;;   : (-> JsonObject [Symbol])
 ;;   | doc m%
 ;;       Project the JSON Schema `required` array into symbols. Non-string
 ;;       entries are ignored here because diagnostics are emitted by the schema
@@ -149,7 +143,7 @@
 ;;       ;; => (name email)
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-required-symbols schema)
+(def (yuanxu-json-schema-required-symbols (schema : :list))
   (let ((required (yuanxu-contract-object-ref schema "required" +yuanxu-json-schema-missing+)))
     (if (list? (yuanxu-json-schema-array-value required))
       (filter-map
@@ -161,7 +155,6 @@
 ;; Boundary: required-slot lookup is a contract membership check over already
 ;; normalized symbols, so object parsing does not duplicate list traversal.
 ;; yuanxu-json-schema-required-slot?
-;;   : (-> Symbol [Symbol] Boolean)
 ;;   | doc m%
 ;;       Check whether an object property is declared in the required symbol
 ;;       list using the project contract membership helper.
@@ -173,11 +166,10 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-required-slot? name required)
-  (yuanxu-contract-member? name required))
+(def (yuanxu-json-schema-required-slot? (name : :symbol) (required : :list)) => :boolean
+  (if (yuanxu-contract-member? name required) #t #f))
 
-;; : (-> JsonObject [Symbol] Alist Pair)
-(def (yuanxu-json-schema-parse-properties schema required context)
+(def (yuanxu-json-schema-parse-properties (schema : :list) (required : :list) (context : :list))
   (let ((properties
          (yuanxu-contract-object-ref schema "properties" +yuanxu-json-schema-missing+)))
     (cond
@@ -191,11 +183,9 @@
                    "JSON Schema properties must be an object."
                    properties context)))))))
 
-;; : (-> JsonObject [Symbol] Alist Pair)
 (import (only-in :std/text/pregexp pregexp))
 
-;; : (-> JsonSchemaPairEntry JsonSchemaPairEntryValue)
-(def (yuanxu-json-schema-pair-entry-value entry)
+(def (yuanxu-json-schema-pair-entry-value (entry : :pair))
   (let (tail (cdr entry))
     (if (and (pair? tail)
              (null? (cdr tail))
@@ -204,8 +194,7 @@
       (car tail)
       tail)))
 
-;; : (-> Alist [Symbol] Object Object)
-(def (yuanxu-json-schema-parse-property-pairs properties required context)
+(def (yuanxu-json-schema-parse-property-pairs (properties : :list) (required : :list) (context : :list))
   (yuanxu-contract-map-pair-with-diagnostics
    (lambda (entry)
      (let* ((name (car entry))
@@ -224,8 +213,7 @@
    properties
    '()))
 
-;; : (-> JsonObject Alist (U Boolean Pair))
-(def (yuanxu-json-schema-parse-additional-properties schema context)
+(def (yuanxu-json-schema-parse-additional-properties (schema : :list) (context : :list))
   (let ((value
          (yuanxu-contract-object-ref schema "additionalProperties" +yuanxu-json-schema-missing+)))
     (cond
@@ -242,8 +230,7 @@
                    "JSON Schema additionalProperties must be boolean or object."
                    value context)))))))
 
-;; : (-> JsonObject Alist Pair)
-(def (yuanxu-json-schema-parse-pattern-properties schema context)
+(def (yuanxu-json-schema-parse-pattern-properties (schema : :list) (context : :list))
   (let ((patterns
          (yuanxu-contract-object-ref schema "patternProperties" +yuanxu-json-schema-missing+)))
     (cond
@@ -257,8 +244,7 @@
                    "JSON Schema patternProperties must be an object."
                    patterns context)))))))
 
-;; : (-> JsonObject Alist Pair)
-(def (yuanxu-json-schema-parse-pattern-property-pairs patterns context)
+(def (yuanxu-json-schema-parse-pattern-property-pairs (patterns : :list) (context : :list))
   (yuanxu-contract-map-pair-with-diagnostics
    (lambda (entry)
      (let* ((name (car entry))
@@ -276,8 +262,7 @@
    patterns
    '()))
 
-;; : (-> JsonObject Pair)
-(def (yuanxu-json-schema-parse-definitions schema)
+(def (yuanxu-json-schema-parse-definitions (schema : :list))
   (let ((definitions
          (yuanxu-contract-object-ref schema "definitions" +yuanxu-json-schema-missing+))
         (defs
@@ -293,8 +278,7 @@
       (cons (append (car definitions-result) (car defs-result))
             (append (cdr definitions-result) (cdr defs-result))))))
 
-;; : (-> JsonObject Symbol Pair)
-(def (yuanxu-json-schema-parse-definition-pairs definitions slot)
+(def (yuanxu-json-schema-parse-definition-pairs (definitions : :list) (slot : :symbol))
   (yuanxu-contract-map-pair-with-diagnostics
    (lambda (entry)
      (let* ((name (car entry))
@@ -308,8 +292,7 @@
    definitions
    '()))
 
-;; : (-> JsonObject Alist Alist)
-(def (yuanxu-json-schema-array-metadata schema context)
+(def (yuanxu-json-schema-array-metadata (schema : :list) (context : :list))
   (let (constraints
         (yuanxu-json-schema-filter-missing
          (list (cons 'minItems
@@ -322,8 +305,7 @@
      (list (cons 'context context)
            (cons 'constraints constraints)))))
 
-;; : (-> JsonObject Alist Alist)
-(def (yuanxu-json-schema-object-metadata schema context)
+(def (yuanxu-json-schema-object-metadata (schema : :list) (context : :list))
   (let (constraints
         (yuanxu-json-schema-filter-missing
          (list (cons 'minProperties
@@ -345,7 +327,6 @@
     +yuanxu-json-schema-missing+))
 
 ;; yuanxu-json-schema-json-object?
-;;   : (-> Object Boolean)
 ;;   | doc m%
 ;;       Accept JSON-like alists whose keys are strings or symbols before
 ;;       parsing object-specific schema slots. The predicate uses SRFI-1 `every`
@@ -358,13 +339,14 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-json-object? value)
-  (and (yuanxu-contract-json-object? value)
-       (every (lambda (entry)
-                (and (pair? entry)
-                     (let ((key (car entry)))
-                       (or (string? key) (symbol? key)))))
-              value)))
+(def (yuanxu-json-schema-json-object? value) => :boolean
+  (if (and (yuanxu-contract-json-object? value)
+           (every (lambda (entry)
+                    (and (pair? entry)
+                         (let ((key (car entry)))
+                           (or (string? key) (symbol? key)))))
+                  value))
+    #t #f))
 
 ;; : (-> Object [Object])
 (def (yuanxu-json-schema-array-value value)
@@ -379,7 +361,6 @@
 ;; Boundary: parse metadata removes only the shared missing sentinel.
 ;; Invariant: explicit schema values such as #f must remain visible.
 ;; yuanxu-json-schema-filter-missing
-;;   : (-> Alist Alist)
 ;;   | doc m%
 ;;       Remove metadata entries that still hold the JSON Schema missing
 ;;       sentinel. This keeps metadata declaration code compact and makes
@@ -392,7 +373,7 @@
 ;;       ;; => ()
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-filter-missing entries)
+(def (yuanxu-json-schema-filter-missing (entries : :list))
   (filter-map
    (lambda (entry)
      (and (not (eq? (cdr entry) +yuanxu-json-schema-missing+)) entry))

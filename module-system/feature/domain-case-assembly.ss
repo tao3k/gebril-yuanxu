@@ -25,19 +25,17 @@
      (channel . projections)
      (observed . ,request))))
 
-;; : (-> [Object] [Alist])
-(def (feature-domain-case-projection-request-diagnostics requests)
+(def (feature-domain-case-projection-request-diagnostics (requests : :list))
   (filter-map
    (lambda (request)
      (and (not (feature-projection-request? request))
           (feature-domain-case-projection-request-diagnostic request)))
    requests))
 
-;; : (-> Symbol Integer PooFeatureCompositionPlan [PooCaseComponent] [PooFeatureProjectionRequest] [Symbol] Object Boolean Object Object [Alist] PooFeatureDomainCaseAssembly)
 (def (feature-domain-case-assembly-receipt
-      domain-case-id domain-case-version composition-plan components
-      projection-requests selected-projection-ids closure-receipt
-      accepted? key domain-case diagnostics)
+      (domain-case-id : :symbol) (domain-case-version : :integer) (composition-plan :~ object?) (components : :list)
+      (projection-requests : :list) (selected-projection-ids : :list) closure-receipt
+      (accepted? : :boolean) key domain-case (diagnostics : :list))
   (object<-alist
    `((kind . feature-domain-case-assembly)
      (schema-version . 1)
@@ -61,11 +59,10 @@
      (selected-projection-ids . ,selected-projection-ids)
      (projections . ,projection-requests))))
 
-;; : (-> PooDomainCaseCache Symbol Integer PooFeatureCompositionPlan PooFeatureDomainCaseAssembly)
 (def (feature-domain-case-assembly cache
-                                   domain-case-id
-                                   domain-case-version
-                                   composition-plan)
+                                   (domain-case-id : :symbol)
+                                   (domain-case-version : :integer)
+                                   (composition-plan :~ object?))
   (let* ((components (.ref composition-plan 'components))
          (projection-requests (.ref composition-plan 'projections))
          (request-diagnostics
@@ -96,8 +93,7 @@
          (.ref closure-receipt 'domain-case)
          (.ref closure-receipt 'diagnostics))))))
 
-;; : (-> PooFeatureDomainCaseAssembly PooFeatureDomainCaseAssembly)
-(def (require-feature-domain-case-assembly assembly)
+(def (require-feature-domain-case-assembly (assembly :~ object?))
   (if (.ref assembly 'accepted?)
     assembly
     (error "feature domain Case assembly rejected"

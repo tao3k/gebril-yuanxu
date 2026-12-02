@@ -19,28 +19,29 @@
 ;; The existing preparation registry owns constructor output and its actual
 ;; checker identity. No successful source check or user purity tag is stored.
 (defstruct source-preparation (value checker metadata path invoke public-path ready?) final: #t)
-(def (capture-source-preparation value checker path ready? state)
+(def (capture-source-preparation value checker (path : :string) ready? state) => source-preparation
   (make-source-preparation value checker
     state (path-normalize path) #f #f ready?))
-(def (source-preparation-current? origin)
-  (def (open reason)
+(def (source-preparation-current? (origin : source-preparation)) => :boolean
+  (def (open (reason : :symbol)) => :boolean
     (module-source-measure-operation
       (list 'compiler-source-open reason (source-preparation-path origin)) void)
     #f)
-  (and (or (source-preparation-checker origin) (open 'context))
-       (or (if (source-preparation-value origin)
-             (and (source-preparation-metadata origin) ((source-preparation-metadata origin)))
-             (and (source-preparation-ready? origin) ((source-preparation-ready? origin))
-                  (eq? (source-preparation-checker origin) (source-preparation-invoke origin))))
-           (open 'metadata))
-       (or (not (source-preparation-public-path origin))
-           (module-compiler-source-input-compatible? (source-preparation-public-path origin)
-                                                    (source-preparation-checker origin))
-           (open 'selected))))
+  (if (and (or (source-preparation-checker origin) (open 'context))
+           (or (if (source-preparation-value origin)
+                 (and (source-preparation-metadata origin) ((source-preparation-metadata origin)))
+                 (and (source-preparation-ready? origin) ((source-preparation-ready? origin))
+                      (eq? (source-preparation-checker origin) (source-preparation-invoke origin))))
+               (open 'metadata))
+           (or (not (source-preparation-public-path origin))
+               (module-compiler-source-input-compatible? (source-preparation-public-path origin)
+                                                        (source-preparation-checker origin))
+               (open 'selected)))
+    #t #f))
 ;; An actual input projection, not a purity label or an approval. Its runtime
 ;; procedure identity scopes the existing query key to this private collection.
 ;; Allocate in this small frame so it retains only the already-owned table.
-(def (source-observation-rows observations)
+(def (source-observation-rows (observations :~ hash-table?)) => :procedure
   (lambda ()
     (module-source-measure-operation 'reader-source-snapshot
       (lambda () (hash->list observations)))))
@@ -48,7 +49,7 @@
 ;; tokens (including every external callback's suffix), but do not append the
 ;; same identity thousands of times to the enclosing selected-Graph getter.
 ;; This is an ownership projection, not a source/currentness result cache.
-(def (publication-read-current reads)
+(def (publication-read-current (reads : :list)) => :procedure
   ;; Preserve the SAME projected runtime support, not an observer-side capture
   ;; of every temporary CLOS/evidence read. Keep this outside the collector's
   ;; frame so the guard cannot retain its duplicate list or token index.
@@ -80,15 +81,15 @@
             (lambda ()
               (observer 'metadata-replay-visits visits)
               (observer '(metadata-replay-end runtime) 1))))))))
-(def (require-publication-policy! current?)
+(def (require-publication-policy! (current? : :procedure))
   (unless (current?) (error "stale module publication policy")))
 ;; Allocate checkpoints outside the admission capture's activation frame so a
 ;; retained publication cannot keep its temporary observed-token hash alive.
-(def (publication-metadata-entry policy-current? location-current!)
+(def (publication-metadata-entry (policy-current? : :procedure) (location-current! : :procedure)) => :procedure
   (lambda () (location-current!) (require-publication-policy! policy-current?)))
-(def (publication-metadata-tail policy-current?)
+(def (publication-metadata-tail (policy-current? : :procedure)) => :procedure
   (lambda () (require-publication-policy! policy-current?)))
-(def (merge-publication-root-segments rows segments-for)
+(def (merge-publication-root-segments (rows : :list) (segments-for : :procedure))
   ;; Emit preparation then admission in publication order. The native
   ;; collector already tracks first occurrence and reverses its result.
   (defvalues (_ roots)
@@ -103,9 +104,9 @@
           rows))
       unique-roots?: #t))
   roots)
-(def (publication-metadata-current policy-current? preparation-current!
-                                   (admission-current! void) (location-current! void)
-                                   (roots #f))
+(def (publication-metadata-current (policy-current? : :procedure) (preparation-current! : :procedure)
+                                   (admission-current! : :procedure := void) (location-current! : :procedure := void)
+                                   (roots #f)) => :procedure
   ;; Only the fixed producer's semantic reads, plus the actual pre-role
   ;; policy identities. Preserve open producer traces without replaying Gerbil
   ;; constructor scratch reads as if they were enduring Graph requirements.
@@ -140,7 +141,7 @@
               (module-source-measure-replay roots)))
           (require-publication-policy! policy-current?))
         (split!)))))
-(def (call-with-publication-reads action (finish #f) unique-roots?: (unique-roots? #t))
+(def (call-with-publication-reads (action : :procedure) (finish #f) unique-roots?: (unique-roots? #t))
   (def failed? #f)
   (def failure #f)
   (defvalues (results reads)

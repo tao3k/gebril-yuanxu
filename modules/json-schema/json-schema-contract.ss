@@ -10,7 +10,7 @@
         (only-in "./json-schema-ir.ss" yuanxu-json-schema-normalization-schema))
 (export yuanxu-json-schema->contract)
 
-(def (yuanxu-json-schema->contract identity-value schema-value)
+(def (yuanxu-json-schema->contract (identity-value : :symbol) schema-value)
   (let (artifact (yuanxu-json-schema->contract-artifact schema-value))
     ;; Unsupported/invalid source constraints may not silently weaken admission.
     (unless (and (yuanxu-json-schema-contract-artifact-valid? artifact)

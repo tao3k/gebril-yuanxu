@@ -19,8 +19,7 @@
 
 ;; Boundary: slot lookup and field indexing helpers stay independent from
 ;; object inheritance resolution, which remains in object.ss.
-;; : (-> Symbol Object ConstantSlotSpec)
-(def (yuanxu-module-object-constant-slot key value)
+(def (yuanxu-module-object-constant-slot (key : :symbol) value)
   (let (spec ($constant-slot-spec value))
     `(,key . ,spec)))
 
@@ -29,7 +28,6 @@
   (list 'yuanxu-module-object-slot-missing))
 
 ;; yuanxu-module-object-constant-slot-ref/default
-;;   : (-> POOObject Symbol Object Object)
 ;;   | doc m%
 ;;       Read a constant POO slot without forcing dynamic slot fallback.
 ;;
@@ -40,7 +38,7 @@
 ;;       ;; => the constant value, or #f
 ;;       ```
 ;;     %
-(def (yuanxu-module-object-constant-slot-ref/default object key default)
+(def (yuanxu-module-object-constant-slot-ref/default (object :~ object?) (key : :symbol) default)
   (match (assq key (object-slots object))
     (#f default)
     ([_ . spec]
@@ -48,8 +46,7 @@
        ($constant-slot-spec-value spec)
        default))))
 
-;; : (-> POOObject Symbol Object)
-(def (yuanxu-module-object-constant-slot-ref object key)
+(def (yuanxu-module-object-constant-slot-ref (object :~ object?) (key : :symbol))
   (let (value (yuanxu-module-object-constant-slot-ref/default
                object
                key
@@ -64,8 +61,7 @@
     (yuanxu-module-field-contract-identity field)
     field))
 
-;; : (-> [FieldContractLike] HashTable)
-(def (yuanxu-module-object-field-index fields)
+(def (yuanxu-module-object-field-index (fields : :list))
   (let (index (make-hash-table))
     (for-each
      (lambda (field)
@@ -76,12 +72,10 @@
      fields)
     index))
 
-;; : (-> HashTable Symbol Object)
-(def (yuanxu-module-object-identity-hash-ref table identity)
+(def (yuanxu-module-object-identity-hash-ref (table :~ hash-table?) identity)
   (hash-get table identity))
 
-;; : (-> [FieldContractLike] FieldContractLike [FieldContractLike])
-(def (yuanxu-module-object-field-set fields field)
+(def (yuanxu-module-object-field-set (fields : :list) field)
   (let (field-identity (yuanxu-module-object-field-identity field))
     (cond ((null? fields) (list field))
           ((equal? (yuanxu-module-object-field-identity (car fields))

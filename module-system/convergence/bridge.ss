@@ -16,7 +16,7 @@
         converge-selected-graph
         apply-graph-runtime-overlay)
 
-(def (lookup-profile-symbol sym registry catalogs)
+(def (lookup-profile-symbol (sym : :symbol) registry (catalogs : :list))
   (let ((from-reg
          (cond
           ((and (object? registry) (.slot? registry sym)) (.ref registry sym))
@@ -45,7 +45,7 @@
 
 ;; Build a canonical target resolver mapping exact qualified module IDs and
 ;; unambiguous declared leaf identities (e.g. 'env -> 'pkg/modules/env/interface).
-(def (make-graph-module-resolver graph)
+(def (make-graph-module-resolver (graph :~ object?)) => :procedure
   (let* ((nodes (.ref graph 'nodes))
          (core-nodes (filter (lambda (n) (eq? (.ref n 'kind) 'module-core)) nodes))
          (exact-set (make-hash-table-eq))
@@ -72,7 +72,7 @@
                     (lambda () ((.ref graph 'resolve-module-id) owner-id target-sym))))
        (else target-sym)))))
 
-(def (qualify-profiles-table ptable owner-id resolve-mod)
+(def (qualify-profiles-table ptable owner-id (resolve-mod : :procedure))
   (if (not (object? ptable))
     (.o)
     (object<-alist
@@ -87,7 +87,7 @@
                 (cons dotted-key (.ref ptable dotted-key)))))
           (.all-slots ptable)))))
 
-(def (project-graph-convergence-decls graph)
+(def (project-graph-convergence-decls (graph :~ object?))
   (let* ((nodes (.ref graph 'nodes))
          (resolve-mod (make-graph-module-resolver graph))
          (core-nodes (filter (lambda (n) (eq? (.ref n 'kind) 'module-core)) nodes))
@@ -144,7 +144,7 @@
                            governance-floor: governance-floor)))
      core-nodes)))
 
-(def (collect-publication-profile-catalogs graph)
+(def (collect-publication-profile-catalogs (graph :~ object?))
   (filter-map
    (lambda (n)
      (and (eq? (.ref n 'kind) 'module-core)
@@ -155,7 +155,7 @@
                  (.ref pub 'profile-catalog)))))
    (.ref graph 'nodes)))
 
-(def (converge-selected-graph graph
+(def (converge-selected-graph (graph :~ object?)
                               global-profile-registry: (global-reg #f)
                               module-profile-registry: (module-reg #f))
   (let* ((decls (project-graph-convergence-decls graph))
@@ -242,7 +242,7 @@
      combined-receipts
      all-diags)))
 
-(def (apply-graph-runtime-overlay graph assembly-result runtime-slot-updates)
+(def (apply-graph-runtime-overlay (graph :~ object?) (assembly-result :~ object?) (runtime-slot-updates : :list))
   (let* ((decls (project-graph-convergence-decls graph))
          (resolve-mod (make-graph-module-resolver graph))
          (qualified-updates

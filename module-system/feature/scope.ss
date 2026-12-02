@@ -8,18 +8,18 @@
                  ModuleFeatureRefinementContract admit-module-value!))
 (export refine-module-scope compose-module-features module-feature-scope-contract)
 
-(def (call-with-scope-protection candidate ancestor action)
+(def (call-with-scope-protection (candidate :~ object?) (ancestor :~ object?) (action : :procedure))
   (instantiate-object! candidate)
   (parameterize ((active-object-constructions
                    (cons candidate (cons ancestor (active-object-constructions)))))
     (action)))
 
-(def (refine-module-scope candidate ancestor refine)
+(def (refine-module-scope (candidate :~ object?) (ancestor :~ object?) (refine : :procedure))
   (call-with-scope-protection candidate ancestor (lambda () (refine candidate))))
 
 ;; STAGE is the linker's existing supported callback boundary. No result or
 ;; acceptance verdict is cached here; each selected graph admits independently.
-(def (compose-module-features base features stage)
+(def (compose-module-features (base :~ object?) (features : :list) (stage : :procedure))
   (let loop ((scope base) (remaining features) (contracts '()))
     (if (null? remaining) (values scope (reverse contracts))
       (let* ((feature (car remaining))
@@ -45,7 +45,7 @@
 ;; Feature Contracts are additional obligations on the SAME Core-normalized
 ;; receiver. A Feature supplies defaults/transformations through REFINE, not a
 ;; discarded normalization output. All native validation obligations still run.
-(def (check-module-feature-contracts! scope core contracts context stage owner)
+(def (check-module-feature-contracts! (scope :~ object?) (core :~ object?) (contracts : :list) context (stage : :procedure) owner)
   (for-each
     (lambda (entry)
       (stage 'feature-admission (car entry)
@@ -81,7 +81,7 @@
     (check-module-feature-contracts! scope provider obligations context stage owner)
     scope))
 
-(def (module-feature-scope-contract baseline contributions scope-context run-stage owner)
+(def (module-feature-scope-contract (baseline :~ object?) (contributions : :list) scope-context (run-stage : :procedure) owner)
   (if (null? contributions) baseline
     (.cc ModuleFeatureScopeContract.
       provider: baseline obligations: contributions context: scope-context stage: run-stage owner: owner)))

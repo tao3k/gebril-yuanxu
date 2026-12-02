@@ -55,78 +55,60 @@
 
 ;;; Kind checks are slot-based so POO extension objects can evolve without
 ;;; exposing constructor identity to downstream module configs.
-;; : (-> PooModuleValueCandidate PooModuleKindId Boolean)
-(def (yuanxu-graph-kind? value kind)
-  (and (object? value) (equal? (.ref value 'kind) kind)))
+(def (yuanxu-graph-kind? value (kind : :string)) => :boolean
+  (if (and (object? value) (equal? (.ref value 'kind) kind)) #t #f))
 
-;; : (-> PooGraphOperation Symbol)
-(def (yuanxu-graph-operation-action operation) (.ref operation 'action))
-;; : (-> PooGraphOperation MaybeSymbol)
-(def (yuanxu-graph-operation-slot operation) (.ref operation 'slot))
-;; : (-> PooGraphOperation PooModuleSlotValue)
-(def (yuanxu-graph-operation-value operation) (.ref operation 'value))
-;; : (-> PooGraphOperation MaybeYuanxuGraph)
-(def (yuanxu-graph-operation-node operation) (.ref operation 'node))
-;; : (-> PooGraphOperation MaybeSymbol)
-(def (yuanxu-graph-operation-target operation) (.ref operation 'target))
+(def (yuanxu-graph-operation-action (operation :~ object?)) (.ref operation 'action))
+(def (yuanxu-graph-operation-slot (operation :~ object?)) (.ref operation 'slot))
+(def (yuanxu-graph-operation-value (operation :~ object?)) (.ref operation 'value))
+(def (yuanxu-graph-operation-node (operation :~ object?)) (.ref operation 'node))
+(def (yuanxu-graph-operation-target (operation :~ object?)) (.ref operation 'target))
 
 ;;; Contributions keep the target identity outside individual operations so a
 ;;; profile can patch one node with several ordered edits.
-;; : (-> Symbol [PooGraphOperation] PooGraphContribution)
-(def (yuanxu-graph-contribution target operations)
+(def (yuanxu-graph-contribution target (operations : :list))
   (let ((target-value target) (operations-value operations))
     (.o kind: yuanxu-graph-contribution-kind
         target: target-value
         operations: operations-value)))
 
-;; : (-> PooGraphContributionCandidate Boolean)
-(def (yuanxu-graph-contribution? value)
+(def (yuanxu-graph-contribution? value) => :boolean
   (yuanxu-graph-kind? value yuanxu-graph-contribution-kind))
-;; : (-> PooGraphContribution Symbol)
-(def (yuanxu-graph-contribution-target contribution) (.ref contribution 'target))
-;; : (-> PooGraphContribution [PooGraphOperation])
-(def (yuanxu-graph-contribution-operations contribution) (.ref contribution 'operations))
+(def (yuanxu-graph-contribution-target (contribution :~ yuanxu-graph-contribution?)) (.ref contribution 'target))
+(def (yuanxu-graph-contribution-operations (contribution :~ yuanxu-graph-contribution?)) (.ref contribution 'operations))
 
 ;;; Ordered application receipt. changed-passes is 0 or 1; applied? records
 ;;; completion of this pass and makes no fixed-point or convergence claim.
-;; : (-> YuanxuGraph Integer Boolean PooGraphResult)
-(def (yuanxu-graph-result root changed-passes applied?)
+(def (yuanxu-graph-result (root :~ yuanxu-graph?) (changed-passes : :integer) (applied? : :boolean))
   (let ((root-value root) (passes-value changed-passes) (applied-value applied?))
     (.o kind: yuanxu-graph-result-kind
         root: root-value
         changed-passes: passes-value
         applied?: applied-value)))
 
-;; : (-> PooModuleResultCandidate Boolean)
-(def (yuanxu-graph-result? value)
+(def (yuanxu-graph-result? value) => :boolean
   (yuanxu-graph-kind? value yuanxu-graph-result-kind))
-;; : (-> PooGraphResult YuanxuGraph)
-(def (yuanxu-graph-result-root result) (.ref result 'root))
-;; : (-> PooGraphResult Integer)
-(def (yuanxu-graph-result-changed-passes result) (.ref result 'changed-passes))
-;; : (-> PooGraphResult Boolean)
-(def (yuanxu-graph-result-applied? result) (.ref result 'applied?))
+(def (yuanxu-graph-result-root (result :~ yuanxu-graph-result?)) (.ref result 'root))
+(def (yuanxu-graph-result-changed-passes (result :~ yuanxu-graph-result?)) (.ref result 'changed-passes))
+(def (yuanxu-graph-result-applied? (result :~ yuanxu-graph-result?)) (.ref result 'applied?))
 
-;; : (-> PooModuleSlotValue [PooModuleSlotValue] Boolean)
-(def (yuanxu-graph-member? value values)
-  (and (member value values) #t))
+(def (yuanxu-graph-member? value (items : :list)) => :boolean
+  (if (member value items) #t #f))
 
 ;;; Boundary: module extension value index is the policy-visible edge for
 ;;; module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> [PooModuleSlotValue] HashTable)
-(def (yuanxu-graph-value-index values)
+(def (yuanxu-graph-value-index (items : :list))
   (let (index (make-hash-table))
     (for-each
      (lambda (value)
        (hash-put! index value #t))
-     values)
+     items)
     index))
 
 ;;; Append keeps the base order stable and filters only duplicate extras, which
 ;;; makes agent-authored list extensions deterministic under repeated demand.
-;; : (-> [PooModuleSlotValue] [PooModuleSlotValue] [PooModuleSlotValue])
-(def (yuanxu-graph-append-distinct base extra)
+(def (yuanxu-graph-append-distinct (base : :list) (extra : :list))
   (if (null? extra)
     base
     (yuanxu-graph-append-distinct/indexed
@@ -137,11 +119,10 @@
 ;;; Boundary: module extension append distinct indexed is the policy-visible
 ;;; edge for module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> [PooModuleSlotValue] HashTable [PooModuleSlotValue] [PooModuleSlotValue])
 (def (yuanxu-graph-append-distinct-added/rev
-      extra
-      seen
-      added-rev)
+      (extra : :list)
+      (seen :~ hash-table?)
+      (added-rev : :list))
   (append
    (reverse
     (filter-map
@@ -153,8 +134,7 @@
      extra))
    added-rev))
 
-;; : (-> [PooModuleSlotValue] [PooModuleSlotValue] HashTable [PooModuleSlotValue])
-(def (yuanxu-graph-append-distinct/indexed base extra seen)
+(def (yuanxu-graph-append-distinct/indexed (base : :list) (extra : :list) (seen :~ hash-table?))
   (let (added
         (yuanxu-graph-append-distinct-added/rev
          extra
@@ -166,29 +146,27 @@
 
 ;;; Remove is value-based rather than positional so downstream patches can
 ;;; delete inherited list elements without knowing the upstream list index.
-;; : (-> [PooModuleSlotValue] HashTable [PooModuleSlotValue] [PooModuleSlotValue])
-(def (yuanxu-graph-remove-elements/rev values removed-index kept-rev)
+(def (yuanxu-graph-remove-elements/rev (items : :list) (removed-index :~ hash-table?) (kept-rev : :list))
   (cond
-   ((null? values) kept-rev)
-   ((hash-get removed-index (car values))
+   ((null? items) kept-rev)
+   ((hash-get removed-index (car items))
     (yuanxu-graph-remove-elements/rev
-     (cdr values)
+     (cdr items)
      removed-index
      kept-rev))
    (else
     (yuanxu-graph-remove-elements/rev
-     (cdr values)
+     (cdr items)
      removed-index
-     (cons (car values) kept-rev)))))
+     (cons (car items) kept-rev)))))
 
-;; : (-> [PooModuleSlotValue] [PooModuleSlotValue] [PooModuleSlotValue])
-(def (yuanxu-graph-remove-elements values removed)
+(def (yuanxu-graph-remove-elements (items : :list) (removed : :list))
   (if (null? removed)
-    values
+    items
     (let (removed-index (yuanxu-graph-value-index removed))
       (filter (lambda (value)
                 (not (hash-get removed-index value)))
-              values))))
+              items))))
 
 ;;; Boundary: module extension list value is the policy-visible edge for
 ;;; module-system behavior, keeping validation, lookup, or projection
@@ -199,12 +177,10 @@
         ((list? value) value)
         (else (list value))))
 
-;; : (-> PooModuleSlotEntry Symbol)
-(def (yuanxu-graph-entry-key entry)
+(def (yuanxu-graph-entry-key (entry : :pair))
   (car entry))
 
-;; : (-> PooModuleSlotEntry PooModuleSlotValue)
-(def (yuanxu-graph-entry-value entry)
+(def (yuanxu-graph-entry-value (entry : :pair))
   (cdr entry))
 
 ;; : (-> Symbol PooModuleSlotValue PooModuleSlotEntry)
@@ -214,8 +190,7 @@
 ;;; Boundary: module extension alist set is the policy-visible edge for module-
 ;;; system behavior, keeping validation, lookup, or projection responsibilities
 ;;; centralized for callers.
-;; : (-> PooModuleSlotMap Symbol PooModuleSlotValue PooModuleSlotMap)
-(def (yuanxu-graph-alist-set entries key value)
+(def (yuanxu-graph-alist-set (entries : :list) key value)
   (cond ((null? entries)
          (list (yuanxu-graph-entry key value)))
         ((equal? (yuanxu-graph-entry-key (car entries)) key)
@@ -227,8 +202,7 @@
 ;;; Boundary: module extension alist ref default is the policy-visible edge for
 ;;; module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> PooModuleSlotMap Symbol PooModuleSlotValue PooModuleSlotValue)
-(def (yuanxu-graph-alist-ref/default entries key default-value)
+(def (yuanxu-graph-alist-ref/default (entries : :list) key default-value)
   (let (entry (assoc key entries))
     (if entry (cdr entry) default-value)))
 

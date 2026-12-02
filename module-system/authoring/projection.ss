@@ -45,15 +45,13 @@
 (def YuanxuAuthoringObservation.
   (.ref YuanxuAuthoringObservationContract 'proto))
 
-;; : (-> Alist Symbol Value)
-(def (yuanxu-authoring-row-ref row key)
+(def (yuanxu-authoring-row-ref (row : :list) (key : :symbol))
   (let (entry (assq key row))
     (if entry
       (cdr entry)
       (error "missing source authoring observation field" key))))
 
-;; : (-> Alist YuanxuAuthoringObservation)
-(def (yuanxu-authoring-observation-from-row row)
+(def (yuanxu-authoring-observation-from-row (row : :list))
   (let (detail (yuanxu-authoring-row-ref row 'detail))
     (validate YuanxuAuthoringObservationContract
       (.o (:: @ YuanxuAuthoringObservation.)
@@ -67,61 +65,54 @@
           accepted?: #f
           runtime-executed?: #f))))
 
-;; : (-> [Alist] [YuanxuAuthoringObservation])
-(def (yuanxu-authoring-observations-from-rows rows)
+(def (yuanxu-authoring-observations-from-rows (rows : :list))
   (map yuanxu-authoring-observation-from-row rows))
 
-;; : (-> Symbol Value [YuanxuAuthoringObservation])
-(def (yuanxu-authoring-inline-prototype-datum-observations scope datum)
+(def (yuanxu-authoring-inline-prototype-datum-observations (scope : :symbol) datum)
   (yuanxu-authoring-observations-from-rows
    (yuanxu-scheme-inline-prototype-datum-observations scope datum)))
 
-;; : (-> Symbol InputPort [YuanxuAuthoringObservation])
-(def (yuanxu-authoring-inline-prototype-port-observations scope port)
+(def (yuanxu-authoring-inline-prototype-port-observations (scope : :symbol) (port : :port))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-scheme-inline-prototype-port-observations scope port)))
 
-;; : (-> Symbol PathString [YuanxuAuthoringObservation])
-(def (yuanxu-authoring-inline-prototype-file-observations scope path)
+(def (yuanxu-authoring-inline-prototype-file-observations (scope : :symbol) (path : :string))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-scheme-inline-prototype-file-observations scope path)))
 
-;; : (-> Symbol SchemeDatum [YuanxuAuthoringObservation])
-(def (yuanxu-authoring-owner-import-datum-observations scope datum (policy SourceInspectionPolicy.))
+(def (yuanxu-authoring-owner-import-datum-observations (scope : :symbol) datum (policy SourceInspectionPolicy.))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-module-owner-import-datum-observations scope datum policy)))
 
-;; : (-> Symbol InputPort [YuanxuAuthoringObservation])
-(def (yuanxu-authoring-owner-import-port-observations scope port (policy SourceInspectionPolicy.))
+(def (yuanxu-authoring-owner-import-port-observations (scope : :symbol) (port : :port) (policy SourceInspectionPolicy.))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-module-owner-import-port-observations scope port policy)))
 
-;; : (-> Symbol PathString [YuanxuAuthoringObservation])
-(def (yuanxu-authoring-owner-import-file-observations scope path (policy SourceInspectionPolicy.))
+(def (yuanxu-authoring-owner-import-file-observations (scope : :symbol) (path : :string) (policy SourceInspectionPolicy.))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-module-owner-import-file-observations scope path policy)))
 
-(def (yuanxu-authoring-build-bootstrap-import-datum-observations scope datum (policy SourceInspectionPolicy.))
+(def (yuanxu-authoring-build-bootstrap-import-datum-observations (scope : :symbol) datum (policy SourceInspectionPolicy.))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-build-bootstrap-import-datum-observations scope datum policy)))
 
-(def (yuanxu-authoring-build-bootstrap-import-port-observations scope port (policy SourceInspectionPolicy.))
+(def (yuanxu-authoring-build-bootstrap-import-port-observations (scope : :symbol) (port : :port) (policy SourceInspectionPolicy.))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-build-bootstrap-import-port-observations scope port policy)))
 
-(def (yuanxu-authoring-build-bootstrap-import-file-observations scope path (policy SourceInspectionPolicy.))
+(def (yuanxu-authoring-build-bootstrap-import-file-observations (scope : :symbol) (path : :string) (policy SourceInspectionPolicy.))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-build-bootstrap-import-file-observations scope path policy)))
 
-(def (yuanxu-authoring-build-bootstrap-datum-observations scope datum (policy SourceInspectionPolicy.))
+(def (yuanxu-authoring-build-bootstrap-datum-observations (scope : :symbol) datum (policy SourceInspectionPolicy.))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-build-bootstrap-datum-observations scope datum policy)))
 
-(def (yuanxu-authoring-build-bootstrap-port-observations scope port (policy SourceInspectionPolicy.))
+(def (yuanxu-authoring-build-bootstrap-port-observations (scope : :symbol) (port : :port) (policy SourceInspectionPolicy.))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-build-bootstrap-port-observations scope port policy)))
 
-(def (yuanxu-authoring-build-bootstrap-file-observations scope path (policy SourceInspectionPolicy.))
+(def (yuanxu-authoring-build-bootstrap-file-observations (scope : :symbol) (path : :string) (policy SourceInspectionPolicy.))
   (yuanxu-authoring-observations-from-rows
    (yuanxu-build-bootstrap-file-observations scope path policy)))
 

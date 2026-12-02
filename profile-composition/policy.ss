@@ -37,13 +37,11 @@
         yuanxu-user-profile-set-diagnostics
         yuanxu-user-profile-diagnostic->alist)
 
-;; : (-> [PooUserModuleSelection] [Pair])
-(def (yuanxu-user-profile-policy-module-keys modules)
+(def (yuanxu-user-profile-policy-module-keys (modules : :list))
   (map yuanxu-user-module-selection-key modules))
 
 ;;; User-facing indexes make disabled bundle diagnostics stable and concise.
-;; : (-> [[PooUserModuleSelection]] [Integer])
-(def (yuanxu-user-profile-empty-bundle-indexes bundles)
+(def (yuanxu-user-profile-empty-bundle-indexes (bundles : :list))
   (filter-map
    (lambda (bundle index)
      (and (null? bundle) index))
@@ -52,15 +50,14 @@
 
 ;;; Setting-key validation uses slot introspection instead of `.ref` so policy
 ;;; can report missing user settings without throwing during presentation.
-;; : (-> POOObject Symbol Boolean)
-(def (yuanxu-user-settings-key-present? settings key)
-  (and (object? settings)
-       (.slot? settings key)))
+(def (yuanxu-user-settings-key-present? settings (key : :symbol)) => :boolean
+  (if (and (object? settings)
+           (.slot? settings key))
+    #t #f))
 
 ;;; Missing keys are accumulated as data because the user profile can still be
 ;;; presented even when it is not yet valid for activation.
-;; : (-> POOObject [Symbol] [Symbol])
-(def (yuanxu-user-missing-setting-keys settings setting-keys)
+(def (yuanxu-user-missing-setting-keys settings (setting-keys : :list))
   (filter (lambda (key)
             (not (yuanxu-user-settings-key-present? settings key)))
           setting-keys))
@@ -78,22 +75,19 @@
 
 ;;; The alist projection is intentionally identity: profile diagnostics are
 ;;; already presentation-safe facts and should not require object realization.
-;; : (-> PooUserProfileDiagnostic Alist)
-(def (yuanxu-user-profile-diagnostic->alist diagnostic)
+(def (yuanxu-user-profile-diagnostic->alist (diagnostic : :list)) => :list
   diagnostic)
 
 ;;; Diagnostic access stays alist-based because profile policy output is printed
 ;;; by downstream tools; wrapping dynamic diagnostic details in POO slots makes
 ;;; the display path depend on object printer behavior rather than data shape.
-;; : (-> PooUserProfileDiagnostic Symbol MaybeValue)
-(def (yuanxu-user-profile-diagnostic-ref diagnostic key)
+(def (yuanxu-user-profile-diagnostic-ref (diagnostic : :list) (key : :symbol))
   (let (entry (assq key diagnostic))
     (and entry (cdr entry))))
 
 ;;; A profile with no selected modules is actionable: there is no downstream
 ;;; activation graph to inspect, so policy reports it as an error.
-;; : (-> PooUserProfile [PooUserProfileDiagnostic])
-(def (yuanxu-user-profile-empty-diagnostics profile)
+(def (yuanxu-user-profile-empty-diagnostics (profile :~ object?))
   (if (null? (yuanxu-user-profile-modules profile))
     (list
      (yuanxu-user-profile-diagnostic
@@ -105,8 +99,7 @@
 
 ;;; Disabled conditional bundles are informational, matching the expectation
 ;;; that user configuration may contain machine- or profile-specific branches.
-;; : (-> PooUserProfile [PooUserProfileDiagnostic])
-(def (yuanxu-user-profile-empty-bundle-diagnostics profile)
+(def (yuanxu-user-profile-empty-bundle-diagnostics (profile :~ object?))
   (let ((indexes
          (yuanxu-user-profile-empty-bundle-indexes
           (yuanxu-user-profile-module-bundles profile))))
@@ -123,8 +116,7 @@
 
 ;;; Duplicate module selections are warnings because later descriptor
 ;;; realization may still choose a merge policy, but users should see them.
-;; : (-> PooUserProfile [PooUserProfileDiagnostic])
-(def (yuanxu-user-profile-duplicate-module-diagnostics profile)
+(def (yuanxu-user-profile-duplicate-module-diagnostics (profile :~ object?))
   (let ((duplicates
          (yuanxu-stable-duplicates
           (yuanxu-user-profile-policy-module-keys
@@ -140,8 +132,7 @@
 
 ;;; Missing public setting keys are errors: presentation would otherwise need
 ;;; to read absent slots and fail after the policy phase.
-;; : (-> PooUserProfile [PooUserProfileDiagnostic])
-(def (yuanxu-user-profile-missing-setting-diagnostics profile)
+(def (yuanxu-user-profile-missing-setting-diagnostics (profile :~ object?))
   (let ((missing
          (yuanxu-user-missing-setting-keys
           (yuanxu-user-profile-settings profile)
@@ -157,8 +148,7 @@
 
 ;;; Empty profile registries are errors because no default profile can be
 ;;; selected for downstream init-style composition.
-;; : (-> PooUserProfileSet [PooUserProfileDiagnostic])
-(def (yuanxu-user-profile-set-empty-diagnostics profile-set)
+(def (yuanxu-user-profile-set-empty-diagnostics (profile-set :~ object?))
   (if (null? (yuanxu-user-profile-set-profiles profile-set))
     (list
      (yuanxu-user-profile-diagnostic
@@ -170,8 +160,7 @@
 
 ;;; Duplicate profile names make default selection ambiguous, so the registry
 ;;; policy reports them before any profile is projected into config.
-;; : (-> PooUserProfileSet [PooUserProfileDiagnostic])
-(def (yuanxu-user-profile-set-duplicate-name-diagnostics profile-set)
+(def (yuanxu-user-profile-set-duplicate-name-diagnostics (profile-set :~ object?))
   (let ((duplicates
          (yuanxu-stable-duplicates
           (yuanxu-user-profile-set-profile-names profile-set))))
@@ -186,8 +175,7 @@
 
 ;;; Missing defaults are registry errors. This mirrors Doom profile startup:
 ;;; profile selection is explicit, but the selected profile must exist.
-;; : (-> PooUserProfileSet [PooUserProfileDiagnostic])
-(def (yuanxu-user-profile-set-missing-default-diagnostics profile-set)
+(def (yuanxu-user-profile-set-missing-default-diagnostics (profile-set :~ object?))
   (if (yuanxu-user-profile-set-default-profile profile-set)
     '()
     (list
@@ -202,8 +190,7 @@
              (yuanxu-user-profile-set-profile-names profile-set)))))))
 
 ;;; Profile policy checks declaration mistakes before descriptors are realized.
-;; : (-> PooUserProfile [PooUserProfileDiagnostic])
-(def (yuanxu-user-profile-diagnostics profile)
+(def (yuanxu-user-profile-diagnostics (profile :~ object?))
   (append
    (yuanxu-user-profile-empty-diagnostics profile)
    (yuanxu-user-profile-empty-bundle-diagnostics profile)
@@ -212,8 +199,7 @@
 
 ;;; Profile set diagnostics validate the registry layer separately from each
 ;;; profile's module/settings declaration.
-;; : (-> PooUserProfileSet [PooUserProfileDiagnostic])
-(def (yuanxu-user-profile-set-diagnostics profile-set)
+(def (yuanxu-user-profile-set-diagnostics (profile-set :~ object?))
   (append
    (yuanxu-user-profile-set-empty-diagnostics profile-set)
    (yuanxu-user-profile-set-duplicate-name-diagnostics profile-set)
@@ -221,17 +207,16 @@
 
 ;;; Severity scanning is deliberately independent of diagnostic count: info
 ;;; diagnostics should remain visible without turning the profile unhealthy.
-;; : (-> Symbol [PooUserProfileDiagnostic] Boolean)
-(def (yuanxu-user-profile-diagnostics-has-severity? severity diagnostics)
-  (any (lambda (diagnostic)
-         (eq? severity
-              (yuanxu-user-profile-diagnostic-ref diagnostic 'severity)))
-       diagnostics))
+(def (yuanxu-user-profile-diagnostics-has-severity? (severity : :symbol) (diagnostics : :list)) => :boolean
+  (if (any (lambda (diagnostic)
+             (eq? severity
+                  (yuanxu-user-profile-diagnostic-ref diagnostic 'severity)))
+           diagnostics)
+    #t #f))
 
 ;;; Status treats inactive conditional bundles as informational: only missing
 ;;; settings or duplicate selections change the actionable policy state.
-;; : (-> [PooUserProfileDiagnostic] Symbol)
-(def (yuanxu-user-profile-diagnostics-status diagnostics)
+(def (yuanxu-user-profile-diagnostics-status (diagnostics : :list)) => :symbol
   (cond
    ((yuanxu-user-profile-diagnostics-has-severity? 'error diagnostics) 'error)
    ((yuanxu-user-profile-diagnostics-has-severity? 'warning diagnostics) 'warning)
@@ -239,8 +224,7 @@
 
 ;;; Test-time policy validates a profile before descriptor realization or
 ;;; runtime activation and returns a POO admission receipt.
-;; : (-> PooUserProfile POOObject)
-(def (yuanxu-user-profile-policy-admit profile)
+(def (yuanxu-user-profile-policy-admit (profile :~ object?))
   (let* ((diagnostics (yuanxu-user-profile-diagnostics profile))
          (status (yuanxu-user-profile-diagnostics-status diagnostics)))
     (.o kind: yuanxu-user-profile-policy-receipt-kind
@@ -258,8 +242,7 @@
 
 ;;; Profile-set policy is a pure declaration receipt. It does not load files,
 ;;; mutate the environment, or synchronize packages.
-;; : (-> PooUserProfileSet POOObject)
-(def (yuanxu-user-profile-set-policy-admit profile-set)
+(def (yuanxu-user-profile-set-policy-admit (profile-set :~ object?))
   (let* ((diagnostics (yuanxu-user-profile-set-diagnostics profile-set))
          (status (yuanxu-user-profile-diagnostics-status diagnostics)))
     (.o kind: yuanxu-user-profile-set-policy-receipt-kind
@@ -275,10 +258,8 @@
         runtime-executed: #f)))
 
 ;;; Admission predicates inspect policy receipts without presentation or CLI.
-;; : (-> PooUserProfilePolicyReceipt Boolean)
-(def (yuanxu-user-profile-policy-admitted? receipt)
-  (.ref receipt 'admitted?))
+(def (yuanxu-user-profile-policy-admitted? (receipt :~ object?)) => :boolean
+  (if (.ref receipt 'admitted?) #t #f))
 
-;; : (-> PooUserProfileSetPolicyReceipt Boolean)
-(def (yuanxu-user-profile-set-policy-admitted? receipt)
-  (.ref receipt 'admitted?))
+(def (yuanxu-user-profile-set-policy-admitted? (receipt :~ object?)) => :boolean
+  (if (.ref receipt 'admitted?) #t #f))

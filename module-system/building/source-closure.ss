@@ -17,7 +17,7 @@
         call-with-build-expansion-accounting
         call-with-build-stage)
 
-(def (call-with-build-stage stage action)
+(def (call-with-build-stage (stage : :symbol) (action : :procedure))
   (def verbosity (string->number (getenv "GERBIL_BUILD_VERBOSE" "0")))
   (if (and verbosity (>= verbosity 2))
     (begin
@@ -29,7 +29,7 @@
 ;; Diagnostic census of Gerbil's real registered contexts, not import request
 ;; counts. No source is imported, evaluated or approved by this observation.
 ;; Enable with the existing build verbosity; ordinary builds pay no census cost.
-(def (call-with-build-expansion-accounting stage action)
+(def (call-with-build-expansion-accounting (stage : :symbol) (action : :procedure))
   (def verbosity (string->number (getenv "GERBIL_BUILD_VERBOSE" "0")))
   (if (not (and verbosity (>= verbosity 2))) (action)
     (let ((before (make-hash-table-eq)) (created (make-hash-table-eq)))
@@ -67,12 +67,12 @@
 ;; Project an explicitly selected package's actual runtime import graph. This
 ;; function does not discover roots, load their runtime, or execute a build.
 ;; std/make retains dependency/currentness/compilation ownership.
-(def (package-library-spec root package entries
+(def (package-library-spec (root : :string) (package : :symbol) (entries : :list)
                           admit-context: (admit-context void)
                           exclude: (excluded '()))
   (library-spec root package entries admit-context excluded identity))
 
-(def (package-library-spec/source-context root package entries admit-context source-context)
+(def (package-library-spec/source-context (root : :string) (package : :symbol) (entries : :list) (admit-context : :procedure) (source-context : :procedure))
   (def importer (current-expander-module-import))
   ;; Resolve this package before expansion can execute an obsolete native
   ;; initializer. The normal resolver authenticates the source header; the
@@ -85,7 +85,7 @@
           (importer (or source path) reload?))))
     (library-spec root package entries admit-context '() source-context)))
 
-(def (library-spec root package entries admit-context excluded source-context)
+(def (library-spec (root : :string) (package : :symbol) (entries : :list) (admit-context : :procedure) (excluded : :list) (source-context : :procedure))
   (def prefix (string-append (symbol->string package) "/"))
   (def language (package-prelude-identity root))
   (def seen (make-hash-table-eq))
@@ -118,9 +118,9 @@
     (force-output))
   (reverse targets))
 
-(def (for-each-build-module root visit
+(def (for-each-build-module root (visit : :procedure)
                            (seen (make-hash-table-eq))
-                           (descend? (lambda (_context) #t)))
+                           (descend? : :procedure := (lambda (_context) #t)))
   (walk-build-modules root visit seen descend? identity))
 
 (def (build-module-context value)
@@ -129,13 +129,13 @@
      ((module-export? value) (build-module-context (module-export-context value)))
      ((import-set? value) (build-module-context (import-set-source value)))
      (else value)))
-(def (build-module-dependencies context)
+(def (build-module-dependencies (context :~ module-context?))
     (let* ((prelude (core-context-prelude context))
            (imports (module-context-import context)))
       (if (and (prelude-context? prelude) (expander-context-id prelude))
         (cons prelude imports) imports)))
 
-(def (walk-build-modules root visit seen descend? source-context)
+(def (walk-build-modules root (visit : :procedure) (seen :~ hash-table?) (descend? : :procedure) (source-context : :procedure))
   ;; A caller walking several already imported roots may share this traversal's
   ;; visited set. It never survives an independent closure request.
   ;; Hoist the live frame into tail-call arguments. Repeated aliases previously
@@ -163,7 +163,7 @@
               (begin (visit value) (walk (cdr pending) after frames)))))
          (else (walk (cdr pending) after frames)))))))
 
-(def (runtime-prelude-owner prelude)
+(def (runtime-prelude-owner (prelude :~ prelude-context?))
   ;; Gerbil also constructs preludes directly, without registering the reverse
   ;; association made by core-module->prelude-context. Its constructor retains
   ;; the exact ordered module exports in the import payload. Check that complete
@@ -171,9 +171,10 @@
   ;; Neither path imports a module, initializes a language or adds a registry.
   ;; Path/ID hits are only candidates: source and compiled contexts can share
   ;; an ID, and reload can replace the path entry while the old context lives.
-  (def (owns? context)
-    (and (module-context? context)
-         (eq? (hash-get __module-registry context) prelude)))
+  (def (owns? context) => :boolean
+    (if (and (module-context? context)
+             (eq? (hash-get __module-registry context) prelude))
+      #t #f))
   (def (payload-owner)
     (let (imports (prelude-context-import prelude))
       (and (pair? imports) (andmap module-import? imports)
@@ -223,16 +224,16 @@
           shared-library-roots))
 (def reader-roots
   (append '(:tao3k/yuanxu/module-system/source/reader) role-language-roots shared-library-roots))
-(def (yuanxu-bootstrap-contexts (observe-context void))
+(def (yuanxu-bootstrap-contexts (observe-context : :procedure := void))
   (collect-bootstrap-contexts bootstrap-roots observe-context))
-(def (yuanxu-reader-contexts observe-context)
+(def (yuanxu-reader-contexts (observe-context : :procedure))
   (collect-bootstrap-contexts reader-roots observe-context))
-(def (collect-bootstrap-contexts root-names observe-context)
+(def (collect-bootstrap-contexts (root-names : :list) (observe-context : :procedure))
   ;; Finish runtime imports before sharing DFS state. No observation window or
   ;; successful source check crosses a macro/initializer boundary here.
   (def verbosity (string->number (getenv "GERBIL_BUILD_VERBOSE" "0")))
   (def trace? (and verbosity (>= verbosity 2)))
-  (def (import-root name)
+  (def (import-root (name : :symbol))
     (let ((registered (and trace? (hash-get __module-registry name)))
           (started (and trace? (real-time))))
       (let (context (core-import-module name))

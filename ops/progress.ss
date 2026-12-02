@@ -24,7 +24,7 @@ prelude: :gerbil/core
 
 ;; Only bounded scalar progress metadata is retained. No source contexts,
 ;; objects, outputs or validation results become roots here.
-(def (call-with-execution-progress idle total thunk clock: (clock milliseconds))
+(def (call-with-execution-progress idle total (thunk : :procedure) clock: (clock milliseconds))
   (unless (and (or (not idle) (and (real? idle) (> idle 0) (< idle +inf.0)))
                (or (not total) (and (real? total) (> total 0) (< total +inf.0))))
     (error "invalid execution progress budget" idle total))
@@ -38,7 +38,7 @@ prelude: :gerbil/core
   (let (clock (execution-progress-clock state))
     (using (state :- execution-progress)
       (- (clock) state.last))))
-(def (execution-progress-limit state reason)
+(def (execution-progress-limit state (reason : :symbol))
   (let (idle (execution-progress-idle state))
     (using (state :- execution-progress)
       (if (eq? reason 'idle) idle state.total))))
@@ -51,7 +51,7 @@ prelude: :gerbil/core
                   (>= (- now state.last) state.idle)) 'idle)
             (else #f)))))
 (def current-execution-progress-check (make-parameter #f))
-(def (execution-progress! key count)
+(def (execution-progress! key count) => :boolean
   ;; A Case can have an authoritative stop even when an inner speculative
   ;; operation caught its interrupt. Reject before advancing any progress.
   (let (check! (current-execution-progress-check))
@@ -90,11 +90,11 @@ prelude: :gerbil/core
             (let (port (or (current-execution-progress-port) (current-error-port)))
               (display line port)
               (force-output port)))))))
-  advanced?)
+  (if advanced? #t #f))
 
 ;; Ops and the Case memory sampler share this state. Ops needs a sampler only
 ;; when it owns an external effect; std/run-process still owns spawn/wait.
-(def (call-with-execution-watchdog idle total thunk)
+(def (call-with-execution-watchdog idle total (thunk : :procedure))
   (call-with-execution-progress idle total
     (lambda (state)
       (def owner (current-thread))
@@ -118,7 +118,7 @@ prelude: :gerbil/core
         ;; joining it here would deadlock unwinding. Match the Case watchdog.
         (lambda () (set! done? #t) (thread-terminate! sampler))))))
 
-(def (progress-record line prefix)
+(def (progress-record (line : :string) (prefix : :string))
   (and (<= (string-length line) 65536) (string-prefix? prefix line)
        (with-catch (lambda (_) #f)
          (lambda ()
@@ -127,7 +127,7 @@ prelude: :gerbil/core
                               object-as-hash: #t array-as-vector: #t)))
              (call-with-input-string
                (substring line (string-length prefix) (string-length line)) read-json))))))
-(def (field record name)
+(def (field record (name : :symbol))
   (and (hash-table? record) (hash-get record name)))
 (def (make-test-progress-reader . readers)
   (lambda (line)
@@ -141,7 +141,7 @@ prelude: :gerbil/core
 ;; std/run-process owns spawn, wait and status propagation. The caller sends
 ;; stdin before this pump closes it. Lines preserve the Ops progress protocol;
 ;; chunk modes forward available output without waiting for a newline or EOF.
-(def (copy-process-output process port progress forward mode: (mode 'lines))
+(def (copy-process-output (process : :port) (port : :port) (progress :? :procedure) (forward :? :port) mode: (mode 'lines))
   (unless (memq mode '(lines text bytes))
     (error "invalid process output mode" mode))
   (when (and progress (not (eq? mode 'lines)))

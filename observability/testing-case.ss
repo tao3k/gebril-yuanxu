@@ -157,7 +157,7 @@
   (execution-progress! (list 'checkpoint phase) 1)
   ((current-case-checkpoint) phase))
 
-(def (yuanxu-testing-case-profile-problem value)
+(def (yuanxu-testing-case-profile-problem value) => (Maybe :symbol)
   (cond
    ((not (object? value)) 'not-poo-object)
    ((or (not (.slot? value 'testing-case-profile?))
@@ -206,8 +206,8 @@
     'missing-run-slot)
    (else #f)))
 
-(def (yuanxu-testing-case-profile? value)
-  (not (yuanxu-testing-case-profile-problem value)))
+(def (yuanxu-testing-case-profile? value) => :boolean
+  (if (yuanxu-testing-case-profile-problem value) #f #t))
 
 (def yuanxu-default-testing-case-profile
   (.o (:: @ yuanxu-testing-case-profile-prototype)))
@@ -237,7 +237,7 @@
 
 ;;; Hygienic syntax projects directly to the upstream test-case macro.  The
 ;;; runtime harness still registers and reports the resulting TestCase.
-(def (call-with-testing-case-profile profile describe thunk)
+(def (call-with-testing-case-profile (profile :~ object?) (describe : :procedure) (thunk : :procedure))
   ;; Resolve .run on every invocation, before evaluating the label. Keeping
   ;; this frame here avoids copying its expansion into every source Case.
   ;; Neither a method, a receipt nor an admission result is retained.

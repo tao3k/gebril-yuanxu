@@ -18,7 +18,7 @@
 ;; assume the depth of this adapter's source directory.
 (def source-label identity)
 
-(def (module-test-observer previous trace?)
+(def (module-test-observer (previous :? :procedure) trace?)
   ;; Report completed work through the existing scalar Ops channel. Merely
   ;; printing a diagnostic line is not progress for its supervising process.
   ;; No checkpoint receipt/POO construction is permitted inside admission.
@@ -44,7 +44,7 @@
   (def guard-origins '())
   (def publications 0)
   (def replay-visits 0)
-  (def (span-total key (cpu? #f))
+  (def (span-total (key : :symbol) (cpu? #f))
     (let (span (find (lambda (span) (eq? key (caddr (vector-ref span 0)))) spans))
       (if span (vector-ref span (if cpu? 5 4)) 0)))
   (def (report-phase-work (force? #f))
@@ -77,10 +77,10 @@
           (interface reader-interface-microseconds reader-interface-cpu-microseconds)
           (admission reader-admission-microseconds reader-admission-cpu-microseconds)
           (projection reader-projection-microseconds reader-projection-cpu-microseconds)))))
-  (def (read-owner path)
+  (def (read-owner (path : :string))
     ;; This is an observation bucket, not a claim about a Module's owner.
     (path-directory path))
-  (def (record-read phase path amount)
+  (def (record-read (phase : :symbol) (path : :string) (amount : :number))
     (set! physical-reads (+ physical-reads amount))
       (let* ((effect (if (pair? effects) (car effects) '(outside-effect . source)))
              (key (if (or (hash-key? effect-reads effect) (< (hash-length effect-reads) 128))
@@ -159,7 +159,7 @@
           reader-projection-microseconds reader-projection-cpu-microseconds)
         (package-process-start package-process-end
           package-microseconds package-cpu-microseconds))))
-  (def (observe-span category)
+  (def (observe-span (category : :symbol))
     (for-each
       (lambda (span)
         (let ((keys (vector-ref span 0)) (depth (vector-ref span 1)))
@@ -188,7 +188,7 @@
   ;; inspect telemetry POO objects there: their reads would enter its MOP
   ;; dependency graph. The Case watchdog still samples/enforces memory, and
   ;; explicit author checkpoints retain their full receipt API.
-  (def (stage category name (force? #f))
+  (def (stage (category : :symbol) name (force? #f))
     (when (or trace? force?)
       (yuanxu-write-observation-line!
         "test-stage %s/%s elapsed-ms=%s cpu-ms=%s source-reads=%s" category name
@@ -316,7 +316,7 @@
   (module-entry-action 'tao3k/yuanxu/module-system/building/test-observation "tao3k/yuanxu/module-system/building/test-retention"
     'tao3k/yuanxu/module-system/building/test-retention#observe-read-dependencies))
 
-(def (observe-module-test run)
+(def (observe-module-test (run : :procedure)) => :procedure
   (lambda (self description thunk)
     (if (.get self emit?)
       (let (trace? (.get self trace-enabled?))

@@ -14,26 +14,23 @@
         yuanxu-lineage-analysis
         yuanxu-lineage-analysis?)
 
-;; : (-> [YuanxuLineageIdentity] Boolean)
-(def (yuanxu-lineage-cycle? lineage)
+(def (yuanxu-lineage-cycle? (lineage : :list)) => :boolean
   (if (pair? (duplicates lineage)) #t #f))
 
-;; : (-> [YuanxuLineageIdentity] [YuanxuLineageIdentity] Boolean)
-(def (yuanxu-productive-recursion? lineage productive-identities)
-  (and (yuanxu-lineage-cycle? lineage)
-       (let (productive-table (make-hash-table))
-         (for-each
-          (lambda (identity)
-            (hash-put! productive-table identity #t))
-          productive-identities)
-         (if (any (lambda (identity)
+(def (yuanxu-productive-recursion? (lineage : :list) (productive-identities : :list)) => :boolean
+  (if (and (yuanxu-lineage-cycle? lineage)
+           (let (productive-table (make-hash-table))
+             (for-each
+              (lambda (identity)
+                (hash-put! productive-table identity #t))
+              productive-identities)
+             (any (lambda (identity)
                     (hash-key? productive-table identity))
-                  lineage)
-             #t
-             #f))))
+                  lineage)))
+      #t
+      #f))
 
-;; : (-> [YuanxuLineageIdentity] [YuanxuLineageIdentity] YuanxuLineageAnalysis)
-(def (yuanxu-lineage-analysis-values lineage-value productive-identities)
+(def (yuanxu-lineage-analysis-values (lineage-value : :list) (productive-identities : :list))
   (let* ((cycle-value (yuanxu-lineage-cycle? lineage-value))
          (productive-value
           (yuanxu-productive-recursion?
@@ -58,8 +55,7 @@
   (accessors)
   (projections))
 
-;; : (-> [YuanxuLineageIdentity] [YuanxuLineageIdentity] YuanxuLineageAnalysis)
-(def (yuanxu-lineage-analysis lineage-value productive-identities)
+(def (yuanxu-lineage-analysis (lineage-value : :list) (productive-identities : :list))
   (call-with-values
    (lambda ()
      (yuanxu-lineage-analysis-values lineage-value productive-identities))

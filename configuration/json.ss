@@ -16,7 +16,7 @@
         ((list? value) (map runtime-data value))
         ((or (void? value) (memq value '(null json-null))) 'json-null)
         (else value)))
-(def (config-json-file path)
+(def (config-json-file (path : :string))
   (def source-path (path-normalize (path-expand path)))
   (def text (module-source-read source-path))
   (def parsed-value
@@ -48,7 +48,7 @@
       supers: (list defaults))
     supplied))
 ;; A JSON source locator, not a fabricated Scheme assignment span.
-(def (json-field-origin document field-path actual-value)
+(def (json-field-origin (document :~ object?) (field-path : :list) actual-value)
   (let loop ((value (.get document value)) (tail field-path) (prefix '()))
     (cond
      ((null? tail)
@@ -65,7 +65,7 @@
       (.o source: (.get document source) path: field-path presence: 'missing kind: 'default)))))
 
 ;; The same field diagnostic keeps its JSON baseline and runtime derivation chain.
-(def (config-field-origin document field-path actual-value (effective #f))
+(def (config-field-origin (document :~ object?) (field-path : :list) actual-value (effective #f))
   (def baseline (json-field-origin document field-path actual-value))
   (def origins (if effective (field-slot-origins/value effective field-path) '()))
   (if (null? origins) baseline

@@ -23,7 +23,7 @@
 
 ;; Trace the existing runtime dependency records without retaining tokens,
 ;; receivers or values. Run inside the Case so refusal still emits the totals.
-(def (observe-read-dependencies thunk)
+(def (observe-read-dependencies (thunk : :procedure))
   (def deliveries 0)
   (def edges 0)
   (def largest 0)
@@ -62,7 +62,7 @@
       program))
   (def (report-reader-roots)
     (def rows (make-hash-table-eq))
-    (def (row role)
+    (def (row (role : :symbol))
       (or (hash-get rows role)
           (let (value (vector 0 0 0 0 0)) (hash-put! rows role value) value)))
     (hash-for-each
@@ -265,7 +265,7 @@
         (if (< index 1) result
           (loop (1- index)
             (cons (##structure-ref value index type #f) result)))))
-    (def (deep-payload roots label (structural? #f))
+    (def (deep-payload (roots : :list) (label : :symbol) (structural? #f))
       (def progress-scope (gensym 'classified-payload-nodes))
       (def visited (make-hash-table-eq))
       (def frontiers (make-hash-table-eq))
@@ -275,7 +275,7 @@
       (def repeated 0)
       (def closures 0)
       (def characters 0)
-      (def (fields value length ref)
+      (def (fields value (length : :fixnum) (ref : :procedure))
         (let loop ((index (1- length)) (result '()))
           (if (< index 0) result
             (loop (1- index) (cons (ref value index) result)))))
@@ -361,7 +361,7 @@
           (hash-put! cells tail #t)
           (when (object? (car tail)) (hash-put! direct-objects (car tail) #t))
           (walk (cdr tail)))))
-    (def (observe-shallow value callback?)
+    (def (observe-shallow value (callback? : :boolean))
       (cond
         ((object? value)
          (hash-put! direct-objects value #t)
@@ -513,12 +513,13 @@
     ;; on collision. Never invoke a thunk or merge the original functions.
     (let ((buckets (make-hash-table)) (families (make-hash-table-eq))
           (duplicates 0) (duplicate-fields 0))
-      (def (same-captures? left right)
-        (and (= (##closure-length left) (##closure-length right))
-          (let loop ((index (1- (##closure-length left))))
-            (or (< index 0)
-              (and (eq? (##closure-ref left index) (##closure-ref right index))
-                (loop (1- index)))))))
+      (def (same-captures? left right) => :boolean
+        (if (and (= (##closure-length left) (##closure-length right))
+                 (let loop ((index (1- (##closure-length left))))
+                   (or (< index 0)
+                     (and (eq? (##closure-ref left index) (##closure-ref right index))
+                       (loop (1- index))))))
+          #t #f))
       (hash-for-each (lambda (fun _)
         (def signature
           (let loop ((index (1- (##closure-length fun))) (value 0))

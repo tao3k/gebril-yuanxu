@@ -14,7 +14,7 @@ prelude: :gerbil/core
 
 (defstruct hook-entry (depth index events condition handler) final: #t)
 
-(def (admit-hook name hook index)
+(def (admit-hook name hook (index : :fixnum)) => hook-entry
   (unless (and (object? hook) (andmap (cut .slot? hook <>) '(on depth .when .run))
                (pair? (.get hook on)) (list? (.get hook on))
                (andmap symbol? (.get hook on))
@@ -25,13 +25,14 @@ prelude: :gerbil/core
   (make-hook-entry (.get hook depth) index (append (.get hook on) '())
                    (.get hook .when) (.get hook .run)))
 
-(def (hook-before? left right)
+(def (hook-before? left right) => :boolean
   (using ((left :- hook-entry)
           (right :- hook-entry))
     (let ((left-depth left.depth) (right-depth right.depth))
-      (or (< left-depth right-depth)
-          (and (= left-depth right-depth)
-               (< left.index right.index))))))
+      (if (or (< left-depth right-depth)
+              (and (= left-depth right-depth)
+                   (< left.index right.index)))
+        #t #f))))
 
 (def (make-module-hooks declarations)
   (unless (object? declarations) (error "module hooks require named POO slots"))

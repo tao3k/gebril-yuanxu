@@ -5,10 +5,10 @@
         (only-in :std/srfi/1 every))
 
 (def assertions 0)
-(def (check name result)
+(def (check (name : :symbol) result)
   (unless result (error "combined-runtime-control-failed" name))
   (set! assertions (+ assertions 1)))
-(def (report name value) (write (list name value)) (newline))
+(def (report (name : :symbol) value) (write (list name value)) (newline))
 (def pipeline-forces 0)
 (def checks-forces 0)
 (def Root
@@ -48,17 +48,17 @@
 (check 'policy-retained (eq? (.get Final policy) 'release))
 (check 'unrelated-demand-keeps-pipeline-lazy (= pipeline-forces 1))
 
-(def (final-identities? candidate)
+(def (final-identities? (candidate :~ object?)) => :boolean
   (let ((actual (.get candidate pipeline checks))
         (expected (map (lambda (name) (.ref candidate name))
                        (.get candidate pipeline selected-checks))))
-    (and (= (length actual) (length expected)) (every eq? actual expected))))
-(def (empty-obligations candidate context) '())
+    (if (and (= (length actual) (length expected)) (every eq? actual expected)) #t #f)))
+(def (empty-obligations candidate context) => :null '())
 (def CheckObjectContract
   (yuanxu-predicate-contract 'combined/check-object object? empty-obligations))
 (def PipelineObjectContract
   (yuanxu-predicate-contract 'combined/pipeline-object object? empty-obligations))
-(def (final-obligations candidate context)
+(def (final-obligations (candidate :~ object?) (context :~ object?))
   (if (and (eq? candidate (.get context target)) (final-identities? candidate))
     '() (list (.o kind: 'stale-final-checks))))
 (.def (ProfileShapeContract @ YuanxuObjectContract.)
@@ -69,15 +69,16 @@
   .obligations: final-obligations)
 
 ;; Correlate real public Core evidence, not an invented boolean admit method.
-(def (receipt-ok? contract candidate context evidence)
-  (and (yuanxu-validation-evidence? evidence)
-       (yuanxu-validation-evidence-accepted? evidence)
-       (eq? (.get evidence contract-identity) (.get contract identity))
-       (eq? (.get evidence candidate) candidate)
-       (eq? (.get evidence context) context)
-       (eq? (.get evidence classification type-identity) (.get contract identity))
-       (eq? (.get evidence classification candidate) candidate)
-       (eq? (.get evidence classification context) context)))
+(def (receipt-ok? (contract :~ object?) candidate (context :~ object?) evidence) => :boolean
+  (if (and (yuanxu-validation-evidence? evidence)
+           (yuanxu-validation-evidence-accepted? evidence)
+           (eq? (.get evidence contract-identity) (.get contract identity))
+           (eq? (.get evidence candidate) candidate)
+           (eq? (.get evidence context) context)
+           (eq? (.get evidence classification type-identity) (.get contract identity))
+           (eq? (.get evidence classification candidate) candidate)
+           (eq? (.get evidence classification context) context))
+    #t #f))
 (def context (.o target: Final))
 (def evidence (yuanxu-contract-admit ProfileShapeContract Final context))
 (check 'final-public-admission (receipt-ok? ProfileShapeContract Final context evidence))
@@ -118,17 +119,18 @@
 (report 'same-count-stale-admitted (.get same-evidence accepted?))
 
 ;; This policy and closure Contract are TEST-LOCAL, not implemented adapters.
-(def (check-policy-obligations candidate context)
+(def (check-policy-obligations (candidate :~ object?) context)
   (if (eq? (.get candidate value) 'forbidden)
     (list (.o kind: 'forbidden-check)) '()))
 (def CheckPolicyContract
   (yuanxu-predicate-contract 'combined/check-policy object? check-policy-obligations))
-(def (closed-selection? candidate context)
+(def (closed-selection? (candidate :~ object?) (context :~ object?)) => :boolean
   (let ((required (.get candidate pipeline selected-checks))
         (completed (.get context completed-checks)))
-    (and (every (lambda (name) (memq name completed)) required)
-         (every (lambda (name) (memq name required)) completed))))
-(def (selected-closure-obligations candidate context)
+    (if (and (every (lambda (name) (memq name completed)) required)
+             (every (lambda (name) (memq name required)) completed))
+      #t #f)))
+(def (selected-closure-obligations (candidate :~ object?) (context :~ object?))
   (cond
     ((not (eq? candidate (.get context target)))
      (list (.o kind: 'wrong-final-target)))

@@ -26,34 +26,28 @@
         yuanxu-graph-control-diagnostics
         yuanxu-graph-control-analysis-receipt)
 
-;; : (-> YuanxuGraph [Object])
-(def (yuanxu-graph-entry-ids graph-value)
+(def (yuanxu-graph-entry-ids (graph-value :~ yuanxu-graph?))
   (graph-entry-ids graph-value
                    (yuanxu-graph-root-ids graph-value)))
 
-;; : (-> YuanxuGraph [Object])
-(def (yuanxu-graph-finish-ids graph-value)
+(def (yuanxu-graph-finish-ids (graph-value :~ yuanxu-graph?))
   (graph-finish-ids graph-value
                     (yuanxu-graph-terminal-ids graph-value)))
 
-;; : (-> YuanxuGraph [[Object Object]])
-(def (yuanxu-graph-conditional-edge-pairs graph-value)
+(def (yuanxu-graph-conditional-edge-pairs (graph-value :~ yuanxu-graph?))
   (edge-pairs-by-kinds graph-value +yuanxu-graph-conditional-edge-kinds+))
 
-;; : (-> YuanxuGraph [[Object Object]])
-(def (yuanxu-graph-loop-edge-pairs graph-value)
+(def (yuanxu-graph-loop-edge-pairs (graph-value :~ yuanxu-graph?))
   (edge-pairs-by-kinds graph-value +yuanxu-graph-loop-edge-kinds+))
 
-;; : (-> YuanxuGraph [[Object Object]])
-(def (yuanxu-graph-undeclared-edge-pairs graph-value)
+(def (yuanxu-graph-undeclared-edge-pairs (graph-value :~ yuanxu-graph?))
   (reverse
    (undeclared-edge-pairs/rev
     (yuanxu-graph-edges graph-value)
     (yuanxu-graph-node-ids graph-value)
     '())))
 
-;; : (-> YuanxuGraph [Object] [Object])
-(def (yuanxu-graph-unreachable-ids graph-value . maybe-start)
+(def (yuanxu-graph-unreachable-ids (graph-value :~ yuanxu-graph?) . maybe-start)
   (let* ((start-ids (if (null? maybe-start)
                       (yuanxu-graph-entry-ids graph-value)
                       (car maybe-start)))
@@ -62,8 +56,7 @@
     (remove-ids reachable-ids
                 (yuanxu-graph-node-ids graph-value))))
 
-;; : (-> YuanxuGraph [Object] [Object] [Object])
-(def (yuanxu-graph-dead-end-ids graph-value . maybe-entry+finish)
+(def (yuanxu-graph-dead-end-ids (graph-value :~ yuanxu-graph?) . maybe-entry+finish)
   (let* ((entry-ids (if (null? maybe-entry+finish)
                       (yuanxu-graph-entry-ids graph-value)
                       (car maybe-entry+finish)))
@@ -75,8 +68,7 @@
                                                        entry-ids)))
     (graph-dead-end-ids graph-value reachable-ids finish-ids)))
 
-;; : (-> YuanxuGraph [Object] [Object])
-(def (yuanxu-graph-finish-reachable-ids graph-value . maybe-finish)
+(def (yuanxu-graph-finish-reachable-ids (graph-value :~ yuanxu-graph?) . maybe-finish)
   (let* ((finish-ids (if (null? maybe-finish)
                        (yuanxu-graph-finish-ids graph-value)
                        (car maybe-finish)))
@@ -85,14 +77,13 @@
     (intersection-ids (yuanxu-graph-node-ids graph-value)
                       dependency-cone)))
 
-;; : (-> YuanxuGraph Boolean)
-(def (yuanxu-graph-branch-targets-declared? graph-value)
-  (ids-subset? (edge-targets-by-kinds graph-value
-                                      +yuanxu-graph-conditional-edge-kinds+)
-               (yuanxu-graph-node-ids graph-value)))
+(def (yuanxu-graph-branch-targets-declared? (graph-value :~ yuanxu-graph?)) => :boolean
+  (if (ids-subset? (edge-targets-by-kinds graph-value
+                                          +yuanxu-graph-conditional-edge-kinds+)
+                   (yuanxu-graph-node-ids graph-value))
+    #t #f))
 
-;; : (-> YuanxuGraph [Object] [Object] Boolean)
-(def (yuanxu-graph-finish-total? graph-value . maybe-entry+finish)
+(def (yuanxu-graph-finish-total? (graph-value :~ yuanxu-graph?) . maybe-entry+finish)
   (let* ((node-ids (yuanxu-graph-node-ids graph-value))
          (entry-ids (if (null? maybe-entry+finish)
                       (yuanxu-graph-entry-ids graph-value)
@@ -118,8 +109,7 @@
                            undeclared-edge-pairs
                            dead-end-ids)))
 
-;; : (-> YuanxuGraph [Object] [Object] Alist)
-(def (yuanxu-graph-control-diagnostics graph-value . maybe-entry+finish)
+(def (yuanxu-graph-control-diagnostics (graph-value :~ yuanxu-graph?) . maybe-entry+finish)
   (let* ((node-ids (yuanxu-graph-node-ids graph-value))
          (entry-ids (if (null? maybe-entry+finish)
                       (yuanxu-graph-entry-ids graph-value)
@@ -161,39 +151,34 @@
                              unexpected-cycle-path)))
 
 ;;; Boundary: optional caller-provided entry ids are normalized before the receipt is built.
-;; : (-> YuanxuGraph GraphRootIds MaybeEntryFinish GraphEntryIds)
-(def (yuanxu-graph-control-entry-ids graph-value root-ids maybe-entry+finish)
+(def (yuanxu-graph-control-entry-ids (graph-value :~ yuanxu-graph?) root-ids (maybe-entry+finish : :list))
   (if (null? maybe-entry+finish)
     (graph-entry-ids graph-value root-ids)
     (car maybe-entry+finish)))
 
 ;;; Boundary: optional caller-provided finish ids share the same rest-argument protocol as entry ids.
-;; : (-> YuanxuGraph GraphTerminalIds MaybeEntryFinish GraphFinishIds)
-(def (yuanxu-graph-control-finish-ids graph-value
+(def (yuanxu-graph-control-finish-ids (graph-value :~ yuanxu-graph?)
                                        terminal-ids
-                                       maybe-entry+finish)
+                                       (maybe-entry+finish : :list))
   (if (or (null? maybe-entry+finish)
           (null? (cdr maybe-entry+finish)))
     (graph-finish-ids graph-value terminal-ids)
     (cadr maybe-entry+finish)))
 
 ;;; Invariant: cyclic graphs do not expose a topological order in the analysis receipt.
-;; : (-> YuanxuGraph CyclePathMaybe TopologicalOrderMaybe)
-(def (yuanxu-graph-control-topological-order graph-value cycle-path)
+(def (yuanxu-graph-control-topological-order (graph-value :~ yuanxu-graph?) cycle-path)
   (if cycle-path
     #f
     (yuanxu-graph-topological-order/acyclic graph-value)))
 
 ;;; Boundary: cycle diagnostics are unexpected only when no explicit loop edge explains the cycle.
-;; : (-> CyclePathMaybe LoopEdgePairs UnexpectedCyclePathMaybe)
-(def (yuanxu-graph-control-unexpected-cycle-path cycle-path loop-edge-pairs)
+(def (yuanxu-graph-control-unexpected-cycle-path cycle-path (loop-edge-pairs : :list))
   (if (and cycle-path (null? loop-edge-pairs))
     cycle-path
     #f))
 
 ;;; Boundary: this receipt projects graph traversal facts without executing any runtime work.
-;; : (-> YuanxuGraph [Object] [Object] YuanxuGraphAnalysis)
-(def (yuanxu-graph-control-analysis-receipt graph-value
+(def (yuanxu-graph-control-analysis-receipt (graph-value :~ yuanxu-graph?)
                                              . maybe-entry+finish)
   (let* ((node-ids (yuanxu-graph-node-ids graph-value))
          (requested-entry-ids

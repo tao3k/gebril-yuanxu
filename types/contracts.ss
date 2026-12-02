@@ -76,7 +76,7 @@
 ;; an independent .admit inside an obligation cannot inherit this permission.
 (defstruct contract-analysis (contract candidate context child?) final: #t)
 (def current-contract-analysis (make-parameter #f))
-(def (call-with-contract-analysis-root contract candidate context action)
+(def (call-with-contract-analysis-root contract candidate context (action : :procedure))
   (parameterize ((current-contract-analysis
                   (make-contract-analysis contract candidate context #f)))
     (action)))
@@ -84,7 +84,7 @@
 (.defgeneric (context-responsibility-obligations context contract candidate)
   slot: .responsibility-obligations)
 
-(def (context-contract-obligations context contract candidate (analysis? #f))
+(def (context-contract-obligations context contract candidate (analysis? : :boolean := #f))
   (if (and (object? context) (.slot? context '.contract-obligations))
     (let (issues
            (begin
@@ -101,12 +101,12 @@
 (.defgeneric (yuanxu-contract-admit contract candidate context)
   slot: .admit)
 
-;; : (-> Object Boolean)
-(def (yuanxu-type-identity? value)
-  (or (symbol? value)
-      (and (pair? value)
-           (list? value)
-           (every yuanxu-type-identity? value))))
+(def (yuanxu-type-identity? value) => :boolean
+  (if (or (symbol? value)
+          (and (pair? value)
+               (list? value)
+               (every yuanxu-type-identity? value)))
+    #t #f))
 
 (define-type (EvidenceIdentity @ Type.) .element?: yuanxu-type-identity?)
 ;; These are required opaque REFERENCES, not configurable untyped data. Slot
@@ -139,8 +139,7 @@
                 (and (.get value classification accepted?)
                      (null? (.get value obligation-evidence))))))))
 
-;; : (-> Object Object Boolean [Alist] Object YuanxuClassificationEvidence)
-(def (yuanxu-classification-evidence type-identity candidate accepted-value diagnostics context)
+(def (yuanxu-classification-evidence type-identity candidate accepted-value (diagnostics : :list) context)
   (def kind 'yuanxu.type.classification-evidence)
   (def accepted? (if accepted-value #t #f))
   (owned-read-leaf!
@@ -156,26 +155,25 @@
           classification-evidence-element)
         evidence-slot-method-checks))
 (def validation-evidence-element (.ref YuanxuValidationEvidence '.element?))
-(def (evidence-element? descriptor maintained value)
+(def (evidence-element? (descriptor :~ object?) (maintained : :procedure) value) => :boolean
   (def method (.ref descriptor '.element?))
   ;; An ordinary POO method can retain a receipt without a slot observer or
   ;; an object protocol. Authenticate the open boundary before handing it over.
-  (cond
-   ((not (eq? method maintained)) (owned-read-open!) (method value))
-   ((eq? descriptor YuanxuClassificationEvidence)
-    (call-with-owned-read-method-checks evidence-slot-method-checks method value))
-   (else (method value))))
+  (if (cond
+       ((not (eq? method maintained)) (owned-read-open!) (method value))
+       ((eq? descriptor YuanxuClassificationEvidence)
+        (call-with-owned-read-method-checks evidence-slot-method-checks method value))
+       (else (method value)))
+    #t #f))
 
-;; : (-> Object Boolean)
-(def (yuanxu-classification-evidence? value)
+(def (yuanxu-classification-evidence? value) => :boolean
   (evidence-element? YuanxuClassificationEvidence classification-evidence-element value))
 
-;; : (-> YuanxuClassificationEvidence Boolean)
-(def (yuanxu-classification-evidence-accepted? evidence)
-  (and (yuanxu-classification-evidence? evidence)
-       (.ref evidence 'accepted?)))
+(def (yuanxu-classification-evidence-accepted? evidence) => :boolean
+  (if (and (yuanxu-classification-evidence? evidence)
+           (.ref evidence 'accepted?))
+    #t #f))
 
-;; : (-> YuanxuClassificationEvidence Alist)
 (def (yuanxu-classification-evidence->alist evidence)
   (unless (yuanxu-classification-evidence? evidence)
     (raise-type-error YuanxuClassificationEvidence evidence))
@@ -187,9 +185,8 @@
 
 ;; The single evidence producer records its actual descriptor, including failure
 ;; rows. Symbolic names remain a diagnostic/wire projection, not object identity.
-;; : (-> YuanxuContract Object YuanxuClassificationEvidence [Alist] Boolean [Alist] Object YuanxuValidationEvidence)
-(def (yuanxu-validation-evidence admission-contract candidate classification obligation-evidence
-                                accepted-value diagnostics context)
+(def (yuanxu-validation-evidence (admission-contract :~ object?) candidate classification (obligation-evidence : :list)
+                                accepted-value (diagnostics : :list) context)
   (def kind 'yuanxu.contract.validation-evidence)
   (def accepted? (if accepted-value #t #f))
   ;; Keep the actual descriptor's identity lookup lazy.
@@ -197,16 +194,14 @@
     (.o bind-these: #f kind contract-identity: (.ref admission-contract 'identity)
         admission-contract candidate classification obligation-evidence accepted? diagnostics context)))
 
-;; : (-> Object Boolean)
-(def (yuanxu-validation-evidence? value)
+(def (yuanxu-validation-evidence? value) => :boolean
   (evidence-element? YuanxuValidationEvidence validation-evidence-element value))
 
-;; : (-> YuanxuValidationEvidence Boolean)
-(def (yuanxu-validation-evidence-accepted? evidence)
-  (and (yuanxu-validation-evidence? evidence)
-       (.ref evidence 'accepted?)))
+(def (yuanxu-validation-evidence-accepted? evidence) => :boolean
+  (if (and (yuanxu-validation-evidence? evidence)
+           (.ref evidence 'accepted?))
+    #t #f))
 
-;; : (-> YuanxuValidationEvidence Alist)
 (def (yuanxu-validation-evidence->alist evidence)
   (unless (yuanxu-validation-evidence? evidence)
     (raise-type-error YuanxuValidationEvidence evidence))
@@ -223,13 +218,11 @@
 ;; YuanxuType. makes classification the primary operation.  element? and
 ;; validate remain the upstream Type protocol and are derived from one
 ;; evidence-bearing classification decision.
-;; : (-> YuanxuType Object Boolean)
-(def (yuanxu-type-element? type candidate)
+(def (yuanxu-type-element? (type :~ object?) candidate) => :boolean
   (yuanxu-classification-evidence-accepted?
    (yuanxu-type-classify type candidate #f)))
 
-;; : (-> YuanxuType Object Object)
-(def (yuanxu-type-validate type candidate)
+(def (yuanxu-type-validate (type :~ object?) candidate)
   (let (evidence (yuanxu-type-classify type candidate #f))
     (if (yuanxu-classification-evidence-accepted? evidence)
       candidate
@@ -243,12 +236,10 @@
 ;; A Contract is a Type refinement.  Domain values are validated by a Contract;
 ;; they never inherit from it.  Obligations are pure and return a list of
 ;; diagnostic facts; an empty list means that every obligation was discharged.
-;; : (-> Object Object [Alist])
-(def (yuanxu-contract-empty-obligations _candidate _context)
+(def (yuanxu-contract-empty-obligations _candidate _context) => :null
   '())
 
-;; : (-> YuanxuContract Object Object YuanxuValidationEvidence)
-(def (yuanxu-contract-admit-evidence contract candidate context)
+(def (yuanxu-contract-admit-evidence (contract :~ object?) candidate context)
   (def pending (current-contract-analysis))
   (def owned?
     (and pending
@@ -294,7 +285,7 @@
 ;; Only the runtime VALUE action is inside this refusal boundary. Contextual
 ;; obligations, source checks and publication callbacks are deliberately outside.
 ;; Preserve runtime diagnostic objects/paths and the original condition itself.
-(def (value-contract-refusal contract candidate context cause)
+(def (value-contract-refusal (contract :~ object?) candidate context cause)
   (def details (Error-irritants cause))
   (def rejected
     (match details
@@ -318,7 +309,7 @@
   (.cc (yuanxu-validation-evidence contract rejected classification '() #f issues context)
     cause: cause))
 
-(def (contract-admit-evidence contract candidate context owned? analysis?)
+(def (contract-admit-evidence (contract :~ object?) candidate context (owned? : :boolean) (analysis? : :boolean))
   ;; Context-only descendants already receive their checked child. A missing
   ;; value Type has no normalization stage: do not materialize its FUN cache.
   (let/cc refuse
@@ -336,7 +327,7 @@
         candidate))
     (contextual-contract-admit-evidence contract checked context owned? analysis?)))
 
-(def (contextual-contract-admit-evidence contract candidate context owned? analysis?)
+(def (contextual-contract-admit-evidence (contract :~ object?) candidate context (owned? : :boolean) (analysis? : :boolean))
   (let* ((classification
           (yuanxu-type-classify contract candidate context))
          (_checked
@@ -374,15 +365,14 @@
                     (and classification-ok? (null? failures)) diagnostics context))
       (owned-read-copy! evidence (.cc evidence 'responsibility-evidence children)))))
 
-;; : (-> YuanxuContract Object Boolean)
-(def (yuanxu-contract-element? contract candidate)
+(def (yuanxu-contract-element? (contract :~ object?) candidate) => :boolean
   (let (value-contract (.ref contract 'value-contract))
-    (and (or (not value-contract) (element? value-contract candidate))
-         (yuanxu-validation-evidence-accepted?
-          (yuanxu-contract-admit contract candidate #f)))))
+    (if (and (or (not value-contract) (element? value-contract candidate))
+             (yuanxu-validation-evidence-accepted?
+              (yuanxu-contract-admit contract candidate #f)))
+      #t #f)))
 
-;; : (-> YuanxuContract Object Object)
-(def (yuanxu-contract-validate contract candidate)
+(def (yuanxu-contract-validate (contract :~ object?) candidate)
   (let (evidence (yuanxu-contract-admit contract candidate #f))
     (if (yuanxu-validation-evidence-accepted? evidence)
       (.ref evidence 'candidate)
@@ -408,8 +398,7 @@
   .element?: (cut yuanxu-contract-element? @ <>)
   .validate: (cut yuanxu-contract-validate @ <>))
 
-;; : (-> Symbol Procedure Procedure)
-(def (yuanxu-predicate-classifier identity predicate)
+(def (yuanxu-predicate-classifier (identity :~ yuanxu-type-identity?) (predicate : :procedure)) => :procedure
   (lambda (candidate context)
     (let (accepted? (predicate candidate))
       (yuanxu-classification-evidence
@@ -428,12 +417,12 @@
 ;;; POO refinement. A descriptor extended with a different classifier falls
 ;;; back to the evidence path, so `.cc` keeps one authoritative semantic
 ;;; decision while unrefined primitive checks avoid receipt allocation.
-;; : (-> YuanxuPredicateType Object Boolean)
-(def (yuanxu-predicate-type-element? type candidate)
-  (if (eq? (.ref type '.classify)
-           (.ref type '.predicate-classify))
-    ((.ref type '.predicate) candidate)
-    (yuanxu-type-element? type candidate)))
+(def (yuanxu-predicate-type-element? (type :~ object?) candidate) => :boolean
+  (if (if (eq? (.ref type '.classify)
+               (.ref type '.predicate-classify))
+        ((.ref type '.predicate) candidate)
+        (yuanxu-type-element? type candidate))
+    #t #f))
 
 (define-type (YuanxuPredicateType. @ YuanxuType.
                                     identity
@@ -442,8 +431,7 @@
                                     .predicate-classify)
   .element?: (cut yuanxu-predicate-type-element? @ <>))
 
-;; : (-> Symbol Procedure YuanxuType)
-(def (yuanxu-predicate-type identity predicate)
+(def (yuanxu-predicate-type (identity :~ yuanxu-type-identity?) (predicate : :procedure))
   (let (classifier (yuanxu-predicate-classifier identity predicate))
     (.cc YuanxuPredicateType.
          'identity identity
@@ -452,9 +440,8 @@
          '.predicate-classify classifier
          'sexp identity)))
 
-;; : (-> Symbol Procedure Procedure YuanxuContract)
-(def (yuanxu-predicate-contract identity predicate
-       (obligations yuanxu-contract-empty-obligations))
+(def (yuanxu-predicate-contract (identity :~ yuanxu-type-identity?) (predicate : :procedure)
+       (obligations : :procedure := yuanxu-contract-empty-obligations))
   (.cc YuanxuContract.
        'identity identity
        '.classify (yuanxu-predicate-classifier identity predicate)
@@ -464,8 +451,8 @@
 ;; Bridge native Gerbil v0.19 class/interface descriptors and POO Type bridges
 ;; (ClassType / InterfaceType / Nullable) into evidence-bearing Yuanxu contracts
 ;; without weakening open POO refinement or losing `.gerbil-type` metadata.
-(def (yuanxu-gerbil-type-contract identity descriptor
-       (obligations yuanxu-contract-empty-obligations))
+(def (yuanxu-gerbil-type-contract (identity :~ yuanxu-type-identity?) descriptor
+       (obligations : :procedure := yuanxu-contract-empty-obligations))
   (def value-type
     (cond
      ((class-type? descriptor) (ClassType descriptor))
@@ -482,7 +469,7 @@
 
 ;;; Object responsibility admission delegates every slot to its Contract.
 ;;; The map is a POO value; inherited map slots follow upstream precedence.
-(def (yuanxu-responsibility-evidence candidate context responsibilities slot owned?)
+(def (yuanxu-responsibility-evidence candidate context (responsibilities :~ object?) (slot : :symbol) (owned? : :boolean))
   (if (.slot? candidate slot)
     (let* ((descriptor (.ref responsibilities slot))
            (value (.ref candidate slot))
@@ -506,7 +493,7 @@
         (owned-read-copy! evidence (.cc evidence 'responsibility slot))))))
 
 ;;; Domain declarations inherit this runtime prototype-aware responsibility contract.
-(def (yuanxu-prototype-classify identity proto candidate context)
+(def (yuanxu-prototype-classify (identity :~ yuanxu-type-identity?) (proto :~ object?) candidate context)
   (let (accepted? (prototype-instance? proto candidate))
     (yuanxu-classification-evidence
      identity candidate accepted?
@@ -516,33 +503,35 @@
 ;; Only the maintained object admission methods and empty contextual policy
 ;; can answer a membership query without projecting admission evidence.
 ;; Read actual POO declarations on each call, including edits to ancestors.
-(def (custom-object-admission? source)
-  (or (not (zero? (object-revision source)))
-      (object-direct-protocol? source)
-      (pair? (object-declarations source))
-      (and (not (eq? source YuanxuObjectContract.))
-           (not (eq? source YuanxuContract.))
-           (object-direct-slot-specification source '.classify))
-      (and (not (eq? source YuanxuContract.))
-           (or (object-direct-slot-specification source '.admit)
-               (object-direct-slot-specification source 'prepared-value-action)
-               (object-direct-slot-specification source 'responsibilities)
-               (object-direct-slot-specification source '.obligations)))))
+(def (custom-object-admission? (source :~ object?)) => :boolean
+  (if (or (not (zero? (object-revision source)))
+          (object-direct-protocol? source)
+          (pair? (object-declarations source))
+          (and (not (eq? source YuanxuObjectContract.))
+               (not (eq? source YuanxuContract.))
+               (object-direct-slot-specification source '.classify))
+          (and (not (eq? source YuanxuContract.))
+               (or (object-direct-slot-specification source '.admit)
+                   (object-direct-slot-specification source 'prepared-value-action)
+                   (object-direct-slot-specification source 'responsibilities)
+                   (object-direct-slot-specification source '.obligations))))
+    #t #f))
 
-(def (yuanxu-object-contract-element? contract candidate)
+(def (yuanxu-object-contract-element? (contract :~ object?) candidate) => :boolean
   (let (check (.ref contract '.identity-member?))
-    (if (and check
-             (not (%slot-read-active?))
-             (not (current-owned-read-open-guard))
-             (not (current-contract-analysis))
-             (object-precedence-ready? contract)
-             (zero? (object-revision YuanxuClassificationEvidence))
-             (zero? (object-revision YuanxuValidationEvidence))
-             (zero? (object-revision Slot))
-             (not (object-find-in-precedence contract custom-object-admission?))
-             (check (.ref contract 'value-contract) candidate))
-      (prototype-instance? (.ref contract 'proto) candidate)
-      (yuanxu-contract-element? contract candidate))))
+    (if (if (and check
+                 (not (%slot-read-active?))
+                 (not (current-owned-read-open-guard))
+                 (not (current-contract-analysis))
+                 (object-precedence-ready? contract)
+                 (zero? (object-revision YuanxuClassificationEvidence))
+                 (zero? (object-revision YuanxuValidationEvidence))
+                 (zero? (object-revision Slot))
+                 (not (object-find-in-precedence contract custom-object-admission?))
+                 (check (.ref contract 'value-contract) candidate))
+          (prototype-instance? (.ref contract 'proto) candidate)
+          (yuanxu-contract-element? contract candidate))
+      #t #f)))
 
 ;;; Invariant: runtime objects must prove prototype ancestry before slot obligations run.
 (define-type (YuanxuObjectContract. @ YuanxuContract.

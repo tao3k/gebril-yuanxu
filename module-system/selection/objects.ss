@@ -94,8 +94,7 @@
 
 ;;; Custom module selections mirror Doom private modules: init.ss selects the
 ;;; module, and the user-owned directory contributes interface.ss as entrypoint.
-;; : (-> Symbol Path [Symbol] POOObject)
-(def (yuanxu-user-custom-module-selection module module-root-path flags)
+(def (yuanxu-user-custom-module-selection (module : :symbol) (module-root-path : :string) (flags : :list))
   (yuanxu-user-module-selection/source
    'custom
    module
@@ -105,7 +104,7 @@
 
 ;;; An anonymous @ row denotes a complete modules directory. It remains one
 ;;; declaration value until yuanxu-module-source-collection-interfaces discovers its child module trees.
-(def (yuanxu-user-custom-modules-selection modules-root-path flags)
+(def (yuanxu-user-custom-modules-selection (modules-root-path : :string) (flags : :list))
   (yuanxu-user-module-selection/source
    'custom
    'modules
@@ -188,15 +187,13 @@
    (yuanxu-user-module-selection-flags selection-flags))
   (projections))
 
-;; : (-> POOObject Pair)
-(def (yuanxu-user-module-selection-key selection)
+(def (yuanxu-user-module-selection-key (selection :~ object?))
   (cons (.ref selection 'user-group)
         (.ref selection 'user-module)))
 
 ;;; Selection extension is declaration-layer normalization only; the result is
 ;;; still a user selection and is not a descriptor or activation closure.
-;; : (-> PooUserModuleSelection PooUserModuleSelection PooUserModuleSelection)
-(def (yuanxu-user-module-selection-extend base-selection extra-selection)
+(def (yuanxu-user-module-selection-extend (base-selection :~ object?) (extra-selection :~ object?))
   (yuanxu-user-module-selection/source
    (.ref base-selection 'user-group)
    (.ref base-selection 'user-module)
@@ -212,8 +209,7 @@
 
 ;;; A matching `(group . module)` row is updated in place so extension profiles
 ;;; do not manufacture duplicate-module warnings for intentional flag patches.
-;; : (-> [PooUserModuleSelection] PooUserModuleSelection [PooUserModuleSelection])
-(def (yuanxu-user-module-selections-extend-one selections extra-selection)
+(def (yuanxu-user-module-selections-extend-one (selections : :list) (extra-selection :~ object?))
   (cond
    ((null? selections) (list extra-selection))
    ((equal? (yuanxu-user-module-selection-key (car selections))
@@ -228,8 +224,7 @@
 
 ;;; The fold is explicit to keep declaration order stable and visible in
 ;;; downstream presentation receipts.
-;; : (-> [PooUserModuleSelection] [PooUserModuleSelection] [PooUserModuleSelection])
-(def (yuanxu-user-module-selections-extend/add normalized extra-selections)
+(def (yuanxu-user-module-selections-extend/add (normalized : :list) (extra-selections : :list))
   (cond
    ((null? extra-selections) normalized)
    (else
@@ -239,20 +234,17 @@
 
 ;;; Public selection extension stays below profile construction so callers can
 ;;; normalize bundles without importing profile or doctor presentation logic.
-;; : (-> [PooUserModuleSelection] [PooUserModuleSelection] [PooUserModuleSelection])
-(def (yuanxu-user-module-selections-extend base-selections extra-selections)
+(def (yuanxu-user-module-selections-extend (base-selections : :list) (extra-selections : :list))
   (yuanxu-user-module-selections-extend/add base-selections extra-selections))
 
 ;;; Bundle reconstruction keeps the public profile shape intact after extension
 ;;; normalization; each normalized selection becomes one declarative bundle row.
-;; : (-> [PooUserModuleSelection] [[PooUserModuleSelection]])
-(def (yuanxu-user-module-selections->bundles selections)
+(def (yuanxu-user-module-selections->bundles (selections : :list))
   (map list selections))
 
 ;;; Profile extension produces normalized bundles so user-visible optional flags
 ;;; can patch kernel modules without surfacing duplicate-module diagnostics.
-;; : (-> [[PooUserModuleSelection]] [[PooUserModuleSelection]] [[PooUserModuleSelection]])
-(def (yuanxu-user-module-bundles-extend base-bundles extra-bundles)
+(def (yuanxu-user-module-bundles-extend (base-bundles : :list) (extra-bundles : :list))
   (yuanxu-user-module-selections->bundles
    (yuanxu-user-module-selections-extend
     (yuanxu-user-module-bundles->modules base-bundles)
@@ -261,29 +253,26 @@
 ;;; Boundary: user module selection source ref is the policy-visible edge for
 ;;; module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> POOObject MaybePooModuleSourceRef)
-(def (yuanxu-user-module-selection-source-ref selection)
+(def (yuanxu-user-module-selection-source-ref (selection :~ object?))
   (let ((source-ref (.ref selection 'source-ref)))
     (if (eq? source-ref 'none) #f source-ref)))
 
 ;;; Boundary: user module selection entrypoint is the policy-visible edge for
 ;;; module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> POOObject MaybePath)
-(def (yuanxu-user-module-selection-entrypoint selection)
+(def (yuanxu-user-module-selection-entrypoint (selection :~ object?))
   (let ((entrypoint (.ref selection 'entrypoint)))
     (if (eq? entrypoint 'none) #f entrypoint)))
 
-;; : (-> UserModuleFlagEntry Symbol Boolean)
-(def (yuanxu-user-module-selection-flag-entry? entry flag)
-  (or (equal? entry flag)
-      (and (pair? entry)
-           (equal? (car entry) flag))))
+(def (yuanxu-user-module-selection-flag-entry? entry flag) => :boolean
+  (if (or (equal? entry flag)
+          (and (pair? entry)
+               (equal? (car entry) flag)))
+    #t #f))
 
 ;;; Flag lookup accepts either a bare flag or a pair-shaped flag entry, because
 ;;; user declarations may attach metadata while predicates still answer yes/no.
 ;; yuanxu-user-module-selection-has-flag?
-;;   : (-> POOObject Symbol Boolean)
 ;;   | contract: checks declared user-module flags without descriptor realization
 ;;   | doc m%
 ;;       # Examples
@@ -293,16 +282,15 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-user-module-selection-has-flag? selection flag)
-  (and (find (lambda (entry)
-               (yuanxu-user-module-selection-flag-entry? entry flag))
-             (yuanxu-user-module-selection-flags selection))
-       #t))
+(def (yuanxu-user-module-selection-has-flag? (selection :~ object?) (flag : :symbol)) => :boolean
+  (if (find (lambda (entry)
+              (yuanxu-user-module-selection-flag-entry? entry flag))
+            (yuanxu-user-module-selection-flags selection))
+    #t #f))
 
 ;;; Flag entry lookup returns the raw flag payload so nested declarations such
 ;;; as =(+cicd ...)= can be presented without descriptor realization.
-;; : (-> Symbol [UserModuleFlagEntry] MaybeUserModuleFlagEntry)
-(def (yuanxu-user-module-selection-flag-entry/find flag flags)
+(def (yuanxu-user-module-selection-flag-entry/find (flag : :symbol) (flags : :list))
   (cond
    ((null? flags) #f)
    ((yuanxu-user-module-selection-flag-entry? (car flags) flag)
@@ -310,20 +298,19 @@
    (else
     (yuanxu-user-module-selection-flag-entry/find flag (cdr flags)))))
 
-;; : (-> POOObject Symbol MaybeUserModuleFlagEntry)
-(def (yuanxu-user-module-selection-flag-entry selection flag)
+(def (yuanxu-user-module-selection-flag-entry (selection :~ object?) (flag : :symbol))
   (yuanxu-user-module-selection-flag-entry/find
    flag
    (yuanxu-user-module-selection-flags selection)))
 
 ;;; User-interface presentation must show the config body the user wrote, not
 ;;; the resolved backend profile objects used for validation and runtime handoff.
-;; : (-> Symbol Boolean)
-(def (yuanxu-user-module-selection-presentation-config-flag? flag-key)
-  (or (equal? flag-key ':binding)
-      (equal? flag-key ':config)
-      (equal? flag-key ':backend-capability-registry)
-      (equal? flag-key ':user-config)))
+(def (yuanxu-user-module-selection-presentation-config-flag? flag-key) => :boolean
+  (if (or (equal? flag-key ':binding)
+          (equal? flag-key ':config)
+          (equal? flag-key ':backend-capability-registry)
+          (equal? flag-key ':user-config))
+    #t #f))
 
 ;;; Boundary: user module selection presentation flags is the policy-visible
 ;;; edge for module-system behavior, keeping validation, lookup, or projection
@@ -331,8 +318,7 @@
 ;;; Boundary: user module selection presentation flags drop config is the
 ;;; policy-visible edge for module-system behavior, keeping validation, lookup,
 ;;; or projection responsibilities centralized for callers.
-;; : (-> [UserModuleFlagEntry] [UserModuleFlagEntry])
-(def (yuanxu-user-module-selection-presentation-flags/drop-config flags)
+(def (yuanxu-user-module-selection-presentation-flags/drop-config (flags : :list))
   (cond
    ((null? flags) '())
    ((and (pair? (car flags))
@@ -348,8 +334,7 @@
 ;;; Boundary: user module selection presentation flags is the policy-visible
 ;;; edge for module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> PooUserModuleSelection [UserModuleFlagEntry])
-(def (yuanxu-user-module-selection-presentation-flags selection)
+(def (yuanxu-user-module-selection-presentation-flags (selection :~ object?))
   (let* ((flags (yuanxu-user-module-selection-flags selection))
          (user-config-entry
           (yuanxu-user-module-selection-flag-entry/find ':user-config flags)))
@@ -361,8 +346,7 @@
 
 ;;; Multiple-flag checks keep callers from reimplementing list scans when they
 ;;; need to test a declared module mode such as `+strategy +policy`.
-;; : (-> POOObject [Symbol] Boolean)
-(def (yuanxu-user-module-selection-has-flags? selection flags)
+(def (yuanxu-user-module-selection-has-flags? (selection :~ object?) (flags : :list)) => :boolean
   (cond
    ((null? flags) #t)
    ((yuanxu-user-module-selection-has-flag? selection (car flags))
@@ -372,16 +356,15 @@
 ;;; Boundary: a feature is a selected module plus flags in the user declaration
 ;;; layer. This mirrors Doom's convenient predicate shape without inheriting
 ;;; Doom's package or load-cache semantics.
-;; : (-> PooUserModuleSelection Symbol Symbol [Symbol] Boolean)
-(def (yuanxu-user-module-selection-feature? selection group module flags)
-  (and (equal? (yuanxu-user-module-selection-key selection)
-               (cons group module))
-       (yuanxu-user-module-selection-has-flags? selection flags)))
+(def (yuanxu-user-module-selection-feature? (selection :~ object?) (group : :symbol) (module : :symbol) (flags : :list)) => :boolean
+  (if (and (equal? (yuanxu-user-module-selection-key selection)
+                   (cons group module))
+           (yuanxu-user-module-selection-has-flags? selection flags))
+    #t #f))
 
 ;;; Module-list feature checks are used by profiles and config projections so
 ;;; downstream tooling can ask about capabilities without realizing descriptors.
-;; : (-> [PooUserModuleSelection] Symbol Symbol Symbol... Boolean)
-(def (yuanxu-user-modules-feature? selected-modules group module . flags)
+(def (yuanxu-user-modules-feature? (selected-modules : :list) (group : :symbol) (module : :symbol) . flags) => :boolean
   (cond
    ((null? selected-modules) #f)
    ((yuanxu-user-module-selection-feature? (car selected-modules)
@@ -390,21 +373,22 @@
                                              flags)
     #t)
    (else
-    (apply yuanxu-user-modules-feature?
-           (cdr selected-modules)
-           group
-           module
-           flags))))
+    (if (apply yuanxu-user-modules-feature?
+               (cdr selected-modules)
+               group
+               module
+               flags)
+      #t #f))))
 
 ;;; Config-level feature checks are the stable public predicate for user tools;
 ;;; callers pass declared group/module/flags and receive a pure Boolean fact.
-;; : (-> PooUserConfig Symbol Symbol Symbol... Boolean)
-(def (yuanxu-user-config-feature? config group module . flags)
-  (apply yuanxu-user-modules-feature?
-         (yuanxu-user-config-modules config)
-         group
-         module
-         flags))
+(def (yuanxu-user-config-feature? (config :~ object?) (group : :symbol) (module : :symbol) . flags) => :boolean
+  (if (apply yuanxu-user-modules-feature?
+             (yuanxu-user-config-modules config)
+             group
+             module
+             flags)
+    #t #f))
 
 ;;; Loop-engine sections keep workflow-owned loop configuration visible without
 
@@ -438,14 +422,12 @@
 
 ;;; Single-selection facts are useful for focused assertions where no profile
 ;;; order exists yet, so the declaration index is intentionally absent.
-;; : (-> PooUserModuleSelection Alist)
-(def (yuanxu-user-module-selection-feature-fact selection)
+(def (yuanxu-user-module-selection-feature-fact (selection :~ object?))
   (yuanxu-user-module-selection-feature-fact/index selection #f))
 
 ;;; Config feature facts preserve declaration order so help and doctor output
 ;;; stay aligned with the user's init.ss rows.
-;; : (-> [PooUserModuleSelection] Integer [Alist])
-(def (yuanxu-user-config-feature-facts/add selected-modules index)
+(def (yuanxu-user-config-feature-facts/add (selected-modules : :list) (index : :integer))
   (cond
    ((null? selected-modules) '())
    (else
@@ -456,8 +438,7 @@
            (cdr selected-modules)
            (+ index 1))))))
 
-;; : (-> PooUserConfig [Alist])
-(def (yuanxu-user-config-feature-facts config)
+(def (yuanxu-user-config-feature-facts (config :~ object?))
   (yuanxu-user-config-feature-facts/add
    (yuanxu-user-config-modules config)
    0))
@@ -465,8 +446,7 @@
 ;;; Boundary: user module selection source ref projection is the policy-visible
 ;;; edge for module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> PooUserModuleSelection MaybeAlist)
-(def (yuanxu-user-module-selection-source-ref-alist selection)
+(def (yuanxu-user-module-selection-source-ref-alist (selection :~ object?))
   (let ((source-ref (yuanxu-user-module-selection-source-ref selection)))
     (if source-ref
       (yuanxu-module-source-ref->alist source-ref)
@@ -510,7 +490,6 @@
 
 ;;; Empty profiles are legal for tests and downstream bootstrap templates.
 ;; yuanxu-user-module-bundles->modules
-;;   : (-> [[PooUserModuleSelection]] [PooUserModuleSelection])
 ;;   | doc m%
 ;;       # Examples
 ;;
@@ -519,15 +498,14 @@
 ;;       ;; => [a b c]
 ;;       ```
 ;;     %
-(def (yuanxu-user-module-bundle->modules/rev modules modules-rev)
+(def (yuanxu-user-module-bundle->modules/rev (modules : :list) (modules-rev : :list))
   (if (null? modules)
     modules-rev
     (yuanxu-user-module-bundle->modules/rev
      (cdr modules)
      (cons (car modules) modules-rev))))
 
-;; : (-> [[PooUserModuleSelection]] [PooUserModuleSelection] [PooUserModuleSelection])
-(def (yuanxu-user-module-bundles->modules/rev module-bundles modules-rev)
+(def (yuanxu-user-module-bundles->modules/rev (module-bundles : :list) (modules-rev : :list))
   (if (null? module-bundles)
     modules-rev
     (yuanxu-user-module-bundles->modules/rev
@@ -536,13 +514,12 @@
       (car module-bundles)
       modules-rev))))
 
-(def (yuanxu-user-module-bundles->modules module-bundles)
+(def (yuanxu-user-module-bundles->modules (module-bundles : :list))
   (reverse
    (yuanxu-user-module-bundles->modules/rev module-bundles '())))
 
 ;;; Boundary: top-level user config groups module choices and strategy settings.
-;; : (-> [PooUserModuleSelection] POOObject POOObject)
-(def (yuanxuUserConfig modules settings)
+(def (yuanxuUserConfig (modules : :list) (settings :~ object?))
   (.o kind: yuanxu-user-config-kind
       user-modules: modules
       user-settings: settings))
@@ -557,16 +534,14 @@
 
 ;;; Module key projection is a user-facing summary for selected groups and
 ;;; names. It intentionally drops flags because flag checks stay per selection.
-;; : (-> [PooUserModuleSelection] [Pair] [Pair])
-(def (yuanxu-user-config-module-keys/rev modules keys-rev)
+(def (yuanxu-user-config-module-keys/rev (modules : :list) (keys-rev : :list))
   (if (null? modules)
     keys-rev
     (yuanxu-user-config-module-keys/rev
      (cdr modules)
      (cons (yuanxu-user-module-selection-key (car modules)) keys-rev))))
 
-;; : (-> PooUserConfig [Pair])
-(def (yuanxu-user-config-module-keys config)
+(def (yuanxu-user-config-module-keys (config :~ object?))
   (reverse
    (yuanxu-user-config-module-keys/rev
     (yuanxu-user-config-modules config)
@@ -574,8 +549,7 @@
 
 ;;; Settings presentation is intentionally shallow: user settings remain slots,
 ;;; while schema validation and merge semantics belong to upstream descriptors.
-;; : (-> POOObject [Symbol] Alist Alist)
-(def (yuanxu-user-settings->alist/rev settings setting-keys rows-rev)
+(def (yuanxu-user-settings->alist/rev (settings :~ object?) (setting-keys : :list) (rows-rev : :list))
   (if (null? setting-keys)
     rows-rev
     (yuanxu-user-settings->alist/rev
@@ -584,7 +558,6 @@
      (cons (cons (car setting-keys) (.ref settings (car setting-keys)))
            rows-rev))))
 
-;; : (-> POOObject [Symbol] Alist)
-(def (yuanxu-user-settings->alist settings setting-keys)
+(def (yuanxu-user-settings->alist (settings :~ object?) (setting-keys : :list))
   (reverse
    (yuanxu-user-settings->alist/rev settings setting-keys '())))

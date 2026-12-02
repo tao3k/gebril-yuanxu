@@ -10,7 +10,8 @@
         (only-in "json-schema-validate.ss" yuanxu-json-schema-object-contract-validation?))
 (export SchemaSourceContract SchemaArtifactContract JsonSchemaConfigContract JsonSchemaScopeContract
         schema-source?)
-(def (schema-source? value) (or (boolean? value) (yuanxu-contract-json-object? value)))
+(def (schema-source? value) => :boolean
+  (if (or (boolean? value) (yuanxu-contract-json-object? value)) #t #f))
 (def SchemaSourceContract
   (.cc Type. sexp: 'JsonSchemaSource '.element? schema-source?))
 (def SchemaArtifactContract

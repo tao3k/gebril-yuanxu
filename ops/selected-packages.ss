@@ -14,20 +14,20 @@
                  module-source-operation-resume
                  current-module-source-observer))
 (export SelectedPackages.)
-(def (package-stage name action)
+(def (package-stage (name : :symbol) (action : :procedure))
   (def observer (current-module-source-observer))
   (if (not observer) (action)
     (dynamic-wind
       (lambda () (observer (list 'package-stage-start name) 1))
       action
       (lambda () (observer (list 'package-stage-end name) 1)))))
-(def (forms-text forms)
+(def (forms-text (forms : :list))
   (call-with-output-string
     (lambda (port) (for-each (lambda (form) (write form port) (newline port)) forms))))
-(def (write-input! path text)
+(def (write-input! (path : :string) (text : :string))
   (create-directory* (path-directory path))
   (call-with-output-file (list path: path truncate: #t) (cut display text <>)))
-(def (check-output-path! path)
+(def (check-output-path! (path : :string))
   ;; Refuse symlinks through every existing component, including the root.
   (let loop ((current path))
     (when (eq? (module-source-type current) 'symbolic-link)

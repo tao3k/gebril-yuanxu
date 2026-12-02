@@ -20,8 +20,7 @@
 ;;; zero-or-more values projected from each datum.  `read-all` is preferable
 ;;; when callers actually need the complete datum list; observation owners use
 ;;; this helper so a large source file never has to be materialized twice.
-;; : (forall (a) (-> (-> SchemeDatum [a]) InputPort [a]))
-(def (yuanxu-read-datums/append-map project port)
+(def (yuanxu-read-datums/append-map (project : :procedure) (port : :port))
   (let read-next ((values-rev '()))
     (let (datum (read port))
       (if (eof-object? datum)
@@ -32,8 +31,7 @@
 ;;; stays opaque. This core owner deliberately uses the runtime pair walk: a
 ;;; std/list import here leaks into generated .ssi consumers, and pair walking
 ;;; is also required for dotted source forms that list combinators reject.
-;; : (-> (-> Value Value) Value Value)
-(def (yuanxu-scheme-datum-find predicate datum)
+(def (yuanxu-scheme-datum-find (predicate : :procedure) datum)
   (cond
    ((vector? datum)
     (or (predicate datum)
@@ -50,7 +48,7 @@
 ;;; One deterministic tree walk shared by source observability, build
 ;;; projection, and User Interface discovery. The tail accumulator avoids
 ;;; repeatedly appending complete child result lists on broad directory trees.
-(def (yuanxu-directory-files-recursive/into path tail)
+(def (yuanxu-directory-files-recursive/into (path : :string) (tail : :list))
   (let (info (file-info path))
     (cond
      ((eq? (file-info-type info) 'regular) (cons path tail))
@@ -63,11 +61,11 @@
              (list-sort string<? (directory-files path))))
      (else tail))))
 
-(def (yuanxu-directory-files-recursive path)
+(def (yuanxu-directory-files-recursive (path : :string))
   (yuanxu-directory-files-recursive/into path '()))
 
 ;; Presence is checked separately so an explicitly cached #f remains cached.
-(def (yuanxu-memoize key-of compute)
+(def (yuanxu-memoize (key-of : :procedure) (compute : :procedure)) => :procedure
   (let (entries (make-hash-table))
     (lambda (input)
       (let (key (key-of input))
@@ -82,11 +80,11 @@
 (def (yuanxu-make-value-index)
   (make-hash-table))
 
-(def (yuanxu-value-index-put! index id value)
+(def (yuanxu-value-index-put! (index :~ hash-table?) id value)
   (hash-put! index id value)
   index)
 
-(def (yuanxu-value-index-ref index id)
+(def (yuanxu-value-index-ref (index :~ hash-table?) id)
   (if (hash-key? index id)
     (values #t (hash-get index id))
     (values #f #f)))
@@ -102,7 +100,7 @@
 (def (yuanxu-frontier-state-ready-ids state)
   (yuanxu-frontier-state-ready state))
 
-(def (yuanxu-make-frontier-state nodes id-of ordinal-of dependencies-of)
+(def (yuanxu-make-frontier-state (nodes : :list) (id-of : :procedure) (ordinal-of : :procedure) (dependencies-of : :procedure))
   (let ((dependents (make-hash-table))
         (remaining (make-hash-table))
         (ordinals (make-hash-table)))
@@ -123,7 +121,7 @@
           (loop (cdr rest)
                 (if (null? dependencies) (cons id ready-rev) ready-rev)))))))
 
-(def (yuanxu-frontier-insert id ids ordinals)
+(def (yuanxu-frontier-insert id (ids : :list) (ordinals :~ hash-table?))
   (cond
    ((null? ids) (list id))
    ((< (hash-get ordinals id) (hash-get ordinals (car ids)))
@@ -132,7 +130,7 @@
     (cons (car ids)
           (yuanxu-frontier-insert id (cdr ids) ordinals)))))
 
-(def (yuanxu-frontier-remove id ids)
+(def (yuanxu-frontier-remove id (ids : :list))
   (cond
    ((null? ids) '())
    ((equal? id (car ids)) (cdr ids))

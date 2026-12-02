@@ -23,25 +23,25 @@
           field: [Slot]))
 
 ;; Reporting projections read the runtime effective Slot, never a shadow type DSL.
-(def (yuanxu-module-option-schema-rule schema)
+(def (yuanxu-module-option-schema-rule (schema :~ object?))
   (let (field (.ref schema 'field))
     (cond ((.slot? field 'policy) (.ref field 'policy))
           ((.slot? field 'constant) 'constant)
           ((.slot? field 'default) 'default)
           ((.ref field 'optional) 'optional)
           (else 'required))))
-(def (yuanxu-module-option-schema-value schema)
+(def (yuanxu-module-option-schema-value (schema :~ object?))
   (let (field (.ref schema 'field))
     (cond ((.slot? field 'constant) (.ref field 'constant))
           ((.slot? field 'default) (.ref field 'default))
           (else #f))))
 
 ;; Diagnostic annotations remain owned by the effective Slot.
-(def (yuanxu-module-option-schema-metadata schema)
+(def (yuanxu-module-option-schema-metadata (schema :~ object?))
   (let (field (.ref schema 'field))
     (if (.slot? field 'metadata) (.ref field 'metadata) '())))
 
-(def (yuanxu-module-option-schema-contract schema)
+(def (yuanxu-module-option-schema-contract (schema :~ object?))
   (.cc (Record) 'slots
     (object<-alist
       (list (cons (string->symbol (.ref schema 'id))

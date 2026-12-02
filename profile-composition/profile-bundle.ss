@@ -60,7 +60,7 @@
           status: 'declared)
       (.o source-path: #f source-line: #f status: 'undeclared))))
 
-(def (yuanxu-profile-conflict-source-label source)
+(def (yuanxu-profile-conflict-source-label (source :~ object?))
   (if (eq? (.ref source 'status) 'declared)
     (string-append (.ref source 'source-path) ":"
                    (number->string (.ref source 'source-line)))
@@ -86,7 +86,7 @@
           candidate-value: (.ref receipt 'candidate-value)))))
 
 (def (yuanxu-raise-profile-composition-conflict
-      identity-value reason-value constraint-value
+      (identity-value : :symbol) (reason-value : :symbol) constraint-value
       prior-profile candidate-profile)
   (let* ((previous-source-value
           (yuanxu-profile-conflict-source prior-profile))
@@ -120,99 +120,105 @@
 (def +yuanxu-profile-composition-strategy-kind+
   'yuanxu.profile-composition-strategy.v1)
 
-(def (yuanxu-object-shape? value kind slots)
-  (and (object? value)
-       (every (cut .slot? value <>) slots)
-       (eq? (.ref value 'kind) kind)))
+(def (yuanxu-object-shape? value (kind : :symbol) (slots : :list)) => :boolean
+  (if (and (object? value)
+           (every (cut .slot? value <>) slots)
+           (eq? (.ref value 'kind) kind))
+    #t #f))
 
 ;;; A Stage space is the progressive-disclosure boundary: the space is always
 ;;; a POO object so named stages inherit and override runtimely, while each slot
 ;;; may remain an inert data value.  An object-valued slot opts into recursive
 ;;; POO extension.  Executable procedures are never Stage data.
-(def (yuanxu-stage-value-shape? value)
-  (or (object? value) (not (procedure? value))))
+(def (yuanxu-stage-value-shape? value) => :boolean
+  (if (or (object? value) (not (procedure? value))) #t #f))
 
-(def (yuanxu-stage-space-shape? value)
-  (and (object? value)
-       (every
-        (lambda (stage-name)
-          (and (symbol? stage-name)
-               (yuanxu-stage-value-shape? (.ref value stage-name))))
-        (.all-slots value))))
+(def (yuanxu-stage-space-shape? value) => :boolean
+  (if (and (object? value)
+           (every
+            (lambda (stage-name)
+              (and (symbol? stage-name)
+                   (yuanxu-stage-value-shape? (.ref value stage-name))))
+            (.all-slots value)))
+    #t #f))
 
 (define-type (YuanxuStageSpace @ Type.)
   .element?: yuanxu-stage-space-shape?)
 
-(def (yuanxu-profile-export-shape? value)
-  (and (yuanxu-object-shape?
-        value
-        +yuanxu-profile-export-kind+
-        '(kind identity profile dependency-roots capability-requirements
-               revision generation provenance runtime-executed?))
-       (symbol? (.ref value 'identity))
-       (object? (.ref value 'profile))
-       (list? (.ref value 'dependency-roots))
-       (list? (.ref value 'capability-requirements))
-       (symbol? (.ref value 'revision))
-       (symbol? (.ref value 'generation))
-       (eq? (.ref value 'runtime-executed?) #f)))
+(def (yuanxu-profile-export-shape? value) => :boolean
+  (if (and (yuanxu-object-shape?
+            value
+            +yuanxu-profile-export-kind+
+            '(kind identity profile dependency-roots capability-requirements
+                   revision generation provenance runtime-executed?))
+           (symbol? (.ref value 'identity))
+           (object? (.ref value 'profile))
+           (list? (.ref value 'dependency-roots))
+           (list? (.ref value 'capability-requirements))
+           (symbol? (.ref value 'revision))
+           (symbol? (.ref value 'generation))
+           (eq? (.ref value 'runtime-executed?) #f))
+    #t #f))
 
 (define-type (YuanxuProfileExport @ Type.)
   .element?: yuanxu-profile-export-shape?)
 
-(def (yuanxu-profile-selection-proof-shape? value)
-  (and (yuanxu-object-shape?
-        value
-        +yuanxu-profile-selection-proof-kind+
-        '(kind module-definition module-instance profile-identity revision
-               generation profile-export accepted? diagnostics
-               runtime-executed?))
-       (element? YuanxuProfileExport (.ref value 'profile-export))
-       (symbol? (.ref value 'profile-identity))
-       (eq? (.ref value 'accepted?) #t)
-       (null? (.ref value 'diagnostics))
-       (eq? (.ref value 'runtime-executed?) #f)))
+(def (yuanxu-profile-selection-proof-shape? value) => :boolean
+  (if (and (yuanxu-object-shape?
+            value
+            +yuanxu-profile-selection-proof-kind+
+            '(kind module-definition module-instance profile-identity revision
+                   generation profile-export accepted? diagnostics
+                   runtime-executed?))
+           (element? YuanxuProfileExport (.ref value 'profile-export))
+           (symbol? (.ref value 'profile-identity))
+           (eq? (.ref value 'accepted?) #t)
+           (null? (.ref value 'diagnostics))
+           (eq? (.ref value 'runtime-executed?) #f))
+    #t #f))
 
 (define-type (YuanxuProfileSelectionProof @ Type.)
   .element?: yuanxu-profile-selection-proof-shape?)
 
-(def (yuanxu-profile-bundle-shape? value)
-  (and (yuanxu-object-shape?
-        value
-        +yuanxu-profile-bundle-kind+
-        '(kind module-bindings profiles profile-identities imports capabilities
-               selection-proofs stages profile-bindings provenance
-               runtime-executed?))
-       (list? (.ref value 'module-bindings))
-       (list? (.ref value 'profiles))
-       (every object? (.ref value 'profiles))
-       (list? (.ref value 'profile-identities))
-       (every symbol? (.ref value 'profile-identities))
-       (= (length (.ref value 'profiles))
-          (length (.ref value 'profile-identities)))
-       (list? (.ref value 'imports))
-       (list? (.ref value 'capabilities))
-       (list? (.ref value 'selection-proofs))
-       (every (cut element? YuanxuProfileSelectionProof <>)
-              (.ref value 'selection-proofs))
-       (element? YuanxuStageSpace (.ref value 'stages))
-       (list? (.ref value 'profile-bindings))
-       (list? (.ref value 'provenance))
-       (= (length (.ref value 'profiles))
-          (length (.ref value 'provenance)))
-       (eq? (.ref value 'runtime-executed?) #f)))
+(def (yuanxu-profile-bundle-shape? value) => :boolean
+  (if (and (yuanxu-object-shape?
+            value
+            +yuanxu-profile-bundle-kind+
+            '(kind module-bindings profiles profile-identities imports capabilities
+                   selection-proofs stages profile-bindings provenance
+                   runtime-executed?))
+           (list? (.ref value 'module-bindings))
+           (list? (.ref value 'profiles))
+           (every object? (.ref value 'profiles))
+           (list? (.ref value 'profile-identities))
+           (every symbol? (.ref value 'profile-identities))
+           (= (length (.ref value 'profiles))
+              (length (.ref value 'profile-identities)))
+           (list? (.ref value 'imports))
+           (list? (.ref value 'capabilities))
+           (list? (.ref value 'selection-proofs))
+           (every (cut element? YuanxuProfileSelectionProof <>)
+                  (.ref value 'selection-proofs))
+           (element? YuanxuStageSpace (.ref value 'stages))
+           (list? (.ref value 'profile-bindings))
+           (list? (.ref value 'provenance))
+           (= (length (.ref value 'profiles))
+              (length (.ref value 'provenance)))
+           (eq? (.ref value 'runtime-executed?) #f))
+    #t #f))
 
 (define-type (YuanxuProfileBundle @ Type.)
   .element?: yuanxu-profile-bundle-shape?)
 
-(def (yuanxu-profile-composition-strategy-shape? value)
-  (and (yuanxu-object-shape?
-        value
-        +yuanxu-profile-composition-strategy-kind+
-        '(kind identity compose runtime-executed?))
-       (symbol? (.ref value 'identity))
-       (procedure? (.ref value 'compose))
-       (eq? (.ref value 'runtime-executed?) #f)))
+(def (yuanxu-profile-composition-strategy-shape? value) => :boolean
+  (if (and (yuanxu-object-shape?
+            value
+            +yuanxu-profile-composition-strategy-kind+
+            '(kind identity compose runtime-executed?))
+           (symbol? (.ref value 'identity))
+           (procedure? (.ref value 'compose))
+           (eq? (.ref value 'runtime-executed?) #f))
+    #t #f))
 
 (define-type (YuanxuProfileCompositionStrategy @ Type.)
   .element?: yuanxu-profile-composition-strategy-shape?)
@@ -255,7 +261,7 @@
         export-index: index)))
 
 (def (yuanxu-profile-selection-proof
-      module-definition-value module-instance-value export-value)
+      module-definition-value module-instance-value (export-value :~ object?))
   (validate
    YuanxuProfileSelectionProof
    (.o kind: +yuanxu-profile-selection-proof-kind+
@@ -287,10 +293,10 @@
        provenance: provenance-values
        runtime-executed?: #f)))
 
-(def (yuanxu-profile-bundle? value)
-  (element? YuanxuProfileBundle value))
+(def (yuanxu-profile-bundle? value) => :boolean
+  (if (element? YuanxuProfileBundle value) #t #f))
 
-(def (yuanxu-profile-ref/default profile slot default)
+(def (yuanxu-profile-ref/default (profile :~ object?) (slot : :symbol) default)
   (if (.slot? profile slot) (.ref profile slot) default))
 
 ;;; Stage spaces are POO objects whose slot names are Scenario stage names.
@@ -299,7 +305,7 @@
 ;;; Empty Stage spaces carry no semantics, so discard them before asking the
 ;;; POO engine for one flat precedence list.  This avoids manufacturing
 ;;; one empty object and one prototype layer per selected Profile.
-(def (yuanxu-compose-stage-spaces stage-spaces)
+(def (yuanxu-compose-stage-spaces (stage-spaces : :list))
   (let (effective-stage-spaces
         (filter-map
          (lambda (stage-space)
@@ -311,7 +317,7 @@
       (.o)
       (apply .mix effective-stage-spaces))))
 
-(def (yuanxu-profile-export-ref profiles-value profile-identity)
+(def (yuanxu-profile-export-ref profiles-value (profile-identity : :symbol))
   (unless (and (object? profiles-value)
                (.slot? profiles-value 'export-index))
     (error "Module does not publish an indexed Profile export surface"
@@ -366,7 +372,7 @@
           selected-profile-identities)
      (map (cut .ref <> 'provenance) exports))))
 
-(def (yuanxu-profile-identity profile)
+(def (yuanxu-profile-identity (profile :~ object?))
   (let* ((identity-value
           (and (.slot? profile 'identity) (.ref profile 'identity)))
          (name-value
@@ -396,7 +402,7 @@
      '()
      (list (yuanxu-profile-ref/default profile 'provenance 'declared)))))
 
-(def (yuanxu-profile-bundle-selection-keys bundle)
+(def (yuanxu-profile-bundle-selection-keys (bundle :~ object?))
   (if (pair? (.ref bundle 'selection-proofs))
     (map (lambda (proof)
            (list (.ref proof 'module-instance)

@@ -22,7 +22,7 @@
        (eq? invoke (configuration-request-check-invoke check))
        ((configuration-request-check-ready? check))
        (configuration-request-check-closed check)))
-(def (yuanxu-configuration-source path binding context-current! role-sources: (roles '()) package-request?: (package-request? #f))
+(def (yuanxu-configuration-source path binding (context-current! : :procedure) role-sources: (roles '()) package-request?: (package-request? #f))
   (unless (and (symbol? binding) (eq? (module-source-type path) 'regular))
     (error "configuration source requires a regular role and runtime binding" path binding))
   (def phase (make-parameter #f))
@@ -31,11 +31,11 @@
     (call-with-module-source-callback context-current!))
   (def (context!)
     (unless (phase) (admit-context!)))
-  (def (with-checked-context thunk)
+  (def (with-checked-context (thunk : :procedure))
     (admit-context!)
     (parameterize ((phase #t)) (thunk)))
   (def source-checks '())
-  (def (prepare-request-input file)
+  (def (prepare-request-input (file : :string))
     ;; Capture the existing native source-only guard at its constructor.
     ;; The reader view still brackets imports/initializers with the original
     ;; Context callback. Only the private source checks can share a window.
@@ -62,16 +62,17 @@
                                                                (lambda () #f))))))))
                          source-checks))
                  view)))
-  (def (prepare file)
+  (def (prepare (file : :string))
     (if package-request? (prepare-request-input file)
       (yuanxu-prepare-module-build-source file void)))
-  (def (source-checks-current?)
-    (and (object-construction-current?) (not (current-module-source-observer)) (owned-read-function-scope?)
-         (with-catch (lambda (_unsupported) #f)
-           (lambda ()
-             (without-observation
+  (def (source-checks-current?) => :boolean
+    (if (and (object-construction-current?) (not (current-module-source-observer)) (owned-read-function-scope?)
+             (with-catch (lambda (_unsupported) #f)
                (lambda ()
-                 (andmap (lambda (row) (and (cdr row) ((cdr row)))) source-checks)))))))
+                 (without-observation
+                   (lambda ()
+                     (andmap (lambda (row) (and (cdr row) ((cdr row)))) source-checks))))))
+      #t #f))
   ;; Preparation and preflight precede import. Only the package request
   ;; owns the split checks; the ordinary reader keeps its Context callbacks.
   (def (prepare-related)

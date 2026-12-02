@@ -7,7 +7,7 @@
 ;;; supplies descriptor accessors; Core never loads sources or activates tasks.
 (export module-closure module-missing-imports)
 
-(def (module-closure roots module-key inline-imports)
+(def (module-closure (roots : :list) (module-key : :procedure) (inline-imports : :procedure))
   (let (seen (make-hash-table))
     (let loop ((siblings roots) (saved '()) (modules-rev '()))
       (cond
@@ -29,8 +29,8 @@
                       ((null? remaining) (loop children saved next))
                       (else (loop children (cons remaining saved) next))))))))))))
 
-(def (module-missing-imports closed-modules module-key imports-of
-                             named-import? import-key)
+(def (module-missing-imports (closed-modules : :list) (module-key : :procedure) (imports-of : :procedure)
+                             (named-import? : :procedure) (import-key : :procedure))
   (let (available (make-hash-table))
     (for-each
      (lambda (module) (hash-put! available (module-key module) #t))

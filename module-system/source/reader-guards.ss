@@ -10,7 +10,7 @@
 (export reader-check-tool-contexts! reader-check-current! reader-check-current/closed!
         reader-current! reader-full-current! reader-open-boundary! reader-fixed-candidate-guards?)
 
-(def (reader-check-tool-contexts! session)
+(def (reader-check-tool-contexts! (session : reader-session))
   (module-source-measure-operation 'reader-gerbil-identity
    (lambda ()
     (hash-for-each
@@ -18,7 +18,7 @@
         (unless (compiler-context-origin-current? context origin)
           (error "compiler tool context changed; use a fresh publication reader")))
       (reader-session-compiler-contexts session)))))
-(def (reader-check-current! session observed-guards observations)
+(def (reader-check-current! (session : reader-session) (observed-guards : :list) (observations : :list))
   (when (current-module-source-observer)
     ((current-module-source-observer) '(publication-guard-run) 1))
   ;; Loaded prerequisites retain native code provenance, not a checkout
@@ -32,7 +32,7 @@
   (module-source-measure-operation 'reader-source-guards
     (lambda ()
       (for-each (lambda (guard) (module-source-observe (source-preparation-invoke guard))) observed-guards))))
-(def (reader-check-current/closed! session inputs _guard-count _source-count)
+(def (reader-check-current/closed! (session : reader-session) (inputs : :procedure) _guard-count _source-count)
   ;; record-source-observations! only adds paths or verifies an equal
   ;; existing revision. With its private owner identity and cardinality,
   ;; the same bounded query denotes the same source snapshot. Materialize
@@ -45,18 +45,19 @@
   (let* ((scope ((reader-session-candidate session)))
          (local? (and scope (not (candidate-support-open? scope)))))
     (reader-check-current! session (if local? (candidate-support-guards scope) (reader-session-guards session)) (inputs))))
-(def (reader-fixed-candidate-guards? candidate)
-  (and (not (candidate-support-open? candidate))
-       (with-catch (lambda (_changed) #f)
-         (lambda ()
-           (andmap
-             (lambda (guard)
-               (let (ready? (source-preparation-ready? guard))
-                 (and ready? (source-preparation-checker guard)
-                      (eq? (source-preparation-checker guard) (source-preparation-invoke guard))
-                      (ready?))))
-             (candidate-support-guards candidate))))))
-(def (reader-current! session (replay-site #f) (metadata? #t))
+(def (reader-fixed-candidate-guards? (candidate : candidate-support)) => :boolean
+  (if (and (not (candidate-support-open? candidate))
+           (with-catch (lambda (_changed) #f)
+             (lambda ()
+               (andmap
+                 (lambda (guard)
+                   (let (ready? (source-preparation-ready? guard))
+                     (and ready? (source-preparation-checker guard)
+                          (eq? (source-preparation-checker guard) (source-preparation-invoke guard))
+                          (ready?))))
+                 (candidate-support-guards candidate)))))
+    #t #f))
+(def (reader-current! (session : reader-session) (replay-site #f) (metadata? #t))
   (when (reader-session-refused? session) (error "build publication reader was refused"))
   ;; Only a private, unpublished candidate may use operation support.
   ;; Public reader uses and open callbacks retain the whole observed epoch.
@@ -122,9 +123,9 @@
       ;; no such effect; retain its existing pure observation window.
       (when (or observer (not ((reader-session-candidate session))) (candidate-support-open? ((reader-session-candidate session))))
         (reader-check-tool-contexts! session)))))
-(def (reader-full-current! session)
+(def (reader-full-current! (session : reader-session))
   (parameterize (((reader-session-candidate session) #f) (current-owned-read-open-guard #f)) (reader-current! session)))
-(def (reader-open-boundary! session (reason (current-module-source-phase)))
+(def (reader-open-boundary! (session : reader-session) (reason (current-module-source-phase)))
   (module-source-measure-operation
     (list 'reader-open-boundary (if (pair? reason) (car reason) reason))
     void)

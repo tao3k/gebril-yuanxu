@@ -35,22 +35,22 @@
         feature-diagnostic
         feature-activation-plan)
 
-(def (one-feature-slot slot value)
+(def (one-feature-slot (slot : :symbol) value)
   (object<-alist (list (cons slot value))))
 
-(def (feature-descriptor-base feature-id owner-module-id)
+(def (feature-descriptor-base (feature-id : :symbol) (owner-module-id : :symbol))
   (object<-alist
    (list
     (cons 'feature-id feature-id)
     (cons 'owner-module-id owner-module-id))))
 
-(def (feature-spec-compose base . fragments)
+(def (feature-spec-compose (base :~ object?) . fragments)
   (apply role-instance-overlay (cons base fragments)))
 
-(def (feature-category category)
+(def (feature-category (category : :symbol))
   (one-feature-slot 'category category))
 
-(def (feature-schema-version schema-version)
+(def (feature-schema-version (schema-version : :integer))
   (one-feature-slot 'schema-version schema-version))
 
 (def (feature-required-dependencies . feature-ids)
@@ -65,7 +65,7 @@
 (def (feature-conflicts-with . feature-ids)
   (one-feature-slot 'conflicts feature-ids))
 
-(def (feature-descriptor-ids descriptors)
+(def (feature-descriptor-ids (descriptors : :list))
   (map
    (lambda (descriptor) (.ref descriptor 'feature-id))
    descriptors))
@@ -82,7 +82,7 @@
   (apply feature-conflicts-with
          (feature-descriptor-ids descriptors)))
 
-(def (feature-option-schema option-id value-type default-value required?)
+(def (feature-option-schema (option-id : :symbol) value-type default-value (required? : :boolean))
   (object<-alist
    (list
     (cons 'kind 'feature-option-schema)
@@ -91,7 +91,7 @@
     (cons 'default-value default-value)
     (cons 'required? required?))))
 
-(def (feature-option-value option-id value)
+(def (feature-option-value (option-id : :symbol) value)
   (object<-alist
    (list
     (cons 'kind 'feature-option-value)
@@ -122,15 +122,15 @@
 (def (feature-projections . projections)
   (one-feature-slot 'projections projections))
 
-(def (feature-slot/default object slot default-value)
+(def (feature-slot/default (object :~ object?) (slot : :symbol) default-value)
   (if (.slot? object slot)
     (.ref object slot)
     default-value))
 
-(def (copy-feature-values values)
-  (map (lambda (value) value) values))
+(def (copy-feature-values (items : :list))
+  (map (lambda (value) value) items))
 
-(def (feature-descriptor spec)
+(def (feature-descriptor (spec :~ object?))
   (unless (.slot? spec 'feature-id)
     (error "missing required POO Feature slot" 'feature-id))
   (unless (.slot? spec 'owner-module-id)
@@ -176,7 +176,7 @@
 (def (empty-feature-options)
   (feature-option-values))
 
-(def (feature-selection descriptor (option-values (empty-feature-options)))
+(def (feature-selection (descriptor :~ object?) (option-values (empty-feature-options)))
   (object<-alist
    (list
     (cons 'kind 'feature-selection)
@@ -184,7 +184,7 @@
     (cons 'descriptor descriptor)
     (cons 'option-values option-values))))
 
-(def (feature-profile profile-id selections (contracts '()))
+(def (feature-profile (profile-id : :symbol) (selections : :list) (contracts : :list := '()))
   (object<-alist
    (list
     (cons 'kind 'feature-profile)
@@ -192,7 +192,7 @@
     (cons 'selections (copy-feature-values selections))
     (cons 'contracts (copy-feature-values contracts)))))
 
-(def (feature-diagnostic code feature-id related-id detail)
+(def (feature-diagnostic (code : :symbol) feature-id related-id detail)
   (object<-alist
    (list
     (cons 'kind 'feature-diagnostic)
@@ -201,8 +201,8 @@
     (cons 'related-id related-id)
     (cons 'detail detail))))
 
-(def (feature-activation-plan profile status ordered-selections
-                              feature-ids diagnostics)
+(def (feature-activation-plan (profile :~ object?) (status : :symbol) (ordered-selections : :list)
+                              (feature-ids : :list) (diagnostics : :list))
   (object<-alist
    (list
     (cons 'kind 'feature-activation-plan)

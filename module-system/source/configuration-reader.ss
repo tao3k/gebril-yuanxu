@@ -15,7 +15,7 @@
         (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module))
 (export module-prepared-source-binding)
 
-(def (module-prepared-source-binding prepared binding (related '())
+(def (module-prepared-source-binding prepared (binding : :symbol) (related : :list := '())
                                     context-current!: (context-current! void)
                                     role-imports?: (role-imports? #f)
                                     init-source: (init-source #f)

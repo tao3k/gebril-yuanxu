@@ -7,8 +7,7 @@
         :tao3k/yuanxu/module-system/feature/bundle-v1-foreign-arena)
 (export write-feature-bundle-v1-image!)
 
-;; : (-> String U8Vector Unit)
-(def (write-u8vector-file! path bytes)
+(def (write-u8vector-file! (path : :string) (bytes : :u8vector))
   (let (port (open-output-file (list path: path)))
     (unwind-protect
       (let (written
@@ -18,7 +17,7 @@
                  path written (u8vector-length bytes))))
       (close-output-port port))))
 
-(def (write-feature-bundle-v1-image! image descriptor-path arena-path)
+(def (write-feature-bundle-v1-image! image (descriptor-path : :string) (arena-path : :string))
   (require-feature-bundle-v1-foreign-arena-image image)
   (write-u8vector-file! descriptor-path (.ref image 'descriptor-image))
   (write-u8vector-file! arena-path (.ref image 'arena-image)))

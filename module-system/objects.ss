@@ -19,7 +19,7 @@
 (def ModuleSourceRole. (.ref ModuleSourceRoleContract 'proto))
 (def ModuleAuthoringProfile. (.ref ModuleAuthoringProfileContract 'proto))
 
-(def (compose-semantic-module-imports inherited local)
+(def (compose-semantic-module-imports (inherited :~ object?) (local :~ object?))
   (if (eq? inherited SemanticImports.)
     local
     (.mix local inherited)))

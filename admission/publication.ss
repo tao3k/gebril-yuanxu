@@ -26,7 +26,7 @@
           yuanxu-json-schema-contract-artifact-normalization))
 (export AdmissionPublication. module-admission-publication selected-export-publication)
 
-(def (copy-inputs inputs)
+(def (copy-inputs (inputs : :list))
   (map (lambda (input)
          (cons (string-copy (car input))
                (and (cdr input) (string-copy (cdr input))))) inputs))
@@ -120,7 +120,7 @@
                    '(value-contract expected-type prepared-constraint))))))))
   (walk descriptor))
 
-(def (scope-path scope path)
+(def (scope-path scope (path : :list))
   (foldl (lambda (name value)
            (unless (and (object? value) (.slot? value name))
              (error "unresolved publication admission path" path name))
@@ -128,7 +128,7 @@
 
 ;; The selected, admitted Module publication owns both scope paths. Reuse its
 ;; actual descriptor: this creates neither a producer nor another evidence type.
-(def (module-admission-publication graph publication scope name)
+(def (module-admission-publication (graph :~ object?) (publication :~ object?) scope (name : :symbol))
   (admit-build-artifacts! graph)
   ((.get graph admit-current))
   (unless (find (lambda (node)
@@ -155,7 +155,7 @@
     'configuration-inputs (if (.slot? descriptor 'source-inputs) (.get descriptor source-inputs) '())
     'value (scope-path scope (.get declaration export-path))))
 
-(def (admission-context build-graph artifacts inputs (defer-current? #f))
+(def (admission-context (build-graph :~ object?) (artifacts : :list) (inputs : :list) (defer-current? : :boolean := #f))
   ;; Standalone construction is an admission boundary. The private assembler
   ;; already admitted requests at export entry and will admit the full Context
   ;; before return; its intermediate source collection is not a publication.
@@ -193,7 +193,7 @@
     (.o selected-graph: selected graph-generation: generation
         source-inputs: sources schema-inputs: schemas admit-current: current!)))
 
-(def (evidence-view evidence)
+(def (evidence-view (evidence :~ object?))
   (.o subject: (.get evidence candidate)
       descriptor: (.get evidence admission-contract)
       context: (.get evidence context)))
@@ -205,7 +205,7 @@
     (lambda (_key _request _evidence) #t)
     (metadata.atom 'context-current)))
 
-(def (publication-stage name thunk)
+(def (publication-stage (name : :symbol) (thunk : :procedure))
   ;; Passive attribution only: never share observations across these callbacks.
   (let (observer (current-module-source-observer))
     (if (not observer) (thunk)
@@ -214,12 +214,12 @@
         thunk
         (lambda () (observer (list 'admission-stage-end name) 1))))))
 
-(def (publication-invocation context-value)
+(def (publication-invocation (context-value :~ object?))
   (metadata.with-meaning AdmissionCall
     (lambda (_key _request _evidence)
       (publication-stage 'meaning-current (.get context-value admit-current)) #t) #f))
 
-(def (publish-current publication previous candidate)
+(def (publish-current (publication :~ object?) previous candidate)
   (let ((descriptor (.get publication contract))
         (context-value (.get publication context))
         (package-current (.get publication package-current))
@@ -323,5 +323,5 @@
   .publish: (lambda (previous candidate)
               (publish-current @ previous candidate)))
 
-(def (selected-export-publication selection owner name)
+(def (selected-export-publication (selection :~ object?) (owner : :symbol) (name : :symbol))
   (.call AdmissionPublication. .for-export selection owner name))

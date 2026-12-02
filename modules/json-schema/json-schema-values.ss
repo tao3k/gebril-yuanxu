@@ -5,7 +5,8 @@
 ;;; Wire null recognition has no emitter/admission dependency.
 (export yuanxu-json-schema-null?)
 
-(def (yuanxu-json-schema-null? value)
-  (or (eq? value 'null)
-      (eq? value 'json-null)
-      (void? value)))
+(def (yuanxu-json-schema-null? value) => :boolean
+  (if (or (eq? value 'null)
+          (eq? value 'json-null)
+          (void? value))
+    #t #f))

@@ -16,7 +16,8 @@ prelude: :gerbil/core
 ;; One Gerbil invocation owns these callbacks and bounded weak observations.
 ;; No timer, thread, Module context root, compiler or Harness is created here.
 (def restore #f)
-(def (test-source-observation-active?) (procedure? restore))
+(def (test-source-observation-active?) => :boolean
+  (if (procedure? restore) #t #f))
 (def (stop-test-source-observation!)
   (when (procedure? restore) (restore) (set! restore #f)))
 
@@ -41,7 +42,7 @@ prelude: :gerbil/core
           (lambda ()
             (parameterize ((current-execution-progress (list state)))
               (execution-progress! 'gerbil-module-completions count))))))
-    (def (completed seen context (phase #t))
+    (def (completed (seen :~ hash-table?) context (phase #t))
       (when (module-context? context)
         (mutex-lock! lock)
         (try
@@ -51,7 +52,7 @@ prelude: :gerbil/core
             (set! count (+ count 1))
             (publish))
           (finally (mutex-unlock! lock)))))
-    (def (completed-span phase context started)
+    (def (completed-span (phase : :symbol) context (started : :integer))
       (def seconds (/ (- (current-jiffy) started) (jiffies-per-second)))
       (when (and (module-context? context) (>= seconds .5))
         (mutex-lock! lock)
