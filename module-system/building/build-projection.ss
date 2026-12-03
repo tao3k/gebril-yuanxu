@@ -402,16 +402,24 @@
           (def (compile-inputs)
             (with-admitted-spec receiver
               (lambda ()
-                (call-with-module-compiler-inputs compiler-input-entries action unified?: foreign?
-                      recorded-entries:
-                      (append
-                        (filter (lambda (entry) (eq? (.ref entry 'kind) 'init-publication)) entries)
-                        (if (and record-selected-view? (not foreign?) (equal? package-prefix "tao3k/yuanxu"))
-                          module-entries '()))
-                      source-reads: (.ref graph '.with-compiler-source-reads)
-                      source-import: (.ref graph '.with-compiler-source-import)
-                      source-state: source-state source-owner: graph
-                      refuse-input-context: refuse-input-context))
+                (def (run-inputs)
+                  (call-with-module-compiler-inputs compiler-input-entries action unified?: foreign?
+                        recorded-entries:
+                        (append
+                          (filter (lambda (entry) (eq? (.ref entry 'kind) 'init-publication)) entries)
+                          (if (and record-selected-view? (not foreign?) (equal? package-prefix "tao3k/yuanxu"))
+                            module-entries '()))
+                        source-reads: (.ref graph '.with-compiler-source-reads)
+                        source-import: (.ref graph '.with-compiler-source-import)
+                        source-state: source-state source-owner: graph
+                        refuse-input-context: refuse-input-context))
+                (if foreign?
+                  ;; Evict transient staged .yuanxu-source/*.ss contexts when
+                  ;; exiting a unified foreign build so a subsequent projection
+                  ;; in the same process never resolves a staged mirror instead
+                  ;; of the declared package source.
+                  (call-with-source-closure-registry (lambda () #f) run-inputs)
+                  (run-inputs)))
               check-output-sources!))
           (with-source-roots
             (lambda ()
