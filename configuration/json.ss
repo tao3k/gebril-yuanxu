@@ -48,8 +48,9 @@
       supers: (list defaults))
     supplied))
 ;; A JSON source locator, not a fabricated Scheme assignment span.
-(def (json-field-origin (document :~ object?) (field-path : :list) actual-value)
-  (let loop ((value (.get document value)) (tail field-path) (prefix '()))
+(def (json-field-origin document field-path actual-value)
+  (using ((document :~ object?) (field-path : :list))
+    (let loop ((value (.get document value)) (tail field-path) (prefix '()))
     (cond
      ((null? tail)
       (.o source: (.get document source) path: field-path
@@ -62,7 +63,7 @@
           requested-path: field-path
           presence: (if (eq? value 'json-null) 'null 'explicit) kind: 'json-field))
      (else
-      (.o source: (.get document source) path: field-path presence: 'missing kind: 'default)))))
+      (.o source: (.get document source) path: field-path presence: 'missing kind: 'default))))))
 
 ;; The same field diagnostic keeps its JSON baseline and runtime derivation chain.
 (def (config-field-origin (document :~ object?) (field-path : :list) actual-value (effective #f))

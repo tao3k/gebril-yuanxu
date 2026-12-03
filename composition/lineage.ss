@@ -30,8 +30,9 @@
       #t
       #f))
 
-(def (yuanxu-lineage-analysis-values (lineage-value : :list) (productive-identities : :list))
-  (let* ((cycle-value (yuanxu-lineage-cycle? lineage-value))
+(def (yuanxu-lineage-analysis-values lineage-value productive-identities)
+  (using ((lineage-value : :list) (productive-identities : :list))
+    (let* ((cycle-value (yuanxu-lineage-cycle? lineage-value))
          (productive-value
           (yuanxu-productive-recursion?
            lineage-value productive-identities))
@@ -40,7 +41,7 @@
             ([#f . _] 'acyclic)
             ([#t . #t] 'productive-recursion)
             (else 'non-productive-cycle))))
-    (values lineage-value cycle-value productive-value status-value)))
+    (values lineage-value cycle-value productive-value status-value))))
 
 (defpoo-object-family
   (prototype yuanxu-lineage-analysis-prototype

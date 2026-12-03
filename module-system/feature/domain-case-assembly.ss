@@ -25,18 +25,17 @@
      (channel . projections)
      (observed . ,request))))
 
-(def (feature-domain-case-projection-request-diagnostics (requests : :list))
-  (filter-map
+(def (feature-domain-case-projection-request-diagnostics requests)
+  (using (requests : :list)
+    (filter-map
    (lambda (request)
      (and (not (feature-projection-request? request))
           (feature-domain-case-projection-request-diagnostic request)))
-   requests))
+   requests)))
 
-(def (feature-domain-case-assembly-receipt
-      (domain-case-id : :symbol) (domain-case-version : :integer) (composition-plan :~ object?) (components : :list)
-      (projection-requests : :list) (selected-projection-ids : :list) closure-receipt
-      (accepted? : :boolean) key domain-case (diagnostics : :list))
-  (object<-alist
+(def (feature-domain-case-assembly-receipt domain-case-id domain-case-version composition-plan components projection-requests selected-projection-ids closure-receipt accepted? key domain-case diagnostics)
+  (using ((domain-case-id : :symbol) (domain-case-version : :integer) (composition-plan :~ object?) (components : :list) (projection-requests : :list) (selected-projection-ids : :list) (accepted? : :boolean) (diagnostics : :list))
+    (object<-alist
    `((kind . feature-domain-case-assembly)
      (schema-version . 1)
      (domain-case-id . ,domain-case-id)
@@ -57,7 +56,7 @@
       . ,(.ref composition-plan 'adapter-requirements))
      (projection-requests . ,projection-requests)
      (selected-projection-ids . ,selected-projection-ids)
-     (projections . ,projection-requests))))
+     (projections . ,projection-requests)))))
 
 (def (feature-domain-case-assembly cache
                                    (domain-case-id : :symbol)

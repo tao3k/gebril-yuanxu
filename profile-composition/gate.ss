@@ -106,8 +106,9 @@
 (def (yuanxu-user-interface-profile-non-empty-list? value) => :boolean
   (if (and (list? value) (not (null? value))) #t #f))
 
-(def (yuanxu-user-interface-symbol-member? value (items : :list)) => :boolean
-  (if (and (symbol? value) (memq value items)) #t #f))
+(def (yuanxu-user-interface-symbol-member? value items)
+  (using (items : :list)
+    (if (and (symbol? value) (memq value items)) #t #f)))
 
 (def (yuanxu-user-interface-profile-gate-receipt? value) => :boolean
   (if (and (object? value)
@@ -115,15 +116,15 @@
                    yuanxu-user-interface-profile-gate-receipt-kind))
     #t #f))
 
-(def (yuanxu-user-interface-profile-gate-receipt-slot (receipt :~ object?) (key : :symbol))
-  (.ref receipt key))
+(def (yuanxu-user-interface-profile-gate-receipt-slot receipt key)
+  (using ((receipt :~ object?) (key : :symbol))
+    (.ref receipt key)))
 
-(def (yuanxu-user-interface-profile-gate-receipt-slot/default receipt
-                                                                  (key : :symbol)
-                                                                  default-value)
-  (if (yuanxu-user-interface-profile-gate-receipt? receipt)
+(def (yuanxu-user-interface-profile-gate-receipt-slot/default receipt key default-value)
+  (using (key : :symbol)
+    (if (yuanxu-user-interface-profile-gate-receipt? receipt)
     (yuanxu-user-interface-profile-gate-receipt-slot receipt key)
-    default-value))
+    default-value)))
 
 ;; yuanxu-user-interface-profile-gate-receipt
 ;;   : (-> Symbol Boolean [Symbol] [Symbol] [Symbol] Boolean Boolean Boolean Boolean POOObject)
@@ -276,8 +277,9 @@
                                                 receipt
                                                 metadata))
 
-(def (yuanxu-user-interface-profile-gate-slot (gate :~ object?) (key : :symbol))
-  (.ref gate key))
+(def (yuanxu-user-interface-profile-gate-slot gate key)
+  (using ((gate :~ object?) (key : :symbol))
+    (.ref gate key)))
 
 (def (yuanxu-user-interface-profile-gate-profile-name (gate :~ object?))
   (yuanxu-user-interface-profile-gate-slot gate 'profile-gate-name))

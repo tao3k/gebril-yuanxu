@@ -64,11 +64,12 @@
    components edges evidence-obligations lowering-plan diagnostics)
   +feature-bundle-v1-domain-case-projection-kind+)
 
-(def (poo-kind? value (expected-kind : :symbol)) => :boolean
-  (if (and (object? value)
+(def (poo-kind? value expected-kind)
+  (using (expected-kind : :symbol)
+    (if (and (object? value)
            (.slot? value 'kind)
            (eq? (.ref value 'kind) expected-kind))
-    #t #f))
+    #t #f)))
 
 (def (feature-bundle-v1-domain-case-projection? value) => :boolean
   (poo-kind? value +feature-bundle-v1-domain-case-projection-kind+))
@@ -76,38 +77,45 @@
 (def (feature-bundle-v1-domain-case-diagnostic? value) => :boolean
   (poo-kind? value +feature-bundle-v1-domain-case-diagnostic-kind+))
 
-(def (indexed-values (items : :list))
-  (map list (iota (length items)) items))
+(def (indexed-values items)
+  (using (items : :list)
+    (map list (iota (length items)) items)))
 
-(def (resolved-handoff-kind? value (expected-kind : :symbol)) => :boolean
-  (if (and (object? value)
+(def (resolved-handoff-kind? value expected-kind)
+  (using (expected-kind : :symbol)
+    (if (and (object? value)
            (.slot? value 'handoff-kind)
            (eq? (.ref value 'handoff-kind) expected-kind))
-    #t #f))
+    #t #f)))
 
-(def (resolved-handoff-owner-id (value :~ object?))
-  (.ref (.ref (.ref value 'projection-binding) 'projection) 'owner-id))
+(def (resolved-handoff-owner-id value)
+  (using (value :~ object?)
+    (.ref (.ref (.ref value 'projection-binding) 'projection) 'owner-id)))
 
-(def (component-entry (indexed-component : :pair))
-  (let ((index (car indexed-component))
+(def (component-entry indexed-component)
+  (using (indexed-component : :pair)
+    (let ((index (car indexed-component))
         (component (cadr indexed-component)))
     (list
      (feature-bundle-v1-lower-compact-id
       'component (.ref component 'component-id))
      index
-     component)))
+     component))))
 
-(def (bundle-handoff-entry (handoff :~ object?))
-  (list
+(def (bundle-handoff-entry handoff)
+  (using (handoff :~ object?)
+    (list
    (feature-bundle-v1-lower-compact-id
     'component (resolved-handoff-owner-id handoff))
-   handoff))
+   handoff)))
 
-(def (entry<? (left : :pair) (right : :pair)) => :boolean
-  (if (feature-bundle-v1-compact-id<? (car left) (car right)) #t #f))
+(def (entry<? left right)
+  (using ((left : :pair) (right : :pair))
+    (if (feature-bundle-v1-compact-id<? (car left) (car right)) #t #f)))
 
-(def (sorted-entries (entries : :list))
-  (list-sort entry<? entries))
+(def (sorted-entries entries)
+  (using (entries : :list)
+    (list-sort entry<? entries)))
 
 (def (adjacent-duplicate-entry? entries) => :boolean
   (if (and (pair? entries)
@@ -117,15 +125,16 @@
                (adjacent-duplicate-entry? (cdr entries))))
     #t #f))
 
-(def (effective-algebra-id (policy-strategy-binding :~ object?) (slot : :symbol) (fallback : :symbol))
-  (let ((binding (.ref policy-strategy-binding slot)))
+(def (effective-algebra-id policy-strategy-binding slot fallback)
+  (using ((policy-strategy-binding :~ object?) (slot : :symbol) (fallback : :symbol))
+    (let ((binding (.ref policy-strategy-binding slot)))
     (if (.ref binding 'algebra-id)
         (.ref binding 'algebra-id)
-        fallback)))
+        fallback))))
 
-(def (project-component
-      case-id policy-id strategy-id (component-index : :integer) (component :~ object?) handoff)
-  (let* ((component-id (.ref component 'component-id))
+(def (project-component case-id policy-id strategy-id component-index component handoff)
+  (using ((component-index : :integer) (component :~ object?))
+    (let* ((component-id (.ref component 'component-id))
          (type-id (.ref (.ref component 'type-contract) 'type-id))
          (adapter-binding
           (and handoff (.ref handoff 'adapter-binding)))
@@ -149,19 +158,19 @@
      (if projection-binding
          (.ref projection-binding 'projection-id)
          +feature-bundle-v1-no-projection-id+)
-     component-index)))
+     component-index))))
 
-(def (merge-components-and-handoffs
-      case-id policy-id strategy-id (component-entries : :list) (handoff-entries : :list))
-  (merge-components-and-handoffs/ordered
-   case-id policy-id strategy-id component-entries handoff-entries '()))
+(def (merge-components-and-handoffs case-id policy-id strategy-id component-entries handoff-entries)
+  (using ((component-entries : :list) (handoff-entries : :list))
+    (merge-components-and-handoffs/ordered
+   case-id policy-id strategy-id component-entries handoff-entries '())))
 
 ;;; This is an ordered two-stream merge, not a map-shaped transform. Keeping
 ;;; the recursion in a named owner makes its O(components + handoffs) contract
 ;;; explicit without disguising it as a generic accumulator loop.
-(def (merge-components-and-handoffs/ordered
-      case-id policy-id strategy-id (components : :list) (handoffs : :list) (result : :list))
-  (cond
+(def (merge-components-and-handoffs/ordered case-id policy-id strategy-id components handoffs result)
+  (using ((components : :list) (handoffs : :list) (result : :list))
+    (cond
    ((null? components)
     (if (null? handoffs)
         (list 'ready (reverse result))
@@ -177,11 +186,11 @@
       result)))
    (else
     (merge-component-and-handoff-heads
-     case-id policy-id strategy-id components handoffs result))))
+     case-id policy-id strategy-id components handoffs result)))))
 
-(def (merge-component-and-handoff-heads
-      case-id policy-id strategy-id (components : :pair) (handoffs : :pair) (result : :list))
-  (let* ((component-entry (car components))
+(def (merge-component-and-handoff-heads case-id policy-id strategy-id components handoffs result)
+  (using ((components : :pair) (handoffs : :pair) (result : :list))
+    (let* ((component-entry (car components))
          (handoff-entry (car handoffs))
          (component-id (car component-entry))
          (handoff-id (car handoff-entry)))
@@ -205,10 +214,11 @@
          case-id policy-id strategy-id
          (cadr component-entry) (caddr component-entry)
          (cadr handoff-entry))
-        result))))))
+        result)))))))
 
-(def (project-component-edges case-id (components : :list))
-  (append-map
+(def (project-component-edges case-id components)
+  (using (components : :list)
+    (append-map
    (lambda (component)
      (map
       (lambda (indexed-parent)
@@ -219,10 +229,11 @@
          +feature-bundle-v1-parent-relation-id+
          (car indexed-parent)))
       (indexed-values (.ref component 'parent-component-ids))))
-   components))
+   components)))
 
-(def (project-evidence-obligations case-id (resolved-handoffs : :list))
-  (map
+(def (project-evidence-obligations case-id resolved-handoffs)
+  (using (resolved-handoffs : :list)
+    (map
    (lambda (indexed-handoff)
      (let ((index (car indexed-handoff))
            (handoff (cadr indexed-handoff)))
@@ -239,20 +250,20 @@
        (and (resolved-handoff-kind?
              handoff +feature-evidence-obligation-kind+)
             handoff))
-     resolved-handoffs))))
+     resolved-handoffs)))))
 
-(def (rejected-projection/context
-      (code : :symbol) subject detail bundle-id bundle-epoch runtime-handoff-plan assembly
-      (components : :list) (edges : :list) (evidence-obligations : :list) lowering-plan)
-  (feature-bundle-v1-domain-case-projection
+(def (rejected-projection/context code subject detail bundle-id bundle-epoch runtime-handoff-plan assembly components edges evidence-obligations lowering-plan)
+  (using ((code : :symbol) (components : :list) (edges : :list) (evidence-obligations : :list))
+    (feature-bundle-v1-domain-case-projection
    'rejected #f bundle-id bundle-epoch runtime-handoff-plan assembly
    components edges evidence-obligations lowering-plan
    (list
-    (feature-bundle-v1-domain-case-diagnostic code subject detail))))
+    (feature-bundle-v1-domain-case-diagnostic code subject detail)))))
 
-(def (rejected-projection (code : :symbol) subject detail)
-  (rejected-projection/context
-   code subject detail #f #f #f #f '() '() '() #f))
+(def (rejected-projection code subject detail)
+  (using (code : :symbol)
+    (rejected-projection/context
+   code subject detail #f #f #f #f '() '() '() #f)))
 
 (def (accepted-runtime-handoff-plan? value) => :boolean
   (if (with-catch
@@ -261,8 +272,9 @@
          (eq? (require-feature-runtime-handoff-plan value) value)))
     #t #f))
 
-(def (project-ready-runtime-handoff-plan bundle-epoch (runtime-handoff-plan :~ object?))
-  (let* ((adapter-projection-binding
+(def (project-ready-runtime-handoff-plan bundle-epoch runtime-handoff-plan)
+  (using (runtime-handoff-plan :~ object?)
+    (let* ((adapter-projection-binding
           (.ref runtime-handoff-plan 'adapter-projection-binding))
          (assembly (.ref adapter-projection-binding 'assembly))
          (policy-strategy-binding
@@ -344,7 +356,7 @@
                    (.ref lowering-plan 'diagnostics)
                    bundle-id bundle-epoch runtime-handoff-plan assembly
                    bundle-components bundle-edges bundle-evidence
-                   lowering-plan)))))))))
+                   lowering-plan))))))))))
 
 ;; : (-> Integer PooFeatureRuntimeHandoffPlan PooFeatureBundleV1DomainCaseProjection)
 (def (feature-bundle-v1-project-domain-case

@@ -42,8 +42,9 @@ prelude: :gerbil/core
           (lambda ()
             (parameterize ((current-execution-progress (list state)))
               (execution-progress! 'gerbil-module-completions count))))))
-    (def (completed (seen :~ hash-table?) context (phase #t))
-      (when (module-context? context)
+    (def (completed seen context (phase #t))
+      (using (seen :~ hash-table?)
+        (when (module-context? context)
         (mutex-lock! lock)
         (try
           (when (and active? (< count 16384)
@@ -51,9 +52,10 @@ prelude: :gerbil/core
             (hash-put! seen context (cons phase (hash-ref seen context '())))
             (set! count (+ count 1))
             (publish))
-          (finally (mutex-unlock! lock)))))
-    (def (completed-span (phase : :symbol) context (started : :integer))
-      (def seconds (/ (- (current-jiffy) started) (jiffies-per-second)))
+          (finally (mutex-unlock! lock))))))
+    (def (completed-span phase context started)
+      (using ((phase : :symbol) (started : :integer))
+        (def seconds (/ (- (current-jiffy) started) (jiffies-per-second)))
       (when (and (module-context? context) (>= seconds .5))
         (mutex-lock! lock)
         (try
@@ -64,7 +66,7 @@ prelude: :gerbil/core
                 "test-source phase=%s inclusive-seconds=%s module=%s input-kind=%s"
                 phase seconds (expander-context-id context)
                 (if (string? path) (path-extension path) 'submodule))))
-          (finally (mutex-unlock! lock)))))
+          (finally (mutex-unlock! lock))))))
     (def observe-import
       (lambda (path reload?)
         (def started (current-jiffy))

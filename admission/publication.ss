@@ -26,10 +26,11 @@
           yuanxu-json-schema-contract-artifact-normalization))
 (export AdmissionPublication. module-admission-publication selected-export-publication)
 
-(def (copy-inputs (inputs : :list))
-  (map (lambda (input)
+(def (copy-inputs inputs)
+  (using (inputs : :list)
+    (map (lambda (input)
          (cons (string-copy (car input))
-               (and (cdr input) (string-copy (cdr input))))) inputs))
+               (and (cdr input) (string-copy (cdr input))))) inputs)))
 
 ;; Bind the artifact's actual schema to exactly the text whose revision we keep.
 ;; This path supports local file-backed artifacts; labels are not file versions.
@@ -120,11 +121,12 @@
                    '(value-contract expected-type prepared-constraint))))))))
   (walk descriptor))
 
-(def (scope-path scope (path : :list))
-  (foldl (lambda (name value)
+(def (scope-path scope path)
+  (using (path : :list)
+    (foldl (lambda (name value)
            (unless (and (object? value) (.slot? value name))
              (error "unresolved publication admission path" path name))
-           (.ref value name)) scope path))
+           (.ref value name)) scope path)))
 
 ;; The selected, admitted Module publication owns both scope paths. Reuse its
 ;; actual descriptor: this creates neither a producer nor another evidence type.
@@ -155,11 +157,12 @@
     'configuration-inputs (if (.slot? descriptor 'source-inputs) (.get descriptor source-inputs) '())
     'value (scope-path scope (.get declaration export-path))))
 
-(def (admission-context (build-graph :~ object?) (artifacts : :list) (inputs : :list) (defer-current? : :boolean := #f))
+(def (admission-context build-graph artifacts inputs (defer-current? #f))
   ;; Standalone construction is an admission boundary. The private assembler
   ;; already admitted requests at export entry and will admit the full Context
   ;; before return; its intermediate source collection is not a publication.
-  (unless defer-current? ((.get build-graph admit-current)))
+  (using ((build-graph :~ object?) (artifacts : :list) (inputs : :list) (defer-current? : :boolean))
+    (unless defer-current? ((.get build-graph admit-current)))
   (let* ((selected (.get build-graph selected-graph))
          (generation (.get build-graph generation))
          (sources (copy-inputs (unique-build-inputs (append (.get build-graph source-inputs) inputs))))
@@ -191,12 +194,13 @@
     ;; returning it. Ordinary Context construction keeps its return guard.
     (unless defer-current? (current!))
     (.o selected-graph: selected graph-generation: generation
-        source-inputs: sources schema-inputs: schemas admit-current: current!)))
+        source-inputs: sources schema-inputs: schemas admit-current: current!))))
 
-(def (evidence-view (evidence :~ object?))
-  (.o subject: (.get evidence candidate)
+(def (evidence-view evidence)
+  (using (evidence :~ object?)
+    (.o subject: (.get evidence candidate)
       descriptor: (.get evidence admission-contract)
-      context: (.get evidence context)))
+      context: (.get evidence context))))
 
 (def AdmissionCall
   (metadata.contract
@@ -205,22 +209,25 @@
     (lambda (_key _request _evidence) #t)
     (metadata.atom 'context-current)))
 
-(def (publication-stage (name : :symbol) (thunk : :procedure))
+(def (publication-stage name thunk)
   ;; Passive attribution only: never share observations across these callbacks.
-  (let (observer (current-module-source-observer))
+  (using ((name : :symbol) (thunk : :procedure))
+    (let (observer (current-module-source-observer))
     (if (not observer) (thunk)
       (dynamic-wind
         (lambda () (observer (list 'admission-stage-start name) 1))
         thunk
-        (lambda () (observer (list 'admission-stage-end name) 1))))))
+        (lambda () (observer (list 'admission-stage-end name) 1)))))))
 
-(def (publication-invocation (context-value :~ object?))
-  (metadata.with-meaning AdmissionCall
+(def (publication-invocation context-value)
+  (using (context-value :~ object?)
+    (metadata.with-meaning AdmissionCall
     (lambda (_key _request _evidence)
-      (publication-stage 'meaning-current (.get context-value admit-current)) #t) #f))
+      (publication-stage 'meaning-current (.get context-value admit-current)) #t) #f)))
 
-(def (publish-current (publication :~ object?) previous candidate)
-  (let ((descriptor (.get publication contract))
+(def (publish-current publication previous candidate)
+  (using (publication :~ object?)
+    (let ((descriptor (.get publication contract))
         (context-value (.get publication context))
         (package-current (.get publication package-current))
         (current-call (.get publication invocation)))
@@ -262,7 +269,7 @@
             ;; after this source returns. Checking here would misclassify a
             ;; post-admission Context refusal as an executor/source failure.
             (values evidence checked)) checked))
-      candidate)))
+      candidate))))
 
 ;; The platform supplies the selected build Graph and its published Schema
 ;; contracts (or file-backed artifacts). Users do not pass version/Context records.

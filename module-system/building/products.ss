@@ -42,10 +42,12 @@
     (error "selected source view must not supply a Make prefix" directory))
   (path-normalize directory))
 
-(def (numeric? (text : :string)) => :boolean
-  (if (and (not (string-empty? text)) (andmap char-numeric? (string->list text))) #t #f))
-(def (interface-product-path (base : :string))
-  (string-append base ".ssi"))
+(def (numeric? text)
+  (using (text : :string)
+    (if (and (not (string-empty? text)) (andmap char-numeric? (string->list text))) #t #f)))
+(def (interface-product-path base)
+  (using (base : :string)
+    (string-append base ".ssi")))
 
 (def (static-product-path (identity : :symbol) (libdir : :string))
   (path-expand
@@ -53,14 +55,16 @@
       (string-append "static/" (string-join (string-split (symbol->string identity) #\/) "__")) ".scm")
     libdir))
 
-(def (missing-build-products (identities : :list) (libdir : :string))
-  (def markers (map (cut static-product-path <> libdir) identities))
+(def (missing-build-products identities libdir)
+  (using ((identities : :list) (libdir : :string))
+    (def markers (map (cut static-product-path <> libdir) identities))
   (def files (artifact-files identities libdir #f))
-  (def (regular? (path : :string)) => :boolean
-    (let (type (module-source-type path))
+  (def (regular? path)
+    (using (path : :string)
+      (let (type (module-source-type path))
       (when (and type (not (eq? type 'regular)))
         (error "build product is non-regular or a symlink" path))
-      (if (eq? type 'regular) #t #f)))
+      (if (eq? type 'regular) #t #f))))
   (append
     (filter (lambda (file) (not (regular? file)))
       (foldr append '()
@@ -70,7 +74,7 @@
     (filter (lambda (file) (not (regular? file)))
       (map (cut path-force-extension <> ".o1")
         (filter (lambda (file)
-                  (and (string-suffix? ".scm" file) (not (member file markers)))) files)))))
+                  (and (string-suffix? ".scm" file) (not (member file markers)))) files))))))
 (def (require-build-products! (identities : :list) (libdir : :string))
   (let (missing (missing-build-products identities libdir))
     (unless (null? missing)
@@ -86,19 +90,21 @@
       (error "build product identity differs from requested library" identity actual path)))
   path)
 
-(def (output-stem (file : :string))
-  (let (suffix (find (cut string-suffix? <> file) '(".gxc-complete" ".ssxi.ss" ".ssi" ".scm" ".c")))
+(def (output-stem file)
+  (using (file : :string)
+    (let (suffix (find (cut string-suffix? <> file) '(".gxc-complete" ".ssxi.ss" ".ssi" ".scm" ".c")))
     (if suffix (substring file 0 (- (string-length file) (string-length suffix)))
       (let (dot (string-rindex file #\.))
         (and dot (string-prefix? ".o" (substring file dot (string-length file)))
              (numeric? (substring file (+ dot 2) (string-length file)))
-             (substring file 0 dot))))))
-(def (selected-stem? (stem :? :string) (names :~ hash-table?)) => :boolean
-  (if (and stem
+             (substring file 0 dot)))))))
+(def (selected-stem? (stem :? :string) names)
+  (using (names :~ hash-table?)
+    (if (and stem
         (or (hash-key? names stem)
             (let (separator (string-rindex stem #\~))
               (and separator (selected-stem? (substring stem 0 separator) names)))))
-    #t #f))
+    #t #f)))
 (def (artifact-files (identities : :list) (libdir : :string) (complete? #t) (programs : :list := '()))
   ;; Index selected names, then visit each selected directory ONCE per check.
   ;; Runtime named runtime sections (name~Type~0) belong to that selected unit.

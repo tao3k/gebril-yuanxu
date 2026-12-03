@@ -37,8 +37,9 @@
 
 ;;; Ordinary operation application flushes pending batches before invoking the
 ;;; receiver-owned method. Specialized prototypes replace only this stage slot.
-(def (yuanxu-graph-stage-operation operation (state : :list))
-  (match state
+(def (yuanxu-graph-stage-operation operation state)
+  (using (state : :list)
+    (match state
     ([current pending-node-extends pending-slot-overrides]
      [(yuanxu-graph-operation-apply
        operation
@@ -46,27 +47,29 @@
                                                 pending-node-extends
                                                 pending-slot-overrides))
       '()
-      '()])))
+      '()]))))
 
 ;;; Node extension batches preserve encounter order until the merge boundary.
-(def (yuanxu-graph-stage-node-extend operation (state : :list))
-  (match state
+(def (yuanxu-graph-stage-node-extend operation state)
+  (using (state : :list)
+    (match state
     ([current pending-node-extends pending-slot-overrides]
      [current
       (cons (yuanxu-graph-operation-node operation)
             pending-node-extends)
-      pending-slot-overrides])))
+      pending-slot-overrides]))))
 
 ;;; Slot overrides batch as key/value rows and use the common deterministic
 ;;; slot merge only when an operation family requires a flush.
-(def (yuanxu-graph-stage-slot-override operation (state : :list))
-  (match state
+(def (yuanxu-graph-stage-slot-override operation state)
+  (using (state : :list)
+    (match state
     ([current pending-node-extends pending-slot-overrides]
      [current
       pending-node-extends
       (cons (cons (yuanxu-graph-operation-slot operation)
                   (yuanxu-graph-operation-value operation))
-            pending-slot-overrides)])))
+            pending-slot-overrides)]))))
 
 ;;; The base prototype supplies total identity behavior and common semantic
 ;;; facets. Concrete operation prototypes refine `.apply` and, when batchable,
@@ -229,8 +232,9 @@
 (def (yuanxu-graph-slot-append-operation? operation) => :boolean
   (if (.ref operation 'slot-append?) #t #f))
 
-(def (yuanxu-graph-slot-values/rev-onto (items : :list) (tail : :list))
-  (foldl cons tail items))
+(def (yuanxu-graph-slot-values/rev-onto items tail)
+  (using ((items : :list) (tail : :list))
+    (foldl cons tail items)))
 
 ;;; Emit the pending slot append batch when coalescing changes families.
 (def (yuanxu-graph-flush-slot-append (pending? : :boolean) slot (reversed-values : :list) (output : :list))

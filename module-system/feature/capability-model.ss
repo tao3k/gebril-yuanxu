@@ -29,8 +29,9 @@
 (def +feature-projection-request-kind+
   'yuanxu.feature-projection-request.v1)
 
-(def (feature-capability-object-kind? value (expected-kind : :symbol) (required-slots : :list)) => :boolean
-  (if (with-catch
+(def (feature-capability-object-kind? value expected-kind required-slots)
+  (using ((expected-kind : :symbol) (required-slots : :list))
+    (if (with-catch
        (lambda (_failure) #f)
        (lambda ()
          (and (object? value)
@@ -40,7 +41,7 @@
                  ((null? slots) #t)
                  ((.ref value (car slots)) (loop (cdr slots)))
                  (else #f))))))
-    #t #f))
+    #t #f)))
 
 (def (feature-adapter-capability capability-id provider-module-id
                                  contract-id contract-version)

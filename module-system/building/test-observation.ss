@@ -44,9 +44,10 @@
   (def guard-origins '())
   (def publications 0)
   (def replay-visits 0)
-  (def (span-total (key : :symbol) (cpu? #f))
-    (let (span (find (lambda (span) (eq? key (caddr (vector-ref span 0)))) spans))
-      (if span (vector-ref span (if cpu? 5 4)) 0)))
+  (def (span-total key (cpu? #f))
+    (using (key : :symbol)
+      (let (span (find (lambda (span) (eq? key (caddr (vector-ref span 0)))) spans))
+      (if span (vector-ref span (if cpu? 5 4)) 0))))
   (def (report-phase-work (force? #f))
     ;; Bounded checkpoints survive a later outer TERM without retaining a
     ;; token/context census or waiting for a successful Case's final receipt.
@@ -77,11 +78,13 @@
           (interface reader-interface-microseconds reader-interface-cpu-microseconds)
           (admission reader-admission-microseconds reader-admission-cpu-microseconds)
           (projection reader-projection-microseconds reader-projection-cpu-microseconds)))))
-  (def (read-owner (path : :string))
+  (def (read-owner path)
     ;; This is an observation bucket, not a claim about a Module's owner.
-    (path-directory path))
-  (def (record-read (phase : :symbol) (path : :string) (amount : :number))
-    (set! physical-reads (+ physical-reads amount))
+    (using (path : :string)
+      (path-directory path)))
+  (def (record-read phase path amount)
+    (using ((phase : :symbol) (path : :string) (amount : :number))
+      (set! physical-reads (+ physical-reads amount))
       (let* ((effect (if (pair? effects) (car effects) '(outside-effect . source)))
              (key (if (or (hash-key? effect-reads effect) (< (hash-length effect-reads) 128))
                     effect '(overflow . other))))
@@ -98,7 +101,7 @@
                         (read-owner path)))
              (key (if (or (hash-key? read-rows row) (< (hash-length read-rows) 1024))
                     row '(overflow outside-guard "other"))))
-        (hash-put! read-rows key (+ amount (or (hash-get read-rows key) 0))))))
+        (hash-put! read-rows key (+ amount (or (hash-get read-rows key) 0)))))))
   (def (flush-reads)
     (report-phase-work #t)
     (hash-for-each
@@ -159,8 +162,9 @@
           reader-projection-microseconds reader-projection-cpu-microseconds)
         (package-process-start package-process-end
           package-microseconds package-cpu-microseconds))))
-  (def (observe-span (category : :symbol))
-    (for-each
+  (def (observe-span category)
+    (using (category : :symbol)
+      (for-each
       (lambda (span)
         (let ((keys (vector-ref span 0)) (depth (vector-ref span 1)))
           (cond
@@ -183,18 +187,19 @@
                                          publication-guard-start package-process-start))
                    (yuanxu-test-observe (caddr keys) wall)
                    (yuanxu-test-observe (cadddr keys) cpu))))))))
-      spans))
+      spans)))
   ;; Automatic events can occur INSIDE domain admission. Do not construct or
   ;; inspect telemetry POO objects there: their reads would enter its MOP
   ;; dependency graph. The Case watchdog still samples/enforces memory, and
   ;; explicit author checkpoints retain their full receipt API.
-  (def (stage (category : :symbol) name (force? #f))
-    (when (or trace? force?)
+  (def (stage category name (force? #f))
+    (using (category : :symbol)
+      (when (or trace? force?)
       (yuanxu-write-observation-line!
         "test-stage %s/%s elapsed-ms=%s cpu-ms=%s source-reads=%s" category name
         (quotient (* (- (current-jiffy) started) 1000) (jiffies-per-second))
         (quotient (- (yuanxu-debug-cpu-microseconds) started-cpu) 1000)
-        physical-reads)))
+        physical-reads))))
   (def (observe key amount)
     ;; Never retain Gerbil objects in compound discovery keys. Only their closed
     ;; event category contributes a counter; actual objects stay with the Gerbil.
@@ -316,8 +321,9 @@
   (module-entry-action 'tao3k/yuanxu/module-system/building/test-observation "tao3k/yuanxu/module-system/building/test-retention"
     'tao3k/yuanxu/module-system/building/test-retention#observe-read-dependencies))
 
-(def (observe-module-test (run : :procedure)) => :procedure
-  (lambda (self description thunk)
+(def (observe-module-test run)
+  (using (run : :procedure)
+    (lambda (self description thunk)
     (if (.get self emit?)
       (let (trace? (.get self trace-enabled?))
         (defvalues (observer flush-reads)
@@ -333,7 +339,7 @@
               (run self description
                 (if trace? (lambda () (retention-observer (list thunk))) thunk)))
             flush-reads)))
-      (run self description thunk))))
+      (run self description thunk)))))
 
 
 (.def (ModuleTestingProfile. @ yuanxu-default-testing-case-profile)

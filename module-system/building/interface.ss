@@ -80,8 +80,9 @@
   (def tests (make-hash-table))
   ;; Publish guarded test inputs and native Make specifications. No
   ;; Graph acquisition, test discovery or process creation occurs here.
-  (def (executable-tests (source-value :~ object?) (owners #f) (suite #f))
-    (def executable
+  (def (executable-tests source-value (owners #f) (suite #f))
+    (using (source-value :~ object?)
+      (def executable
       (.+ source-value
         (.o (:: tests) source: source-value
             build:
@@ -104,12 +105,13 @@
                 selected-graph: (test-selected-graph)
                 spec: (.get (test-source #f 'qualification) spec)
                 admit-current: (lambda () (test-source #f 'qualification)))
-            #f 'qualification)))))
-  (def (admit-init-declaration! (text : :string))
-    (let* ((forms (call-with-input-string text read-all))
+            #f 'qualification))))))
+  (def (admit-init-declaration! text)
+    (using (text : :string)
+      (let* ((forms (call-with-input-string text read-all))
            (declared (filter (lambda (form) (and (pair? form) (eq? (car form) 'yuanxu!))) forms)))
       (unless (equal? declared (list declaration))
-        (error "imported init declaration differs from its source; use a fresh source context"))))
+        (error "imported init declaration differs from its source; use a fresh source context")))))
   (def (selected!)
     (unless selection
       (admit-init-declaration! (module-source-read init-file))
@@ -149,15 +151,17 @@
     (source-tests (.cc (call-with-module-source-callback
                          (lambda () (test-file-source (list files inputs))))
                     std-make-spec: std-make-spec)))
-  (def (test-build-spec (build :~ object?))
-    ((.get build admit-current))
+  (def (test-build-spec build)
+    (using (build :~ object?)
+      ((.get build admit-current))
     (def spec (.get build spec))
-    spec)
-  (def (source-tests (file-source :~ object?))
+    spec))
+  (def (source-tests file-source)
     ;; An explicit runtime file test does not select business Modules. Keep its
     ;; init owner current without evaluating declarations/roles; if a Graph is
     ;; later demanded, selected! adds the original complete admission boundary.
-    (def init-input (cons init-file (module-source-read init-file)))
+    (using (file-source :~ object?)
+      (def init-input (cons init-file (module-source-read init-file)))
     (admit-init-declaration! (cdr init-input))
     (executable-tests
       (.o (:: @ file-source)
@@ -171,7 +175,7 @@
           (call-with-module-source-read-cache
             (lambda ()
               (module-source-admit-current! (list init-input) "test init source changed")
-              ((.get file-source admit-current))))))))
+              ((.get file-source admit-current)))))))))
   (def (test-spec (owners #f))
     (def projection (test-source owners))
     ;; test-source already admits this projection. A narrow request must not
@@ -193,8 +197,9 @@
   (def (refuse-input-context!)
     (set! input-context-refused? #t)
     (error "source projection changed its compiler input context; use a fresh init context"))
-  (def (with-input-context (output :? :string) (action : :procedure))
-    (when input-context-refused?
+  (def (with-input-context (output :? :string) action)
+    (using (action : :procedure)
+      (when input-context-refused?
       (error "build input context was refused; use a fresh init context"))
     ;; Admit the projected source explicitly. Keep the installed libraries
     ;; ahead of source when resolving runtime bindings during preparation.
@@ -208,7 +213,7 @@
             (string->symbol (substring prefix 0 (- (string-length prefix) 1)))
             add-load-path?: #f)
           (action))
-        refuse-input-context! source-roots: (list root))))
+        refuse-input-context! source-roots: (list root)))))
   (def (dependency-compile-command?) => :boolean
     (if (and (not (current-build-clean-phase?))
              (let (args (let (cmd (command-line)) (if (pair? cmd) (cdr cmd) '())))
@@ -225,8 +230,9 @@
               module-ids mount-names package-roots?))))
   ;; A consumer may add its native entry targets to the same source epoch
   ;; used by the namespace and test projections.
-  (def (prepare-build (retained : :list := '()) (command #f))
-    (when (not command)
+  (def (prepare-build (retained '()) (command #f))
+    (using (retained : :list)
+      (when (not command)
       (ensure-dependencies! #f #f (pair? retained)))
     (with-input-context #f
       (lambda ()
@@ -249,17 +255,18 @@
                                     (list init-file build-selection: command)))
                                 (selected!))
                               retained root (if kind script init-file)))))))))
-          refuse-input-context!))))
+          refuse-input-context!)))))
   (def (prepare-selection module-ids mount-names (package-roots? #f))
     (prepare-build (if package-roots? package-build-roots '())
       (.o modules: module-ids mounts: mount-names)))
   (def (prepare-exclusion module-ids mount-names (package-roots? #t))
     (prepare-build (if package-roots? package-build-roots '())
       (.o exclude?: #t modules: module-ids mounts: mount-names)))
-  (def (compile-selection module-ids mount-names (compile : :procedure) package-roots?: (package-roots? #f))
+  (def (compile-selection module-ids mount-names compile package-roots?: (package-roots? #f))
     ;; Make consumes the source origins admitted during projection. Keep those
     ;; origins ahead of the output library for its pre- and post-build checks.
-    (with-input-context (build-output-directory)
+    (using (compile : :procedure)
+      (with-input-context (build-output-directory)
       (lambda ()
         (ensure-dependencies! module-ids mount-names package-roots?)
         (def build
@@ -276,21 +283,23 @@
             (call-with-build-input-path #f
               (lambda () (compile (.get build std-make-spec) source-root))
               refuse-input-context! make-source: source-root))
-          refuse-input-context!))))
-  (def (clean-build (build :~ object?) (action : :procedure))
-    (.call build .with-clean-outputs
+          refuse-input-context!)))))
+  (def (clean-build build action)
+    (using ((build :~ object?) (action : :procedure))
+      (.call build .with-clean-outputs
       (lambda ()
         (def source-root (or (current-build-source-directory) root))
         (call-with-build-input-path #f
           (lambda () (action source-root))
-          refuse-input-context! make-source: source-root))))
-  (def (clean-selection module-ids mount-names (clean : :procedure) package-roots?: (package-roots? #f))
-    (parameterize ((current-build-clean-phase? #t))
+          refuse-input-context! make-source: source-root)))))
+  (def (clean-selection module-ids mount-names clean package-roots?: (package-roots? #f))
+    (using (clean : :procedure)
+      (parameterize ((current-build-clean-phase? #t))
       (with-input-context (build-output-directory)
         (lambda ()
           (def build (prepare-selection module-ids mount-names package-roots?))
           (clean-build build
-            (lambda (source-root) (clean (.get build std-make-spec) source-root)))))))
+            (lambda (source-root) (clean (.get build std-make-spec) source-root))))))))
   ;; Reuse the Make selection and its admitted leaf scopes.
   (def (selected-link-entries)
     (call-with-build-source-fallbacks (list (path-directory init-file))
@@ -308,8 +317,9 @@
                          (error "program entry is outside its selected module" (.get record identity) entry))
                        (cons entry scope))))))
           (.get (selected!) selected-records)))))
-  (def (selected-link-targets (library : :string))
-    (def package (path-strip-trailing-directory-separator (path-directory library)))
+  (def (selected-link-targets library)
+    (using (library : :string)
+      (def package (path-strip-trailing-directory-separator (path-directory library)))
     (def prefix (if (string=? package "") "" (string-append package "/")))
     (def package-parts (if (string=? package "") '() (string-split package #\/)))
     (def targets
@@ -343,26 +353,29 @@
     (def names (map (lambda (target) (.get target destination)) targets))
     (unless (= (length names) (length (delete-duplicates/hash names)))
       (error "selected modules share a link output name" names))
-    targets)
-  (def (link-destination (output : :string) (parts : :list))
-    (foldl (lambda (part parent)
+    targets))
+  (def (link-destination output parts)
+    (using ((output : :string) (parts : :list))
+      (foldl (lambda (part parent)
              (let* ((path (path-expand part parent))
                     (kind (module-source-type path)))
                (when (and kind (not (eq? kind 'directory)))
                  (error "expected an ordinary selected program output directory" path))
                path))
-           output parts))
-  (def (with-link (options : :procedure) (build : :procedure)) => :procedure
-    (lambda args
+           output parts)))
+  (def (with-link options build)
+    (using ((options : :procedure) (build : :procedure))
+      (lambda args
       (def (run-build)
         ;; Make prepends the source directory. Resolve installed products
         ;; on the original load path when projecting executable metadata.
         (let (inputs (load-path))
           (dynamic-wind void (lambda () (apply build args))
             (lambda () (set-load-path! inputs)))))
-      (def (with-targets (prepare : :procedure) (action : :procedure) (clean? #f))
+      (def (with-targets prepare action (clean? #f))
         ;; Admit the same source owners before native Make changes its .ssi files.
-        (def library (symbol->string (expander-context-id (core-import-module init-file))))
+        (using ((prepare : :procedure) (action : :procedure))
+          (def library (symbol->string (expander-context-id (core-import-module init-file))))
         ;; Linking can demand selection before Make constructs its spec.
         ;; Resolve declared build roots and package-local sources in the same
         ;; input context, matching build-spec on cold builds.
@@ -391,7 +404,7 @@
               (let (flags (prepare))
                 (unless (null? targets)
                   (call-with-selected-output-lock output
-                    (lambda () (finish flags)))))))))
+                    (lambda () (finish flags))))))))))
       (match args
         ((or [] ["compile" . _])
          (ensure-dependencies! #f #f #t)
@@ -408,11 +421,12 @@
         (["spec"]
          (parameterize ((current-build-clean-phase? #t))
            (run-build)))
-        (else (run-build)))))
+        (else (run-build))))))
   ;; The generated read-only identifier calls this accessor, as the existing
   ;; Build role binding does. Reflection receives the actual namespace object.
-  (def (build-spec (build :~ object?))
-    (with-input-context #f
+  (def (build-spec build)
+    (using (build :~ object?)
+      (with-input-context #f
       (lambda ()
         ;; defbuild-script reads the spec before std/make adds srcdir.
         ;; Both collecting and preparing it can resolve local imports.
@@ -422,20 +436,21 @@
             (.call build .admit-spec spec)
             (.call build .prepare-compiler-contexts)
             spec)
-          refuse-input-context!))))
+          refuse-input-context!)))))
   (def window-build-protocol
     (.o fallback-slot-names: (lambda (_window names) (remq '__std-make-spec names))))
-  (def (window-namespace (mount : :symbol))
+  (def (window-namespace mount)
     ;; Namespace reads retain the mounted directory's ordinary admission and
     ;; reflection. The reserved build demand is a lazy, explicit operation.
-    (make-object
+    (using (mount : :symbol)
+      (make-object
       supers: (list (.ref (module-namespace) mount))
       protocol: window-build-protocol
       slots:
       (list (cons '__std-make-spec
               ($thunk-slot-spec
                 (lambda ()
-                  (build-spec (prepare-selection '() (list mount)))))))))
+                  (build-spec (prepare-selection '() (list mount))))))))))
   (def (module-namespace (mount #f))
     (cond
       (mount (window-namespace mount))

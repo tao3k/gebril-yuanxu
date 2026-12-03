@@ -165,25 +165,28 @@
              overrides
              identity))
           field)))
-    (def (finish-base/rev (fields : :list) (fields-rev : :list))
-      (if (null? fields)
+    (def (finish-base/rev fields fields-rev)
+      (using ((fields : :list) (fields-rev : :list))
+        (if (null? fields)
         fields-rev
         (finish-base/rev (cdr fields)
-                         (cons (finish-field (car fields)) fields-rev))))
-    (def (finish-new/rev (identities : :list) (fields-rev : :list))
-      (if (null? identities)
+                         (cons (finish-field (car fields)) fields-rev)))))
+    (def (finish-new/rev identities fields-rev)
+      (using ((identities : :list) (fields-rev : :list))
+        (if (null? identities)
         fields-rev
         (finish-new/rev
          (cdr identities)
          (cons (yuanxu-module-object-identity-hash-ref
                 overrides
                 (car identities))
-               fields-rev))))
-    (def (finish (new-identities : :list))
-      (reverse
+               fields-rev)))))
+    (def (finish new-identities)
+      (using (new-identities : :list)
+        (reverse
        (finish-new/rev
         (reverse new-identities)
-        (finish-base/rev base '()))))
+        (finish-base/rev base '())))))
     (let loop ((fields extra) (new-identities '()))
       (if (null? fields)
         (finish new-identities)
@@ -294,8 +297,9 @@
      (lambda (entry)
        (hash-put! base-seen (car entry) #t))
      base)
-    (def (finish-entry (entry : :pair))
-      (let (key (car entry))
+    (def (finish-entry entry)
+      (using (entry : :pair)
+        (let (key (car entry))
         (if (and (yuanxu-module-config-slot-key-hash-ref
                   override-seen
                   key)
@@ -308,14 +312,16 @@
                   (yuanxu-module-config-slot-key-hash-ref
                    overrides
                    key)))
-          entry)))
-    (def (finish-base/rev (entries : :list) (rows-rev : :list))
-      (if (null? entries)
+          entry))))
+    (def (finish-base/rev entries rows-rev)
+      (using ((entries : :list) (rows-rev : :list))
+        (if (null? entries)
         rows-rev
         (finish-base/rev (cdr entries)
-                         (cons (finish-entry (car entries)) rows-rev))))
-    (def (finish-new/rev (keys : :list) (rows-rev : :list))
-      (if (null? keys)
+                         (cons (finish-entry (car entries)) rows-rev)))))
+    (def (finish-new/rev keys rows-rev)
+      (using ((keys : :list) (rows-rev : :list))
+        (if (null? keys)
         rows-rev
         (finish-new/rev
          (cdr keys)
@@ -323,12 +329,13 @@
                      (yuanxu-module-config-slot-key-hash-ref
                       overrides
                       (car keys)))
-               rows-rev))))
-    (def (finish (new-keys : :list))
-      (reverse
+               rows-rev)))))
+    (def (finish new-keys)
+      (using (new-keys : :list)
+        (reverse
        (finish-new/rev
         (reverse new-keys)
-        (finish-base/rev base '()))))
+        (finish-base/rev base '())))))
     (let loop ((entries extra) (new-keys '()))
       (if (null? entries)
         (finish new-keys)
@@ -406,10 +413,11 @@
 
 ;;; The object namespace is a regular extension graph root; object schemas
 ;;; project independently into child nodes before runtime contributions merge.
-(def (yuanxu-module-object-nodes (objects : :list))
-  (map (lambda (object)
+(def (yuanxu-module-object-nodes objects)
+  (using (objects : :list)
+    (map (lambda (object)
          (yuanxu-module-object-node object '() '()))
-       objects))
+       objects)))
 
 (def (yuanxu-module-objects-node (objects : :list))
   (yuanxu-graph-rooted
@@ -489,11 +497,9 @@
                           (or changed? child-changed?)))))
           (cons (cons child next-children) changed?)))))
 
-(def (yuanxu-module-objects-fast-extension-child-state/fold
-      (groups :~ hash-table?)
-      (children : :list)
-      state)
-  (if (null? children)
+(def (yuanxu-module-objects-fast-extension-child-state/fold groups children state)
+  (using ((groups :~ hash-table?) (children : :list))
+    (if (null? children)
     state
     (yuanxu-module-objects-fast-extension-child-state/fold
      groups
@@ -501,7 +507,7 @@
      (yuanxu-module-objects-fast-extension-child-state
       groups
       state
-      (car children)))))
+      (car children))))))
 
 ;;; Fast extension result is valid only for contributions to direct children.
 ;;; A root-targeted operation must run through the extension graph so it can

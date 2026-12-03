@@ -38,12 +38,13 @@
           (eq? module 'custom))
     #t #f))
 
-(def (yuanxu-use-module-contract-diagnostic (code : :symbol) (message : :string) subject evidence)
-  (yuanxu-product-field-rows
+(def (yuanxu-use-module-contract-diagnostic code message subject evidence)
+  (using ((code : :symbol) (message : :string))
+    (yuanxu-product-field-rows
    (code code)
    (message message)
    (subject subject)
-   (evidence evidence)))
+   (evidence evidence))))
 
 ;;; Flags are intentionally shallow here: feature payloads such as `(+cicd ...)`
 ;;; and config pairs such as `(:config . profiles)` are both symbol-keyed
@@ -102,15 +103,12 @@
 
 ;;; The module-system key is the canonical category/module pair. Validating it
 ;;; here prevents `(use-module workflow ...)` from degrading into a custom row.
-(def (yuanxu-use-module-contract-diagnostic/unless valid?
-                                                        (code : :symbol)
-                                                        (message : :string)
-                                                        module
-                                                        value)
-  (if valid?
+(def (yuanxu-use-module-contract-diagnostic/unless valid? code message module value)
+  (using ((code : :symbol) (message : :string))
+    (if valid?
     '()
     (list
-     (yuanxu-use-module-contract-diagnostic code message module value))))
+     (yuanxu-use-module-contract-diagnostic code message module value)))))
 
 ;; : (-> Symbol Symbol Symbol [Alist])
 (def (yuanxu-use-module-contract-group-mismatch-diagnostics module

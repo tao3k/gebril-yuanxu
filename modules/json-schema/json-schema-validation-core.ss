@@ -138,15 +138,16 @@
    ((number? part) (number->string part))
    (else "value")))
 
-(def (yuanxu-json-schema-path->string (path : :list))
-  (cond
+(def (yuanxu-json-schema-path->string path)
+  (using (path : :list)
+    (cond
    ((null? path) "root")
    (else
     (string-join
      (map
       yuanxu-json-schema-path-part->string
       path)
-     "/"))))
+     "/")))))
 
 (def (yuanxu-json-schema-path->symbol (path : :list))
   (string->symbol

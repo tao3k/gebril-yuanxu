@@ -236,8 +236,9 @@
              (loop (cdr remaining)
                     (cons (car remaining) additions)
                     #t)))))))
-    (def (materialize-existing-slots/rev (remaining : :list) (rows-rev : :list))
-      (if (null? remaining)
+    (def (materialize-existing-slots/rev remaining rows-rev)
+      (using ((remaining : :list) (rows-rev : :list))
+        (if (null? remaining)
         rows-rev
         (let (key (car (car remaining)))
           (materialize-existing-slots/rev
@@ -245,19 +246,21 @@
            (cons (if (yuanxu-module-config-slot-key-hash-ref updated key)
                    (cons key (resolved-slot-update key))
                    (car remaining))
-                 rows-rev)))))
-    (def (materialize-new-slots/rev (keys : :list) (rows-rev : :list))
-      (if (null? keys)
+                 rows-rev))))))
+    (def (materialize-new-slots/rev keys rows-rev)
+      (using ((keys : :list) (rows-rev : :list))
+        (if (null? keys)
         rows-rev
         (materialize-new-slots/rev
          (cdr keys)
          (cons (cons (car keys) (resolved-slot-update (car keys)))
-               rows-rev))))
-    (def (materialize-updated-slots (new-order : :list))
-      (reverse
+               rows-rev)))))
+    (def (materialize-updated-slots new-order)
+      (using (new-order : :list)
+        (reverse
        (materialize-new-slots/rev
         (reverse new-order)
-        (materialize-existing-slots/rev slots '()))))
+        (materialize-existing-slots/rev slots '())))))
     (let init ((remaining slots))
       (cond
        ((null? remaining)

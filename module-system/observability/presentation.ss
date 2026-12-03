@@ -113,8 +113,9 @@
 ;;; Stage observations record the path after the stage is entered. A repeated
 ;;; stage therefore carries both a `recursive-stage` status and the full path
 ;;; needed to reproduce the problematic projection walk.
-(def (yuanxu-module-observation-values/tail (items : :list) (tail : :list))
-  (append items tail))
+(def (yuanxu-module-observation-values/tail items tail)
+  (using ((items : :list) (tail : :list))
+    (append items tail)))
 
 (def (yuanxu-module-observation-stage/detail
       (scope : :symbol)
@@ -226,8 +227,9 @@
     runtime-executed?))
   (projections))
 
-(def (yuanxu-poo-slot-authoring-identifier-reference? (identifier : :symbol) datum) => :boolean
-  (cond
+(def (yuanxu-poo-slot-authoring-identifier-reference? identifier datum)
+  (using (identifier : :symbol)
+    (cond
    ((symbol? datum) (if (eq? identifier datum) #t #f))
    ((vector? datum)
     (yuanxu-poo-slot-authoring-identifier-reference?
@@ -248,7 +250,7 @@
    (else
     (if (or (yuanxu-poo-slot-authoring-identifier-reference? identifier (car datum))
             (yuanxu-poo-slot-authoring-identifier-reference? identifier (cdr datum)))
-      #t #f))))
+      #t #f)))))
 
 (def (yuanxu-poo-slot-authoring-self-reference? slot initializer) => :boolean
   (if (and (symbol? slot)
@@ -298,15 +300,16 @@
           (cons 'recommendation 'rename-slot-or-use-result-prefix)))
    (else '())))
 
-(def (yuanxu-poo-slot-authoring-observation/make (scope : :symbol) slot initializer)
-  (make-yuanxu-poo-slot-authoring-observation
+(def (yuanxu-poo-slot-authoring-observation/make scope slot initializer)
+  (using (scope : :symbol)
+    (make-yuanxu-poo-slot-authoring-observation
    scope
    slot
    initializer
    (yuanxu-poo-slot-authoring-status slot initializer)
    (yuanxu-poo-slot-authoring-detail slot initializer)
    #f
-   #f))
+   #f)))
 
 ;; : (-> YuanxuPooSlotAuthoringObservation Alist)
 (defpoo-final-projection
@@ -385,8 +388,9 @@
 ;;       ;; => ((values . values) (safe . safe-value))
 ;;       ```
 ;;     %
-(def (yuanxu-poo-slot-authoring-datum-bindings/into datum (tail : :list))
-  (cond
+(def (yuanxu-poo-slot-authoring-datum-bindings/into datum tail)
+  (using (tail : :list)
+    (cond
    ((not (pair? datum)) tail)
    ((and (memq (car datum) '(quote quasiquote syntax quasisyntax))
          (pair? (cdr datum)))
@@ -408,7 +412,7 @@
             (yuanxu-poo-slot-authoring-datum-bindings/into
              (car datum)
              cdr-bindings)))
-      (foldr cons child-bindings local-bindings)))))
+      (foldr cons child-bindings local-bindings))))))
 
 (def (yuanxu-poo-slot-authoring-datum-bindings datum)
   (yuanxu-poo-slot-authoring-datum-bindings/into datum '()))

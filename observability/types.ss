@@ -109,24 +109,25 @@
            (assq 'state value) (assq 'valid? value))
     #t #f))
 
-(def (yuanxu-observability-object-slots? candidate (slots : :list)) => :boolean
-  (if (and (object? candidate)
+(def (yuanxu-observability-object-slots? candidate slots)
+  (using (slots : :list)
+    (if (and (object? candidate)
            (andmap (lambda (slot) (.slot? candidate slot)) slots))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-observability-obligation-failure (contract-identity-value : :symbol)
-                                                  (slot-value : :symbol) expected-value)
-  (.o kind: 'yuanxu.contract.obligation-failure
+(def (yuanxu-observability-obligation-failure contract-identity-value slot-value expected-value)
+  (using ((contract-identity-value : :symbol) (slot-value : :symbol))
+    (.o kind: 'yuanxu.contract.obligation-failure
       contract-identity: contract-identity-value
       slot: slot-value
-      expected: expected-value))
+      expected: expected-value)))
 
-(def (yuanxu-observability-check-obligation (candidate :~ object?) (contract-identity : :symbol)
-                                                (slot : :symbol) (predicate : :procedure) expected)
-  (if (predicate (.ref candidate slot))
+(def (yuanxu-observability-check-obligation candidate contract-identity slot predicate expected)
+  (using ((candidate :~ object?) (contract-identity : :symbol) (slot : :symbol) (predicate : :procedure))
+    (if (predicate (.ref candidate slot))
     '()
     (list (yuanxu-observability-obligation-failure
-           contract-identity slot expected))))
+           contract-identity slot expected)))))
 
 (def +yuanxu-observability-diagnostic-slots+
   '(family severity boundary validator node edge reason message repair-target artifacts))
@@ -134,14 +135,15 @@
 (def +yuanxu-observability-receipt-slots+
   '(family schema source graph diagnostics repair readiness artifacts))
 
-(def (yuanxu-observability-classification (identity : :symbol) (slots : :list) candidate context)
-  (let (accepted? (yuanxu-observability-object-slots? candidate slots))
+(def (yuanxu-observability-classification identity slots candidate context)
+  (using ((identity : :symbol) (slots : :list))
+    (let (accepted? (yuanxu-observability-object-slots? candidate slots))
     (yuanxu-classification-evidence
      identity candidate accepted?
      (if accepted? '()
          (list (yuanxu-observability-obligation-failure
                 identity 'object-shape 'POOObject)))
-     context)))
+     context))))
 
 (def (yuanxu-observability-diagnostic-classify candidate context)
   (yuanxu-observability-classification
@@ -149,8 +151,9 @@
    +yuanxu-observability-diagnostic-slots+
    candidate context))
 
-(def (yuanxu-observability-diagnostic-obligations (candidate :~ object?) _context)
-  (append
+(def (yuanxu-observability-diagnostic-obligations candidate _context)
+  (using (candidate :~ object?)
+    (append
    (yuanxu-observability-check-obligation candidate 'observability/diagnostic
     'family (lambda (value) (eq? value 'observability/diagnostic)) 'observability/diagnostic)
    (yuanxu-observability-check-obligation candidate 'observability/diagnostic
@@ -170,7 +173,7 @@
    (yuanxu-observability-check-obligation candidate 'observability/diagnostic
     'repair-target yuanxu-observability-repair-target? 'RepairTarget)
    (yuanxu-observability-check-obligation candidate 'observability/diagnostic
-    'artifacts yuanxu-observability-alist? 'Alist)))
+    'artifacts yuanxu-observability-alist? 'Alist))))
 
 ;;; Diagnostic contract: classification fixes the kind while obligations validate every diagnostic field.
 (define-type (YuanxuObservabilityDiagnosticContract @ YuanxuContract.)
@@ -195,8 +198,9 @@
    +yuanxu-observability-receipt-slots+
    candidate context))
 
-(def (yuanxu-observability-receipt-obligations (candidate :~ object?) _context)
-  (append
+(def (yuanxu-observability-receipt-obligations candidate _context)
+  (using (candidate :~ object?)
+    (append
    (yuanxu-observability-check-obligation candidate 'observability/receipt
     'family (lambda (value) (eq? value 'observability/receipt)) 'observability/receipt)
    (yuanxu-observability-check-obligation candidate 'observability/receipt
@@ -212,7 +216,7 @@
    (yuanxu-observability-check-obligation candidate 'observability/receipt
     'readiness yuanxu-observability-readiness-shape? 'ReadinessProjection)
    (yuanxu-observability-check-obligation candidate 'observability/receipt
-    'artifacts yuanxu-observability-alist? 'Alist)))
+    'artifacts yuanxu-observability-alist? 'Alist))))
 
 ;;; Receipt contract: admission requires graph, diagnostic, repair, readiness, and artifact projections.
 (define-type (YuanxuObservabilityReceiptContract @ YuanxuContract.)
@@ -237,13 +241,15 @@
 ;;; feedback receipts and strict module-system presentation structs.
 ;; Typed evidence carries native POO diagnostics. Codes remain owned by
 ;; their producing Contract; this constructor is not a code registry.
-(def (observation-denial (code-value : :symbol))
-  (.o code: code-value))
+(def (observation-denial code-value)
+  (using (code-value : :symbol)
+    (.o code: code-value)))
 
-(def (yuanxu-observation-scalar-classify (identity : :symbol) (predicate : :procedure) candidate context)
-  (let (accepted? (predicate candidate))
+(def (yuanxu-observation-scalar-classify identity predicate candidate context)
+  (using ((identity : :symbol) (predicate : :procedure))
+    (let (accepted? (predicate candidate))
     (yuanxu-classification-evidence identity candidate accepted?
-      (if accepted? '() (list (observation-denial 'invalid-observation-field))) context)))
+      (if accepted? '() (list (observation-denial 'invalid-observation-field))) context))))
 
 ;;; Invariant: symbolic observation fields remain closed over Scheme symbols.
 (define-type (ObservationSymbol @ YuanxuContract.)
@@ -269,11 +275,14 @@
 ;;; These owner-local constructors keep dependency primitives out of domain
 ;;; declarations while returning ordinary POO values.
 (def (yuanxu-observation-empty-prototype) (.o))
-(def (yuanxu-observation-contract-shape (rows : :list)) (object<-alist rows))
-(def (yuanxu-observation-contract-shape/extends (base :~ object?) (rows : :list))
-  (.mix base defaults: rows))
-(def (yuanxu-observation-contract-responsibilities (contract :~ object?))
-  (.ref contract 'responsibilities))
+(def (yuanxu-observation-contract-shape rows) (using (rows : :list)
+    (object<-alist rows)))
+(def (yuanxu-observation-contract-shape/extends base rows)
+  (using ((base :~ object?) (rows : :list))
+    (.mix base defaults: rows)))
+(def (yuanxu-observation-contract-responsibilities contract)
+  (using (contract :~ object?)
+    (.ref contract 'responsibilities)))
 
 ;;; Boundary: observable identities bind namespace, name, and revision together.
 (define-type (YuanxuObservationIdentityContract @ YuanxuObjectContract.)
@@ -374,8 +383,9 @@
 (def YuanxuObservationFacts.
   (.ref YuanxuObservationFactsContract 'proto))
 
-(def (yuanxu-admission-facts-obligations (value :~ object?) _context)
-  (if (and (eq? (.ref value 'accepted?)
+(def (yuanxu-admission-facts-obligations value _context)
+  (using (value :~ object?)
+    (if (and (eq? (.ref value 'accepted?)
                 (and (.ref value 'classification-accepted?)
                      (zero? (.ref value 'obligation-count))))
            (or (not (.ref value 'accepted?)) (null? (.ref value 'failures)))
@@ -383,7 +393,7 @@
                (and (> (.ref value 'inspected-count) 0)
                     (or (.ref value 'accepted?) (pair? (.ref value 'failures)))))
            (>= (.ref value 'inspected-count) (length (.ref value 'failures))))
-    '() (list (observation-denial 'inconsistent-admission-observation))))
+    '() (list (observation-denial 'inconsistent-admission-observation)))))
 
 ;;; Invariant: admission facts must reconcile their decision, counts, and bounded failures.
 (define-type (YuanxuAdmissionObservationFactsContract @ YuanxuObservationFactsContract)
@@ -453,8 +463,9 @@
 ;;; Authoring observations are structural advice, not executed runtime facts.
 ;;; Their fixed phase and rejection polarity prevent a style diagnostic from
 ;;; being promoted into evidence that a Module or operation actually ran.
-(def (yuanxu-authoring-observation-obligations (observation :~ object?) _context)
-  (if (and
+(def (yuanxu-authoring-observation-obligations observation _context)
+  (using (observation :~ object?)
+    (if (and
        (or (and (eq? (.ref observation 'form) '.o)
                 (eq? (.ref observation 'phase) 'object-construction)
                 (eq? (.ref observation 'status) 'inline-prototype-lookup)
@@ -488,7 +499,7 @@
        (not (.ref observation 'accepted?))
        (not (.ref observation 'runtime-executed?)))
     '()
-    (list (observation-denial 'inconsistent-authoring-observation))))
+    (list (observation-denial 'inconsistent-authoring-observation)))))
 
 ;;; Boundary: source inspection retains only symbolic owner and repair facts.
 ;;; It never retains the source datum, expanded syntax, object, or slot value.
@@ -539,10 +550,11 @@
 ;;; from the call policy because resolving a slot may precede procedure lookup.
 ;;; Invariant: the budget is positive.  A zero budget would misreport every
 ;;; first slot lookup as a runtime depth anomaly instead of policy rejection.
-(def (yuanxu-debug-slot-policy-obligations (policy :~ object?) _context)
-  (if (> (.ref policy 'maximum-depth) 0)
+(def (yuanxu-debug-slot-policy-obligations policy _context)
+  (using (policy :~ object?)
+    (if (> (.ref policy 'maximum-depth) 0)
     '()
-    (list (observation-denial 'non-positive-maximum-slot-depth))))
+    (list (observation-denial 'non-positive-maximum-slot-depth)))))
 
 ;;; Boundary: this Contract owns debug-slot admission configuration only.
 ;;; A separate call policy cannot silently widen or disable its slot budget.
@@ -558,8 +570,9 @@
 ;;; Forged slot receipts cannot turn a cycle, excessive depth, or raised
 ;;; resolver into an accepted observation.  Depth always equals the bounded
 ;;; active path retained by the receipt.
-(def (yuanxu-debug-slot-receipt-obligations (receipt :~ object?) _context)
-  (let* ((policy (.ref receipt 'policy))
+(def (yuanxu-debug-slot-receipt-obligations receipt _context)
+  (using (receipt :~ object?)
+    (let* ((policy (.ref receipt 'policy))
          (receiver (.ref receipt 'receiver))
          (slot (.ref receipt 'slot))
          (edge (cons receiver slot))
@@ -593,7 +606,7 @@
                (eq? (.ref receipt 'accepted?) expected-accepted?)
                (eq? (.ref receipt 'reason) expected-reason))
         '()
-        (list (observation-denial 'inconsistent-debug-slot-receipt))))))
+        (list (observation-denial 'inconsistent-debug-slot-receipt)))))))
 
 ;;; Boundary: slot receipts retain receiver/slot symbols and an active symbol
 ;;; path only.  The object, computed value, and original exception stay out.
@@ -641,8 +654,9 @@
      (movable-bytes . ,ObservationNatural)
      (still-bytes . ,ObservationNatural))))
 
-(def (yuanxu-debug-memory-receipt-obligations (receipt :~ object?) _context)
-  (let* ((policy (.ref receipt 'policy))
+(def (yuanxu-debug-memory-receipt-obligations receipt _context)
+  (using (receipt :~ object?)
+    (let* ((policy (.ref receipt 'policy))
          (after (.ref receipt 'after))
          (heap-exceeded?
           (> (.ref after 'heap-size-bytes)
@@ -659,7 +673,7 @@
     (if (and (eq? (.ref receipt 'reason) expected-reason)
              (eq? (.ref receipt 'accepted?) expected-accepted?))
       '()
-      (list (observation-denial 'inconsistent-debug-memory-receipt)))))
+      (list (observation-denial 'inconsistent-debug-memory-receipt))))))
 
 ;;; Invariant: a receipt binds one policy to two samples and a derived verdict.
 ;;; Negative deltas are normalized to zero by the pure constructor.

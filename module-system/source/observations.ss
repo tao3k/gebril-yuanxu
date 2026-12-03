@@ -47,8 +47,9 @@
           (hash-put! captured value record)
           (set! complete (cons entry complete))
           record)))
-  (def (group-policy (roots : :list))
-    (def seen (make-hash-table-eq))
+  (def (group-policy roots)
+    (using (roots : :list)
+      (def seen (make-hash-table-eq))
     (def entries '())
     (def (visit value)
       (unless (hash-key? seen value)
@@ -57,18 +58,19 @@
           (set! entries (cons (car record) entries))
           (for-each visit (cdr record)))))
     (for-each visit roots)
-    (source-object-policy entries #t))
+    (source-object-policy entries #t)))
   (def policies (map group-policy groups))
   (values (source-object-policy complete #t) policies))
-(def (source-object-policy (entries : :list) reject-protocols?) => :procedure
+(def (source-object-policy entries reject-protocols?)
   ;; Construct outside the capture frame; do not retain its traversal table.
-  (lambda ()
+  (using (entries : :list)
+    (lambda ()
     (andmap (lambda (entry)
               (and (= (cdr entry) (object-revision (car entry)))
                    (or (not reject-protocols?)
                        ;; Every ancestor is already in entries. Inspect its
                        ;; actual protocol field without forcing a cold C4 cache.
-                       (not (object-direct-protocol? (car entry)))))) entries)))
+                       (not (object-direct-protocol? (car entry)))))) entries))))
 
 ;; Structural decomposition of ONE operation, not a source approval or cache.
 ;; Only this constructor creates the paired entry/resume procedures. Neither
@@ -154,8 +156,9 @@
                             (hash-update! times (list 'visits name)
                               (cut + <> (- (hash-ref times '(visits metadata-replay) 0) before)) 0))))
                       (measure-source-operation times name action))))))))))
-(def (measure-source-operation (times :~ hash-table?) name (action : :procedure))
-  (if (if (eq? (current-module-source-operation-accounting?) 'stages)
+(def (measure-source-operation times name action)
+  (using ((times :~ hash-table?) (action : :procedure))
+    (if (if (eq? (current-module-source-operation-accounting?) 'stages)
               (or (and (pair? name)
                        (memq (car name) '(link-current scope-current compiled-role-load
                                          reader-initialization reader-initializer-body
@@ -195,13 +198,14 @@
           (let (started (real-time))
             (dynamic-wind void action
               (lambda ()
-                (hash-update! times name (cut + <> (- (real-time) started)) 0))))))
-(def (measure-source-read-attempts (times :~ hash-table?) name (action : :procedure))
+                (hash-update! times name (cut + <> (- (real-time) started)) 0)))))))
+(def (measure-source-read-attempts times name action)
   ;; Inclusive scalar attribution in the SAME private diagnostic table. No
   ;; source observer, source-read window or approval is installed. Nested spans
   ;; overlap; never sum them as disjoint filesystem work. Failed I/O attempts
   ;; remain attempts, not successfully admitted byte observations.
-  (def before (hash-ref times '(source reads) 0))
+  (using ((times :~ hash-table?) (action : :procedure))
+    (def before (hash-ref times '(source reads) 0))
   (def init-characters
     (and (eq? name 'source-init-current)
          (hash-ref times '(characters source-read) 0)))
@@ -211,11 +215,12 @@
         (cut + <> (- (hash-ref times '(source reads) 0) before)) 0)
       (when init-characters
         (hash-update! times '(characters source-init-current)
-          (cut + <> (- (hash-ref times '(characters source-read) 0) init-characters)) 0)))))
-(def (measure-source-accounting (times :~ hash-table?) name (action : :procedure))
+          (cut + <> (- (hash-ref times '(characters source-read) 0) init-characters)) 0))))))
+(def (measure-source-accounting times name action)
   ;; Use installed Gambit's own sample/frame correction, not duplicated vector
   ;; indices. The signed VM account is NOT physical constructor allocation.
-  (def failed? #f)
+  (using ((times :~ hash-table?) (action : :procedure))
+    (def failed? #f)
   (def failure #f)
   (def stats
     (##exec-stats
@@ -223,7 +228,8 @@
         (with-catch
           (lambda (exception) (set! failed? #t) (set! failure exception) '())
           (lambda () (call-with-values action list))))))
-  (def (metric (key : :symbol)) (cdr (assq key stats)))
+  (def (metric key) (using (key : :symbol)
+      (cdr (assq key stats))))
   (hash-update! times name (cut + <> (metric 'real-time)) 0)
   (for-each
     (lambda (entry)
@@ -236,7 +242,7 @@
     (cut + <> (- (metric 'real-time) (+ (metric 'user-time) (metric 'sys-time)))) 0)
   (when (< (metric 'bytes-allocated) 0)
     (hash-update! times (list 'accounting-invalid name) (cut + <> 1) 0))
-  (if failed? (raise failure) (apply values (metric 'result))))
+  (if failed? (raise failure) (apply values (metric 'result)))))
 ;; Fixed results use the native validation-only path. Keep actual checkpoint
 ;; work inside the issuer's protected frame.
 (def (module-source-measure-replay (reads : :list) (checkpoint #f))
@@ -244,9 +250,10 @@
     (if (or times checkpoint)
       (module-source-measure-operation 'metadata-replay
         (lambda ()
-          (def (record-visits! (visits : :integer))
-            (when times
-              (hash-update! times '(visits metadata-replay) (cut + <> visits) 0)))
+          (def (record-visits! visits)
+            (using (visits : :integer)
+              (when times
+              (hash-update! times '(visits metadata-replay) (cut + <> visits) 0))))
           (if checkpoint
             (call-with-current-slot-reads reads
               (lambda (visits)
@@ -354,21 +361,24 @@
                 (hash-put! cache key value) value)
               (begin (observe-source 'query-hits) value)))))
       (apply query arguments))))
-(def (observe-read-request (path : :string))
-  (observe-source 'read-requests)
+(def (observe-read-request path)
+  (using (path : :string)
+    (observe-source 'read-requests)
   (when (current-module-source-observer)
-    (observe-source (list 'file-request (current-module-source-phase) path))))
-(def (observe-read (path : :string))
-  (observe-source 'reads)
+    (observe-source (list 'file-request (current-module-source-phase) path)))))
+(def (observe-read path)
+  (using (path : :string)
+    (observe-source 'reads)
   (when (current-module-source-observer)
-    (observe-source (list 'file-read (current-module-source-phase) path))))
-(def (record-physical-source-read! (characters : :integer))
-  (let (times (current-module-source-operation-times))
+    (observe-source (list 'file-read (current-module-source-phase) path)))))
+(def (record-physical-source-read! characters)
+  (using (characters : :integer)
+    (let (times (current-module-source-operation-times))
     (when times
       (hash-update! times '(characters source-read) (cut + <> characters) 0)
       (hash-update! times (list 'physical-reads (current-module-source-phase)) (cut + <> 1) 0)
       (hash-update! times (list 'source-characters (current-module-source-phase))
-        (cut + <> characters) 0))))
+        (cut + <> characters) 0)))))
 ;; A matched large read already has an exact private text snapshot. Expose a
 ;; mutable copy only when an ordinary reader asks for the text in this window.
 (defstruct source-text-read (snapshot materialized) final: #t)
@@ -387,17 +397,20 @@
     text))
 (def (module-source-read (path : :string))
   (read-module-source path #f))
-(def (read-module-source (path : :string) (expected-length :? :integer))
-  (observe-read-request path)
+(def (read-module-source path (expected-length :? :integer))
+  (using (path : :string)
+    (observe-read-request path)
   (unless (eq? (module-source-type path) 'regular)
     (error "module role must be a regular file" path))
-  (read-regular-source path expected-length))
-(def (scheme-source-path? (path : :string)) => :boolean
-  (if (equal? (path-extension path) ".ss") #t #f))
+  (read-regular-source path expected-length)))
+(def (scheme-source-path? path)
+  (using (path : :string)
+    (if (equal? (path-extension path) ".ss") #t #f)))
 (def source-read-chunk-size 8192)
 (def source-snapshot-chunk-size 65536)
-(def (source-text->snapshot (text : :string)) => source-text-snapshot
-  (def snapshot (string-copy text))
+(def (source-text->snapshot text)
+  (using (text : :string)
+    (def snapshot (string-copy text))
   (def bytes (string->utf8 snapshot))
   (def size (u8vector-length bytes))
   (make-source-text-snapshot snapshot
@@ -405,24 +418,27 @@
       (if (= start size) '()
         (let (end (min (+ start source-snapshot-chunk-size) size))
           (cons (subu8vector bytes start end) (loop end)))))
-    #f (make-mutex)))
-(def (swap-source-scratch! (snapshot : source-text-snapshot) replacement)
-  (def mutex (source-text-snapshot-mutex snapshot))
+    #f (make-mutex))))
+(def (swap-source-scratch! snapshot replacement)
+  (using (snapshot : source-text-snapshot)
+    (def mutex (source-text-snapshot-mutex snapshot))
   (mutex-lock! mutex)
   (dynamic-wind void
     (lambda ()
       (begin0 (source-text-snapshot-scratch snapshot)
         (set! (source-text-snapshot-scratch snapshot) replacement)))
-    (lambda () (mutex-unlock! mutex))))
-(def (make-source-scratch (chunks : :pair))
-  (def size (u8vector-length (car chunks)))
+    (lambda () (mutex-unlock! mutex)))))
+(def (make-source-scratch chunks)
+  (using (chunks : :pair)
+    (def size (u8vector-length (car chunks)))
   (cons (make-u8vector size)
         (let loop ((rest chunks))
           (if (pair? (cdr rest)) (loop (cdr rest))
             (let (tail (u8vector-length (car rest)))
-              (and (< tail size) (make-u8vector tail)))))))
-(def (decode-source-bytes (bytes : :u8vector))
-  (def port (open-input-u8vector (cons* init: bytes source-file-settings)))
+              (and (< tail size) (make-u8vector tail))))))))
+(def (decode-source-bytes bytes)
+  (using (bytes : :u8vector)
+    (def port (open-input-u8vector (cons* init: bytes source-file-settings)))
   (dynamic-wind void
     (lambda ()
       (call-with-output-string
@@ -433,12 +449,13 @@
               (unless (zero? count)
                 (write-substring buffer 0 count out)
                 (loop)))))))
-    (lambda () (close-input-port port))))
-(def (read-source-snapshot (path : :string) (snapshot : source-text-snapshot))
+    (lambda () (close-input-port port)))))
+(def (read-source-snapshot path snapshot)
   ;; Gerbil owns decoding. Compare the complete file bytes on each fresh read.
   ;; Only scratch storage returns to the snapshot. Overlapping reads borrow
   ;; separate buffers, and no mutex is held while a port reads or decodes.
-  (def expected (source-text-snapshot-chunks snapshot))
+  (using ((path : :string) (snapshot : source-text-snapshot))
+    (def expected (source-text-snapshot-chunks snapshot))
   (def scratch #f)
   (dynamic-wind
     (lambda ()
@@ -448,10 +465,11 @@
       (call-with-input-source-file path
         (lambda (port)
           (def buffer (car scratch))
-          (def (decode-change (matched : :fixnum) (tail : :u8vector))
-            (decode-source-bytes
+          (def (decode-change matched tail)
+            (using ((matched : :fixnum) (tail : :u8vector))
+              (decode-source-bytes
               (u8vector-concatenate
-                (append (take expected matched) (list tail (read-all-as-u8vector port))))))
+                (append (take expected matched) (list tail (read-all-as-u8vector port)))))))
           (let loop ((chunks expected) (matched 0))
             (if (null? chunks)
               (let (next (read-u8 port))
@@ -465,16 +483,18 @@
                 (if (and (= count size) (equal? target chunk))
                   (loop (cdr chunks) (1+ matched))
                   (decode-change matched (subu8vector target 0 count)))))))))
-    (lambda () (swap-source-scratch! snapshot scratch))))
-(def (read-source-text (path : :string) (expected-length :? :integer))
-  (let (snapshot (and expected-length (current-source-text-snapshot)))
+    (lambda () (swap-source-scratch! snapshot scratch)))))
+(def (read-source-text path (expected-length :? :integer))
+  (using (path : :string)
+    (let (snapshot (and expected-length (current-source-text-snapshot)))
     (cond (snapshot (read-source-snapshot path snapshot))
           ((scheme-source-path? path) (call-with-input-source-file path read-all-as-string))
-          (else (call-with-input-file path read-all-as-string)))))
-(def (read-regular-source (path : :string) (expected-length #f))
+          (else (call-with-input-file path read-all-as-string))))))
+(def (read-regular-source path (expected-length #f))
   ;; Private content path: the caller already checked regular-file status.
   ;; The path entry and the observed query share the same actual read value.
-  (let (cache (source-read-cache))
+  (using (path : :string)
+    (let (cache (source-read-cache))
     (def cached (if cache (hash-ref cache path missing-source-query) missing-source-query))
     (def text
       (if (not (eq? cached missing-source-query)) cached
@@ -484,7 +504,7 @@
           (record-physical-source-read! (string-length (source-text-content read)))
           (when cache (hash-put! cache path read))
           read)))
-    (if expected-length text (materialize-source-text text))))
+    (if expected-length text (materialize-source-text text)))))
 
 (def (module-source-text-guard (path : :string) (expected : :string)) => :procedure
   (def expected-length (string-length expected))
@@ -514,21 +534,23 @@
               (source-text-content (module-source-observe read-module-source path expected-length))))
           (large-text-current?))))))
 
-(def (compiler-interface-info (path : :string))
+(def (compiler-interface-info path)
   ;; The native importer owns .ssi paths. Bazel may project its Tree Artifact
   ;; files as symlinks; this is separate from admitting a source role.
-  (unless (equal? (path-extension path) ".ssi")
+  (using (path : :string)
+    (unless (equal? (path-extension path) ".ssi")
     (error "native compiler interface must name an .ssi file" path))
   (observe-source 'stats)
   (def info (file-info path #t))
   (unless (eq? (file-info-type info) 'regular)
     (error "native compiler interface must resolve to a regular file" path))
-  info)
+  info))
 
-(def (compiler-interface-read (path : :string))
-  (observe-read-request path)
+(def (compiler-interface-read path)
+  (using (path : :string)
+    (observe-read-request path)
   (compiler-interface-info path)
-  (read-regular-source path))
+  (read-regular-source path)))
 
 (def (module-compiler-interface-source (interface-path : :string))
   ;; Keep the import spelling in the original byte observations. The extent's
@@ -552,13 +574,14 @@
 
 ;; Private per-admission observations; neither a field table nor a global log.
 (defstruct source-observation (input message) final: #t)
-(def (check-source-current! (entry : :pair) (message : :string))
+(def (check-source-current! entry message)
   ;; Keep comparison reuse inside the EXISTING pure read window. Index by path,
   ;; then expected-text identity: hashing complete source texts on every hit
   ;; would replace a linear comparison with another linear operation. Distinct
   ;; expected revisions (including equal copies) must be checked independently.
   ;; Windows already require stable bytes/inputs; callbacks must end them.
-  (def cache (source-read-cache))
+  (using ((entry : :pair) (message : :string))
+    (def cache (source-read-cache))
   ;; Snapshot before any observer callback, including the comparison event.
   (def observed? (current-module-source-observer))
   (def key (and cache (cons check-source-current! (car entry))))
@@ -591,12 +614,13 @@
                                (let (table (make-hash-table-eq))
                                  (set-cdr! checked table)
                                  table)))
-            (hash-put! additional (cdr entry) #t)))))))
+            (hash-put! additional (cdr entry) #t))))))))
 (def (call-with-collected-module-sources (consume : :procedure))
   (def by-path (make-hash-table))
   (def observed '())
-  (def (collect! (entry : :pair) (message : :string))
-    (def previous (or (hash-get by-path (car entry)) '()))
+  (def (collect! entry message)
+    (using ((entry : :pair) (message : :string))
+      (def previous (or (hash-get by-path (car entry)) '()))
     ;; De-duplicate matching revisions without hashing whole source texts or
     ;; replacing an earlier revision of the same path with a later one.
     (unless (any (lambda (item)
@@ -605,7 +629,7 @@
                          (and (cdr entry) (string-copy (cdr entry)))))
              (item (make-source-observation input message)))
         (hash-put! by-path (car input) (cons item previous))
-        (set! observed (cons item observed)))))
+        (set! observed (cons item observed))))))
   (def (current!)
     ;; No candidate traversal, and no re-reporting a replay into an outer scope.
     ;; Only actual admission checks enroll observations, not this final pass.
@@ -623,14 +647,15 @@
               (reverse observed)))))))
   (parameterize ((source-collectors (cons collect! (source-collectors))))
     (consume current!)))
-(def (admit-source-observations! (observations : :list) (message : :string))
+(def (admit-source-observations! observations message)
   ;; One authority for JSON, runtime slot sources and publication guards. Nested
   ;; admission contributes observations to every active enclosing scope.
-  (for-each
+  (using ((observations : :list) (message : :string))
+    (for-each
     (lambda (entry)
       (check-source-current! entry message)
       (for-each (lambda (collect!) (collect! entry message)) (source-collectors)))
-    observations))
+    observations)))
 (def (module-source-admit-current! (observations : :list)
         (message : :string := "stale selected build input; regenerate the build entry"))
   ;; This is the same closed filesystem window used by the enclosing guards,

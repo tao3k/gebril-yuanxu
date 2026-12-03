@@ -35,8 +35,9 @@
         feature-diagnostic
         feature-activation-plan)
 
-(def (one-feature-slot (slot : :symbol) value)
-  (object<-alist (list (cons slot value))))
+(def (one-feature-slot slot value)
+  (using (slot : :symbol)
+    (object<-alist (list (cons slot value)))))
 
 (def (feature-descriptor-base (feature-id : :symbol) (owner-module-id : :symbol))
   (object<-alist
@@ -65,10 +66,11 @@
 (def (feature-conflicts-with . feature-ids)
   (one-feature-slot 'conflicts feature-ids))
 
-(def (feature-descriptor-ids (descriptors : :list))
-  (map
+(def (feature-descriptor-ids descriptors)
+  (using (descriptors : :list)
+    (map
    (lambda (descriptor) (.ref descriptor 'feature-id))
-   descriptors))
+   descriptors)))
 
 (def (feature-required-features . descriptors)
   (apply feature-required-dependencies
@@ -122,13 +124,15 @@
 (def (feature-projections . projections)
   (one-feature-slot 'projections projections))
 
-(def (feature-slot/default (object :~ object?) (slot : :symbol) default-value)
-  (if (.slot? object slot)
+(def (feature-slot/default object slot default-value)
+  (using ((object :~ object?) (slot : :symbol))
+    (if (.slot? object slot)
     (.ref object slot)
-    default-value))
+    default-value)))
 
-(def (copy-feature-values (items : :list))
-  (map (lambda (value) value) items))
+(def (copy-feature-values items)
+  (using (items : :list)
+    (map (lambda (value) value) items)))
 
 (def (feature-descriptor (spec :~ object?))
   (unless (.slot? spec 'feature-id)

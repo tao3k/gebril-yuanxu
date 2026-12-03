@@ -276,8 +276,9 @@ prelude: :gerbil/core
         (else #f))
     #t #f))
 
-(def (parse-init-windows (body : :list) source-path)
-  (match body
+(def (parse-init-windows body source-path)
+  (using (body : :list)
+    (match body
     ([] '())
     ([':load-modules root . tail]
      (unless (or (and (string? root) (not (string-empty? root)))
@@ -307,7 +308,7 @@ prelude: :gerbil/core
            (cons [mode directory name profile explicit? decisions test-dir binding global-profiles]
                  (parse-init-windows rest source-path)))
          (split (cdr rest) (cons (car rest) clauses)))))
-    (_ (error "expected a :load-modules window" source-path))))
+    (_ (error "expected a :load-modules window" source-path)))))
 
 (def (module-init-build-roots (declaration : :pair))
   (let (body (cdr declaration))
@@ -337,8 +338,9 @@ prelude: :gerbil/core
         (set! body (cddr body))
         entries)
       '()))
-  (def (check-build-roots-disjoint! (window-roots : :list))
-    (def base (if source-path (path-directory source-path) (current-directory)))
+  (def (check-build-roots-disjoint! window-roots)
+    (using (window-roots : :list)
+      (def base (if source-path (path-directory source-path) (current-directory)))
     (for-each
       (lambda (entry)
         (def target (path-strip-trailing-directory-separator (path-expand entry base)))
@@ -350,7 +352,7 @@ prelude: :gerbil/core
               (error ":build-roots entry belongs inside a :load-modules window; declare it as a Yuanxu Module"
                      entry window-root)))
           window-roots))
-      build-roots))
+      build-roots)))
   (if (or (null? body) (not (eq? (car body) ':load-modules)))
     (begin
       (when (memq ':load-modules body)

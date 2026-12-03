@@ -106,10 +106,11 @@
 ;;; Module field types are gerbil-poo Type descriptors.  The symbol in
 ;;; `module-value-kind` is a report-only projection; Type owns semantic
 ;;; dispatch and admission.
-(def (yuanxu-module-value-type (base-type :~ object?) (kind : :symbol))
-  (.cc base-type
+(def (yuanxu-module-value-type base-type kind)
+  (using ((base-type :~ object?) (kind : :symbol))
+    (.cc base-type
        'module-value-kind kind
-       'sexp kind))
+       'sexp kind)))
 
 (def YuanxuModuleAnyType
   (yuanxu-module-value-type Any 'Any))
@@ -287,8 +288,9 @@
 
 ;;; Field merge names are interpreted once behind the prototype method.  The
 ;;; contribution-to-extension path dispatches through POO slots.
-(def (yuanxu-module-field-operation (field-identity : :symbol) (merge : :symbol) value)
-  (cond
+(def (yuanxu-module-field-operation field-identity merge value)
+  (using ((field-identity : :symbol) (merge : :symbol))
+    (cond
    ((eq? merge 'override)
     (yuanxu-graph-slot-override field-identity value))
    ((eq? merge 'append)
@@ -302,7 +304,7 @@
    ((eq? merge 'node-remove)
     (yuanxu-graph-node-remove value))
    (else
-    (yuanxu-graph-slot-override field-identity value))))
+    (yuanxu-graph-slot-override field-identity value)))))
 
 ;;; Runtime generic dispatch lets refined contribution prototypes replace the
 ;;; projection without extending this owner with another representation case.

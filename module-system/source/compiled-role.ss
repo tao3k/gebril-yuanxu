@@ -14,11 +14,12 @@ prelude: :gerbil/core
 (export compiled-role-values bind-program-interfaces bind-deferred-interfaces
         deferred-interface-values expand-build-autoloads)
 
-(def (program-linked-unit? (name : :symbol)) => :boolean
+(def (program-linked-unit? name)
   ;; Darwin's Gerbil compiler can give a dynamically loaded unit the same
   ;; Gambit registration name as its static counterpart. Only descriptors
   ;; from the executable's original program table establish static ownership.
-  (if (let (entry (##lookup-registered-module name))
+  (using (name : :symbol)
+    (if (let (entry (##lookup-registered-module name))
         (and entry
              (let ((descriptor (vector-ref entry 2))
                    (program (vector-ref ##program-descr 0)))
@@ -26,7 +27,7 @@ prelude: :gerbil/core
                  (and (< index (vector-length program))
                       (or (eq? descriptor (vector-ref program index))
                           (loop (+ index 1))))))))
-    #t #f))
+    #t #f)))
 
 (begin-syntax
   ;; The compiler's public Module ID encoding owns the static unit basename.

@@ -30,28 +30,32 @@
         discover-dependency-packages
         plan-dependency-package-builds)
 
-(def (canonical-dir (path : :string))
-  (path-strip-trailing-directory-separator (path-normalize (path-expand path))))
+(def (canonical-dir path)
+  (using (path : :string)
+    (path-strip-trailing-directory-separator (path-normalize (path-expand path)))))
 
-(def (regular-file? (path : :string)) => :boolean
-  (if (with-catch
+(def (regular-file? path)
+  (using (path : :string)
+    (if (with-catch
         (lambda (_) #f)
         (lambda ()
           (eq? (file-info-type (file-info path #t)) 'regular)))
-    #t #f))
+    #t #f)))
 
-(def (directory-exists-follow? (path : :string)) => :boolean
-  (if (with-catch
+(def (directory-exists-follow? path)
+  (using (path : :string)
+    (if (with-catch
         (lambda (_) #f)
         (lambda ()
           (eq? (file-info-type (file-info path #t)) 'directory)))
-    #t #f))
+    #t #f)))
 
-(def (file-mtime-seconds (path : :string))
-  (with-catch
+(def (file-mtime-seconds path)
+  (using (path : :string)
+    (with-catch
     (lambda (_) #f)
     (lambda ()
-      (time->seconds (file-info-last-modification-time (file-info path #t))))))
+      (time->seconds (file-info-last-modification-time (file-info path #t)))))))
 
 (def (strip-package-tag spec)
   (def text
@@ -75,11 +79,12 @@
         (path-expand "pkg" (gerbil-path)))))
   (delete-duplicates/hash candidates key: identity))
 
-(def (package-depend-specs (directory : :string))
-  (let (plist (with-catch (lambda (_) '())
+(def (package-depend-specs directory)
+  (using (directory : :string)
+    (let (plist (with-catch (lambda (_) '())
                 (lambda () (core-library-package-plist directory #t))))
     (let (deps (and (list? plist) (pgetq depend: plist #f)))
-      (if (list? deps) deps '()))))
+      (if (list? deps) deps '())))))
 
 ;; Walk gerbil.pkg depend: entries transitively under active pkg/ stores.
 ;; Returns a list of package descriptors:
@@ -91,16 +96,18 @@
   (def visited (make-hash-table))
   (def packages '())
   (hash-put! visited self-root #t)
-  (def (find-dep-root (dep-name : :string))
-    (let loop ((rest stores))
+  (def (find-dep-root dep-name)
+    (using (dep-name : :string)
+      (let loop ((rest stores))
       (and (pair? rest)
            (let (candidate (path-expand dep-name (car rest)))
              (if (and (directory-exists-follow? candidate)
                       (regular-file? (path-expand "gerbil.pkg" candidate)))
                (canonical-dir candidate)
-               (loop (cdr rest)))))))
-  (def (walk-depends! (dir : :string))
-    (for-each
+               (loop (cdr rest))))))))
+  (def (walk-depends! dir)
+    (using (dir : :string)
+      (for-each
       (lambda (spec)
         (let* ((dep-name (strip-package-tag spec))
                (dep-root (and dep-name (find-dep-root dep-name))))
@@ -112,19 +119,23 @@
               (when (or prefix prelude-id)
                 (set! packages (cons (vector dep-root (or prefix "") prelude-id) packages)))
               (walk-depends! dep-root)))))
-      (package-depend-specs dir)))
+      (package-depend-specs dir))))
   (unless (null? stores)
     (walk-depends! self-root))
   (list-sort
     (lambda (a b) (> (string-length (vector-ref a 1)) (string-length (vector-ref b 1))))
     packages))
 
-(def (dep-pkg-root (pkg : :vector)) (vector-ref pkg 0))
-(def (dep-pkg-prefix (pkg : :vector)) (vector-ref pkg 1))
-(def (dep-pkg-prelude (pkg : :vector)) (vector-ref pkg 2))
+(def (dep-pkg-root pkg) (using (pkg : :vector)
+    (vector-ref pkg 0)))
+(def (dep-pkg-prefix pkg) (using (pkg : :vector)
+    (vector-ref pkg 1)))
+(def (dep-pkg-prelude pkg) (using (pkg : :vector)
+    (vector-ref pkg 2)))
 
-(def (match-dependency-package (dep-packages : :list) (identity-str : :string))
-  (def identity-sym (string->symbol identity-str))
+(def (match-dependency-package dep-packages identity-str)
+  (using ((dep-packages : :list) (identity-str : :string))
+    (def identity-sym (string->symbol identity-str))
   (let loop ((rest dep-packages))
     (if (null? rest)
       (values #f #f)
@@ -136,10 +147,11 @@
           (values pkg "prelude"))
          ((and (not (string-empty? prefix)) (string-prefix? prefix identity-str))
           (values pkg (substring identity-str (string-length prefix) (string-length identity-str))))
-         (else (loop (cdr rest))))))))
+         (else (loop (cdr rest)))))))))
 
-(def (collect-import-specs-from-spec spec (base-dir : :string) (libs : :procedure) (files : :procedure))
-  (cond
+(def (collect-import-specs-from-spec spec base-dir libs files)
+  (using ((base-dir : :string) (libs : :procedure) (files : :procedure))
+    (cond
    ((symbol? spec)
     (let (text (symbol->string spec))
       (when (and (> (string-length text) 1) (char=? (string-ref text 0) #\:))
@@ -177,10 +189,11 @@
                               (path-default-extension
                                 (path-expand (string-append prefix "/" sub-str) base-dir) ".ss")))))))
                subspecs))))
-        (else (void)))))))
+        (else (void))))))))
 
-(def (collect-imports-from-forms (forms : :list) (base-dir : :string) (libs : :procedure) (files : :procedure))
-  (for-each
+(def (collect-imports-from-forms forms base-dir libs files)
+  (using ((forms : :list) (base-dir : :string) (libs : :procedure) (files : :procedure))
+    (for-each
     (lambda (form)
       (when (pair? form)
         (case (car form)
@@ -204,16 +217,19 @@
                  (let (inc-forms (with-catch (lambda (_) '())
                                    (lambda () (call-with-input-file inc-path read-all))))
                    (collect-imports-from-forms inc-forms (path-directory inc-path) libs files)))))))))
-    forms))
+    forms)))
 
 ;; Read a module via Gerbil's native module reader (core-read-module/sexp),
 ;; returning (values library-identity-strings relative-source-paths).
-(def (read-module-import-edges (path : :string))
-  (def libs '())
+(def (read-module-import-edges path)
+  (using (path : :string)
+    (def libs '())
   (def files '())
   (def base-dir (path-directory path))
-  (def (add-lib! (id-str : :string)) (set! libs (cons id-str libs)))
-  (def (add-file! (f : :string)) (set! files (cons f files)))
+  (def (add-lib! id-str) (using (id-str : :string)
+      (set! libs (cons id-str libs))))
+  (def (add-file! f) (using (f : :string)
+      (set! files (cons f files))))
   (with-catch
     (lambda (_) (void))
     (lambda ()
@@ -228,13 +244,14 @@
                             ((pair? datum) (list datum))
                             (else '()))))
           (collect-imports-from-forms forms base-dir add-lib! add-file!)))))
-  (values (reverse libs) (reverse files)))
+  (values (reverse libs) (reverse files))))
 
 ;; Extract literal Build spec / ffi target filenames and autoload module
 ;; library identities from an adjacent build.ss purely as inert syntax data
 ;; (never evaluating Build).
-(def (extract-build-role-seeds (build-file : :string))
-  (def targets '())
+(def (extract-build-role-seeds build-file)
+  (using (build-file : :string)
+    (def targets '())
   (def lib-ids '())
   (def (add-target! name)
     (when (and (string? name) (not (string-empty? name)))
@@ -291,12 +308,14 @@
       (lambda ()
         (let-values (((_p _id _ns body) (core-read-module/sexp build-file)))
           (walk (syntax->datum body))))))
-  (values (reverse targets) (reverse lib-ids)))
+  (values (reverse targets) (reverse lib-ids))))
 
-(def (discover-auto-module-dirs (dir : :string))
-  (def found '())
-  (def (walk (current : :string) (depth : :fixnum))
-    (when (and (directory-exists-follow? current) (< depth 4))
+(def (discover-auto-module-dirs dir)
+  (using (dir : :string)
+    (def found '())
+  (def (walk current depth)
+    (using ((current : :string) (depth : :fixnum))
+      (when (and (directory-exists-follow? current) (< depth 4))
       (if (regular-file? (path-expand "interface.ss" current))
         (set! found (cons (canonical-dir current) found))
         (for-each
@@ -306,12 +325,13 @@
               (let (child (path-expand name current))
                 (when (directory-exists-follow? child)
                   (walk child (+ depth 1))))))
-          (with-catch (lambda (_) '()) (lambda () (directory-files current)))))))
+          (with-catch (lambda (_) '()) (lambda () (directory-files current))))))))
   (walk dir 0)
-  (reverse found))
+  (reverse found)))
 
-(def (seed-module-dir-files! (mod-dir : :string) (enabled-features : :list) (add-seed! : :procedure) (add-lib-seed! : :procedure))
-  (for-each
+(def (seed-module-dir-files! mod-dir enabled-features add-seed! add-lib-seed!)
+  (using ((mod-dir : :string) (enabled-features : :list) (add-seed! : :procedure) (add-lib-seed! : :procedure))
+    (for-each
     (lambda (role)
       (let (f (path-expand (string-append (symbol->string role) ".ss") mod-dir))
         (when (regular-file? f) (add-seed! f))))
@@ -332,18 +352,20 @@
     (lambda (feat)
       (let (f (path-expand (string-append "features/" feat "/interface.ss") mod-dir))
         (when (regular-file? f) (add-seed! f))))
-    enabled-features))
+    enabled-features)))
 
-(def (collect-seed-source-files (root : :string) (init-file : :string) declaration module-ids mount-names package-roots?)
-  (def seeds '())
+(def (collect-seed-source-files root init-file declaration module-ids mount-names package-roots?)
+  (using ((root : :string) (init-file : :string))
+    (def seeds '())
   (def lib-seeds '())
   (def seen (make-hash-table))
   (def lib-seen (make-hash-table))
-  (def (add-seed! (path : :string))
-    (let (norm (path-normalize path))
+  (def (add-seed! path)
+    (using (path : :string)
+      (let (norm (path-normalize path))
       (when (and (regular-file? norm) (not (hash-key? seen norm)))
         (hash-put! seen norm #t)
-        (set! seeds (cons norm seeds)))))
+        (set! seeds (cons norm seeds))))))
   (def (add-lib-seed! id-str)
     (when (and (string? id-str) (not (hash-key? lib-seen id-str)))
       (hash-put! lib-seen id-str #t)
@@ -356,8 +378,9 @@
       (module-init-build-roots declaration)))
   (def init-dir (path-directory init-file))
   (def has-filter? (or (and (pair? module-ids) #t) (and (pair? mount-names) #t)))
-  (def (module-selected? mount (id : :symbol)) => :boolean
-    (if (or (not has-filter?)
+  (def (module-selected? mount id)
+    (using (id : :symbol)
+      (if (or (not has-filter?)
             (and (pair? mount-names) (memq mount mount-names))
             (and (pair? module-ids)
                  (or (memq id module-ids)
@@ -365,7 +388,7 @@
                           (memq (string->symbol
                                   (string-append (symbol->string mount) "/" (symbol->string id)))
                                 module-ids)))))
-      #t #f))
+      #t #f)))
   (with-catch
     (lambda (_) (void))
     (lambda ()
@@ -420,16 +443,17 @@
                               (seed-module-dir-files! mod-dir '() add-seed! add-lib-seed!)))))
                       (discover-auto-module-dirs win-root)))))))
           windows))))
-  (values (reverse seeds) (reverse lib-seeds)))
+  (values (reverse seeds) (reverse lib-seeds))))
 
-(def (existing-ssi-mtime (compiler-id-str : :string) (search-dirs : :list))
-  (def rel (string-append compiler-id-str ".ssi"))
+(def (existing-ssi-mtime compiler-id-str search-dirs)
+  (using ((compiler-id-str : :string) (search-dirs : :list))
+    (def rel (string-append compiler-id-str ".ssi"))
   (let loop ((rest search-dirs))
     (and (pair? rest)
          (let (candidate (path-expand rel (car rest)))
            (if (regular-file? candidate)
              (file-mtime-seconds candidate)
-             (loop (cdr rest)))))))
+             (loop (cdr rest))))))))
 
 ;; Stage 1: Pure discovery & staleness analysis.
 ;; Returns a topologically ordered list of (dep-root . stale-target-names) pairs
@@ -471,17 +495,19 @@
             (unless (member to-root existing)
               (hash-put! pkg-deps from-root (cons to-root existing))))))
 
-      (def (owner-dep-package (norm-path : :string))
-        (let loop ((rest dep-packages))
+      (def (owner-dep-package norm-path)
+        (using (norm-path : :string)
+          (let loop ((rest dep-packages))
           (and (pair? rest)
                (let* ((pkg (car rest))
                       (droot-prefix (string-append (dep-pkg-root pkg) "/")))
                  (if (string-prefix? droot-prefix norm-path)
                    pkg
-                   (loop (cdr rest)))))))
+                   (loop (cdr rest))))))))
 
-      (def (record-dep-target! (pkg : :vector) (target : :string) (norm-path : :string))
-        (def droot (dep-pkg-root pkg))
+      (def (record-dep-target! pkg target norm-path)
+        (using ((pkg : :vector) (target : :string) (norm-path : :string))
+          (def droot (dep-pkg-root pkg))
         (def key (string-append droot ":" target))
         (unless (hash-key? dep-target-seen key)
           (hash-put! dep-target-seen key #t)
@@ -492,10 +518,11 @@
                     (string-append (dep-pkg-prefix pkg) target))))
             (hash-put! dep-targets droot
               (cons (vector target norm-path compiler-id)
-                    (hash-ref dep-targets droot '()))))))
+                    (hash-ref dep-targets droot '())))))))
 
-      (def (visit-file! (norm-path : :string) (current-pkg :? :vector))
-        (let (state (hash-get file-state norm-path))
+      (def (visit-file! norm-path (current-pkg :? :vector))
+        (using (norm-path : :string)
+          (let (state (hash-get file-state norm-path))
           (cond
            ((number? state) state)
            ((eq? state 'visiting) 0.0)
@@ -568,7 +595,7 @@
                             (record-dep-target! ext-pkg rel-target rel-path)))))))
                   files))
               (hash-put! file-state norm-path max-mtime)
-              max-mtime)))))
+              max-mtime))))))
 
       ;; Also seed root's gerbil.pkg prelude if it belongs to a dependency package.
       (let (plist (with-catch (lambda (_) '()) (lambda () (core-library-package-plist self-root #t))))
@@ -628,15 +655,16 @@
       (def active-roots (hash-keys dep-targets))
       (def topo-seen (make-hash-table))
       (def topo-order '())
-      (def (topo-visit! (droot : :string))
-        (unless (hash-key? topo-seen droot)
+      (def (topo-visit! droot)
+        (using (droot : :string)
+          (unless (hash-key? topo-seen droot)
           (hash-put! topo-seen droot #t)
           (for-each
             (lambda (dep)
               (when (hash-key? dep-targets dep)
                 (topo-visit! dep)))
             (hash-ref pkg-deps droot '()))
-          (set! topo-order (cons droot topo-order))))
+          (set! topo-order (cons droot topo-order)))))
       (for-each topo-visit! (list-sort string<? active-roots))
 
       ;; Filter to only missing or stale targets per dependency package.

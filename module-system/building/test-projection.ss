@@ -13,8 +13,9 @@
 
 ;; Core owns the same directory calculation for projection and package layout
 ;; admission. The full audit is explicit so a narrow test demand stays narrow.
-(def (qualification-location (context :~ object?) (owner : :symbol) (metadata : :list))
-  (def init (and (.slot? context 'init-source) (.ref context 'init-source)))
+(def (qualification-location context owner metadata)
+  (using ((context :~ object?) (owner : :symbol) (metadata : :list))
+    (def init (and (.slot? context 'init-source) (.ref context 'init-source)))
   (def declared (assq 'test-dir metadata))
   (unless (and (string? init) declared (string? (cdr declared)))
     (error "qualification discovery requires a window test directory" init))
@@ -27,7 +28,7 @@
                      (symbol->string (if declaration (cdr declaration) owner))) #\/))
   (unless (andmap module-source-name? parts)
     (error "invalid qualification owner identity" owner))
-  (values (path-directory init) (string-split (cdr declared) #\/) parts))
+  (values (path-directory init) (string-split (cdr declared) #\/) parts)))
 
 ;; Compare the complete Loader publication with the filesystem before handing
 ;; files to Gerbil. Independent suites and fixtures have separate entrypoints.
@@ -38,22 +39,25 @@
   (def directories (make-hash-table))
   (def owners (make-hash-table))
   (def local-test-owners '())
-  (def (real-or-absent! (path : :string))
-    (unless (memq (module-source-type path) '(#f directory))
-      (error "qualification ancestor must be a real directory" path)))
-  (def (descend (base : :string) (parts : :list) (note! : :procedure))
-    (let loop ((parent base) (remaining parts))
+  (def (real-or-absent! path)
+    (using (path : :string)
+      (unless (memq (module-source-type path) '(#f directory))
+      (error "qualification ancestor must be a real directory" path))))
+  (def (descend base parts note!)
+    (using ((base : :string) (parts : :list) (note! : :procedure))
+      (let loop ((parent base) (remaining parts))
       (if (null? remaining) parent
         (let (path (path-expand (car remaining) parent))
           (real-or-absent! path)
           (note! path)
-          (loop path (cdr remaining))))))
-  (def (test-tree (base : :string) (test-parts : :list))
-    (def root (descend base test-parts void))
+          (loop path (cdr remaining)))))))
+  (def (test-tree base test-parts)
+    (using ((base : :string) (test-parts : :list))
+      (def root (descend base test-parts void))
     (def tree (path-expand "yanxu" root))
     (real-or-absent! tree)
     (hash-put! roots root tree)
-    tree)
+    tree))
   ;; The declaration still owns a test tree when every Module is disabled
   ;; or an auto window is empty. Orphan suites must not disappear there.
   (def intent (.ref context 'intent))
@@ -79,15 +83,18 @@
           (set! local-test-owners (cons (cons directory owner) local-test-owners)))))
     (.ref context 'loader-roots))
   (def found '())
-  (def (suite-name? (name : :string)) => :boolean
-    (if (string-suffix? "-test.ss" name) #t #f))
-  (def (outside! (path : :string))
-    (when (suite-name? path)
+  (def (suite-name? name)
+    (using (name : :string)
+      (if (string-suffix? "-test.ss" name) #t #f)))
+  (def (outside! path)
+    (using (path : :string)
+      (when (suite-name? path)
       (error "module test is outside the Loader test tree" path))
     (when (eq? (module-source-type path) 'directory)
-      (for-each (lambda (name) (outside! (path-expand name path))) (directory-files path))))
-  (def (scan! (directory : :string) (tree : :string))
-    (for-each
+      (for-each (lambda (name) (outside! (path-expand name path))) (directory-files path)))))
+  (def (scan! directory tree)
+    (using ((directory : :string) (tree : :string))
+      (for-each
       (lambda (name)
         (def path (path-expand name directory))
         (case (module-source-type path)
@@ -101,7 +108,7 @@
                (error "test file is outside its Loader owner or has an invalid name" path))
              (set! found (cons path found))))
           (else (error "Loader test tree requires regular suites and real directories" path))))
-      (test-directory-files directory)))
+      (test-directory-files directory))))
   (hash-for-each
     (lambda (root tree)
       (for-each
@@ -143,11 +150,12 @@
       admit-current: (lambda ()
                        (module-source-admit-current! observations "explicit test source changed"))))
 
-(def (test-directory-files (directory : :string))
-  (let (kind (module-source-type directory))
+(def (test-directory-files directory)
+  (using (directory : :string)
+    (let (kind (module-source-type directory))
     (cond ((not kind) '())
           ((not (eq? kind 'directory)) (error "module tests must be a real directory" directory))
-          (else (list-sort string<? (directory-files directory))))))
+          (else (list-sort string<? (directory-files directory)))))))
 
 (def (module-owner-test-projection (selection :~ object?) (owner : :symbol))
   (def context (.ref selection 'context))
@@ -163,11 +171,12 @@
   ;; Explicit test demands stay bounded. Aggregate discovery includes the
   ;; auto catalog; profile defaults use the product's dependency closure.
   (def order (.ref context 'selected))
-  (def (eligible? (owner : :symbol)) => :boolean
-    (if (and (not (memq owner (.ref context 'denied-modules)))
+  (def (eligible? owner)
+    (using (owner : :symbol)
+      (if (and (not (memq owner (.ref context 'denied-modules)))
              (or (memq owner order)
                  (and (.slot? context 'eligible?) ((.ref context 'eligible?) owner))))
-      #t #f))
+      #t #f)))
   (unless (or (not owners)
               (and (list? owners) (andmap symbol? owners)
                    (= (length owners) (length (delete-duplicates/hash owners from-end?: #t)))
@@ -195,34 +204,38 @@
           admit-current))
     (scan-module-test-sources selection context selected-owners suite)))
 
-(def (scan-module-test-sources (selection :~ object?) (context :~ object?) (selected-owners : :list) (suite :? :symbol))
+(def (scan-module-test-sources selection context selected-owners (suite :? :symbol))
   ;; Module-owned tests retain the publication's private inputs. Qualification
   ;; files belong to the init declaration and use only the Loader's owner
   ;; metadata here. Their build projection admits the selected Graph separately.
-  (unless (eq? suite 'qualification)
+  (using ((selection :~ object?) (context :~ object?) (selected-owners : :list))
+    (unless (eq? suite 'qualification)
     (for-each (lambda (owner) ((.ref selection 'prepare-publication) owner)) selected-owners))
   (def observations '())
   (def directories '())
   (def parents '())
   (def paths '())
-  (def (observe-parent! (directory : :string))
-    (let (kind (module-source-type directory))
+  (def (observe-parent! directory)
+    (using (directory : :string)
+      (let (kind (module-source-type directory))
       (unless (memq kind '(#f directory))
         (error "qualification ancestor must be a real directory" directory))
-      (set! parents (cons (cons directory kind) parents))))
+      (set! parents (cons (cons directory kind) parents)))))
   ;; Qualification belongs to the init owner, never to a module implementation.
   ;; Observe ancestor kinds without enumerating sibling owners or Core suites.
-  (def (qualification-directory (owner : :symbol) (metadata : :list))
-    (let-values (((base test-parts owner-parts) (qualification-location context owner metadata)))
+  (def (qualification-directory owner metadata)
+    (using ((owner : :symbol) (metadata : :list))
+      (let-values (((base test-parts owner-parts) (qualification-location context owner metadata)))
       (let walk ((parent base) (parts (append test-parts '("yanxu") owner-parts)))
         (let (child (path-expand (car parts) parent))
           (if (null? (cdr parts)) child
-            (begin (observe-parent! child) (walk child (cdr parts))))))))
-  (def (observe-directory! (directory : :string))
-    (def kind (module-source-type directory))
+            (begin (observe-parent! child) (walk child (cdr parts)))))))))
+  (def (observe-directory! directory)
+    (using (directory : :string)
+      (def kind (module-source-type directory))
     (def names (test-directory-files directory))
     (set! directories (cons (list directory kind names) directories))
-    names)
+    names))
   (for-each
    (lambda (owner)
      (let* ((source ((.ref context 'locate) owner))
@@ -267,4 +280,4 @@
         (call-with-module-source-read-cache sources-current!))))
   (current!)
   (.o selected-graph: (.ref selection 'selected-graph)
-      spec: (reverse paths) admit-current: current!))
+      spec: (reverse paths) admit-current: current!)))

@@ -14,14 +14,17 @@
 
 (export resolve-feature-profile schedule-core-rows)
 
-(def (selection-id (selection :~ object?))
-  (.ref selection 'feature-id))
+(def (selection-id selection)
+  (using (selection :~ object?)
+    (.ref selection 'feature-id)))
 
-(def (selection-descriptor (selection :~ object?))
-  (.ref selection 'descriptor))
+(def (selection-descriptor selection)
+  (using (selection :~ object?)
+    (.ref selection 'descriptor)))
 
-(def (index-feature-selections (selections : :list))
-  (def index (make-hash-table-eq))
+(def (index-feature-selections selections)
+  (using (selections : :list)
+    (def index (make-hash-table-eq))
   (def keys '())
   (def diagnostics '())
   (for-each
@@ -33,10 +36,11 @@
             (hash-put! index id selection)
             (set! keys (cons id keys))))))
     selections)
-  (values index (reverse keys) (reverse diagnostics)))
+  (values index (reverse keys) (reverse diagnostics))))
 
-(def (missing-dependency-diagnostics (selections : :list) (index :~ hash-table?))
-  (foldr
+(def (missing-dependency-diagnostics selections index)
+  (using ((selections : :list) (index :~ hash-table?))
+    (foldr
    (lambda (selection diagnostics)
      (let* ((descriptor (selection-descriptor selection))
             (feature-id (selection-id selection)))
@@ -49,10 +53,11 @@
          (.ref descriptor 'requires))
         diagnostics)))
    '()
-   selections))
+   selections)))
 
-(def (conflict-diagnostics (selections : :list) (index :~ hash-table?))
-  (foldr
+(def (conflict-diagnostics selections index)
+  (using ((selections : :list) (index :~ hash-table?))
+    (foldr
    (lambda (selection diagnostics)
      (let* ((descriptor (selection-descriptor selection))
             (feature-id (selection-id selection)))
@@ -65,10 +70,11 @@
          (.ref descriptor 'conflicts))
         diagnostics)))
    '()
-   selections))
+   selections)))
 
-(def (selected-dependencies (descriptor :~ object?) (index :~ hash-table?))
-  (append
+(def (selected-dependencies descriptor index)
+  (using ((descriptor :~ object?) (index :~ hash-table?))
+    (append
    (filter-map
     (lambda (required-id)
       (and (hash-key? index required-id) required-id))
@@ -76,10 +82,11 @@
    (filter-map
     (lambda (optional-id)
       (and (hash-key? index optional-id) optional-id))
-    (.ref descriptor 'optional-requires))))
+    (.ref descriptor 'optional-requires)))))
 
-(def (schedule-feature-ids (keys : :list) (codes : :list))
-  (def scheduled
+(def (schedule-feature-ids keys codes)
+  (using ((keys : :list) (codes : :list))
+    (def scheduled
     (with-catch
       (lambda (cause)
         (if (and (graph.failure? cause) (eq? (graph.failure-kind cause) 'cycle))
@@ -99,19 +106,21 @@
             (let (key (car group))
               (and (or (pair? (cdr group)) (memq key ((scc.partition-reads partition) key)))
                    (feature-diagnostic 'dependency-cycle key key group))))
-          (scc.partition-groups partition))))))
+          (scc.partition-groups partition)))))))
 
-(def (dependency-code key (reads : :list))
-  (and (pair? reads) (cons key (.cc Computation. reads: reads))))
+(def (dependency-code key reads)
+  (using (reads : :list)
+    (and (pair? reads) (cons key (.cc Computation. reads: reads)))))
 
-(def (topological-feature-selections (keys : :list) (index :~ hash-table?))
-  (def codes
+(def (topological-feature-selections keys index)
+  (using ((keys : :list) (index :~ hash-table?))
+    (def codes
     (filter-map
       (lambda (key)
         (dependency-code key (selected-dependencies (selection-descriptor (hash-ref index key)) index)))
       keys))
   (let-values (((ordered diagnostics) (schedule-feature-ids keys codes)))
-    (values (map (cut hash-ref index <>) ordered) diagnostics)))
+    (values (map (cut hash-ref index <>) ordered) diagnostics))))
 
 (def (schedule-core-rows (rows : :list))
   ;; The admitted owner closure supplies distinct keys and all required owners.

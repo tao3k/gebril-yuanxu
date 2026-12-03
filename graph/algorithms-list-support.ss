@@ -54,13 +54,14 @@
 
 ;; Structural POO graphs collapse repeated edges. Workflow views expose
 ;; the original edge order and multiplicity, so group the authored rows.
-(def (edge-pairs->adjacency-index (edge-pairs : :list) (endpoint : :procedure) (neighbor : :procedure))
-  (def rows (make-hash-table))
+(def (edge-pairs->adjacency-index edge-pairs endpoint neighbor)
+  (using ((edge-pairs : :list) (endpoint : :procedure) (neighbor : :procedure))
+    (def rows (make-hash-table))
   (for-each
     (lambda (bucket)
       (hash-put! rows (endpoint (car bucket)) (map neighbor bucket)))
     (group-same edge-pairs key: endpoint))
-  rows)
+  rows))
 
 (def (edge-pairs->outgoing-index (edge-pairs : :list))
   (edge-pairs->adjacency-index edge-pairs car cadr))

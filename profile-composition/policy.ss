@@ -37,30 +37,34 @@
         yuanxu-user-profile-set-diagnostics
         yuanxu-user-profile-diagnostic->alist)
 
-(def (yuanxu-user-profile-policy-module-keys (modules : :list))
-  (map yuanxu-user-module-selection-key modules))
+(def (yuanxu-user-profile-policy-module-keys modules)
+  (using (modules : :list)
+    (map yuanxu-user-module-selection-key modules)))
 
 ;;; User-facing indexes make disabled bundle diagnostics stable and concise.
-(def (yuanxu-user-profile-empty-bundle-indexes (bundles : :list))
-  (filter-map
+(def (yuanxu-user-profile-empty-bundle-indexes bundles)
+  (using (bundles : :list)
+    (filter-map
    (lambda (bundle index)
      (and (null? bundle) index))
    bundles
-   (iota (length bundles))))
+   (iota (length bundles)))))
 
 ;;; Setting-key validation uses slot introspection instead of `.ref` so policy
 ;;; can report missing user settings without throwing during presentation.
-(def (yuanxu-user-settings-key-present? settings (key : :symbol)) => :boolean
-  (if (and (object? settings)
+(def (yuanxu-user-settings-key-present? settings key)
+  (using (key : :symbol)
+    (if (and (object? settings)
            (.slot? settings key))
-    #t #f))
+    #t #f)))
 
 ;;; Missing keys are accumulated as data because the user profile can still be
 ;;; presented even when it is not yet valid for activation.
-(def (yuanxu-user-missing-setting-keys settings (setting-keys : :list))
-  (filter (lambda (key)
+(def (yuanxu-user-missing-setting-keys settings setting-keys)
+  (using (setting-keys : :list)
+    (filter (lambda (key)
             (not (yuanxu-user-settings-key-present? settings key)))
-          setting-keys))
+          setting-keys)))
 
 ;;; Profile diagnostics are plain alists so policy receipts stay cheap.
 ;; : (-> Symbol Symbol Symbol Alist Alist)
@@ -81,26 +85,29 @@
 ;;; Diagnostic access stays alist-based because profile policy output is printed
 ;;; by downstream tools; wrapping dynamic diagnostic details in POO slots makes
 ;;; the display path depend on object printer behavior rather than data shape.
-(def (yuanxu-user-profile-diagnostic-ref (diagnostic : :list) (key : :symbol))
-  (let (entry (assq key diagnostic))
-    (and entry (cdr entry))))
+(def (yuanxu-user-profile-diagnostic-ref diagnostic key)
+  (using ((diagnostic : :list) (key : :symbol))
+    (let (entry (assq key diagnostic))
+    (and entry (cdr entry)))))
 
 ;;; A profile with no selected modules is actionable: there is no downstream
 ;;; activation graph to inspect, so policy reports it as an error.
-(def (yuanxu-user-profile-empty-diagnostics (profile :~ object?))
-  (if (null? (yuanxu-user-profile-modules profile))
+(def (yuanxu-user-profile-empty-diagnostics profile)
+  (using (profile :~ object?)
+    (if (null? (yuanxu-user-profile-modules profile))
     (list
      (yuanxu-user-profile-diagnostic
       'error
       'empty-profile
       (yuanxu-user-profile-name profile)
       '((message . "profile selects no modules"))))
-    '()))
+    '())))
 
 ;;; Disabled conditional bundles are informational, matching the expectation
 ;;; that user configuration may contain machine- or profile-specific branches.
-(def (yuanxu-user-profile-empty-bundle-diagnostics (profile :~ object?))
-  (let ((indexes
+(def (yuanxu-user-profile-empty-bundle-diagnostics profile)
+  (using (profile :~ object?)
+    (let ((indexes
          (yuanxu-user-profile-empty-bundle-indexes
           (yuanxu-user-profile-module-bundles profile))))
     (if (null? indexes)
@@ -112,12 +119,13 @@
         (yuanxu-user-profile-name profile)
         (list (cons 'bundle-indexes indexes)
               (cons 'message
-                    "empty bundles are usually disabled conditions")))))))
+                    "empty bundles are usually disabled conditions"))))))))
 
 ;;; Duplicate module selections are warnings because later descriptor
 ;;; realization may still choose a merge policy, but users should see them.
-(def (yuanxu-user-profile-duplicate-module-diagnostics (profile :~ object?))
-  (let ((duplicates
+(def (yuanxu-user-profile-duplicate-module-diagnostics profile)
+  (using (profile :~ object?)
+    (let ((duplicates
          (yuanxu-stable-duplicates
           (yuanxu-user-profile-policy-module-keys
            (yuanxu-user-profile-modules profile)))))
@@ -128,12 +136,13 @@
         'warning
         'duplicate-module-selection
         (yuanxu-user-profile-name profile)
-        (list (cons 'module-keys duplicates)))))))
+        (list (cons 'module-keys duplicates))))))))
 
 ;;; Missing public setting keys are errors: presentation would otherwise need
 ;;; to read absent slots and fail after the policy phase.
-(def (yuanxu-user-profile-missing-setting-diagnostics (profile :~ object?))
-  (let ((missing
+(def (yuanxu-user-profile-missing-setting-diagnostics profile)
+  (using (profile :~ object?)
+    (let ((missing
          (yuanxu-user-missing-setting-keys
           (yuanxu-user-profile-settings profile)
           (yuanxu-user-profile-setting-keys profile))))
@@ -144,24 +153,26 @@
         'error
         'missing-setting-key
         (yuanxu-user-profile-name profile)
-        (list (cons 'setting-keys missing)))))))
+        (list (cons 'setting-keys missing))))))))
 
 ;;; Empty profile registries are errors because no default profile can be
 ;;; selected for downstream init-style composition.
-(def (yuanxu-user-profile-set-empty-diagnostics (profile-set :~ object?))
-  (if (null? (yuanxu-user-profile-set-profiles profile-set))
+(def (yuanxu-user-profile-set-empty-diagnostics profile-set)
+  (using (profile-set :~ object?)
+    (if (null? (yuanxu-user-profile-set-profiles profile-set))
     (list
      (yuanxu-user-profile-diagnostic
       'error
       'empty-profile-set
       (yuanxu-user-profile-set-name profile-set)
       '((message . "profile set contains no profiles"))))
-    '()))
+    '())))
 
 ;;; Duplicate profile names make default selection ambiguous, so the registry
 ;;; policy reports them before any profile is projected into config.
-(def (yuanxu-user-profile-set-duplicate-name-diagnostics (profile-set :~ object?))
-  (let ((duplicates
+(def (yuanxu-user-profile-set-duplicate-name-diagnostics profile-set)
+  (using (profile-set :~ object?)
+    (let ((duplicates
          (yuanxu-stable-duplicates
           (yuanxu-user-profile-set-profile-names profile-set))))
     (if (null? duplicates)
@@ -171,12 +182,13 @@
         'error
         'duplicate-profile-name
         (yuanxu-user-profile-set-name profile-set)
-        (list (cons 'profile-names duplicates)))))))
+        (list (cons 'profile-names duplicates))))))))
 
 ;;; Missing defaults are registry errors. This mirrors Doom profile startup:
 ;;; profile selection is explicit, but the selected profile must exist.
-(def (yuanxu-user-profile-set-missing-default-diagnostics (profile-set :~ object?))
-  (if (yuanxu-user-profile-set-default-profile profile-set)
+(def (yuanxu-user-profile-set-missing-default-diagnostics profile-set)
+  (using (profile-set :~ object?)
+    (if (yuanxu-user-profile-set-default-profile profile-set)
     '()
     (list
      (yuanxu-user-profile-diagnostic
@@ -187,7 +199,7 @@
        (cons 'default-profile
              (yuanxu-user-profile-set-default-profile-name profile-set))
        (cons 'profile-names
-             (yuanxu-user-profile-set-profile-names profile-set)))))))
+             (yuanxu-user-profile-set-profile-names profile-set))))))))
 
 ;;; Profile policy checks declaration mistakes before descriptors are realized.
 (def (yuanxu-user-profile-diagnostics (profile :~ object?))
@@ -207,20 +219,22 @@
 
 ;;; Severity scanning is deliberately independent of diagnostic count: info
 ;;; diagnostics should remain visible without turning the profile unhealthy.
-(def (yuanxu-user-profile-diagnostics-has-severity? (severity : :symbol) (diagnostics : :list)) => :boolean
-  (if (any (lambda (diagnostic)
+(def (yuanxu-user-profile-diagnostics-has-severity? severity diagnostics)
+  (using ((severity : :symbol) (diagnostics : :list))
+    (if (any (lambda (diagnostic)
              (eq? severity
                   (yuanxu-user-profile-diagnostic-ref diagnostic 'severity)))
            diagnostics)
-    #t #f))
+    #t #f)))
 
 ;;; Status treats inactive conditional bundles as informational: only missing
 ;;; settings or duplicate selections change the actionable policy state.
-(def (yuanxu-user-profile-diagnostics-status (diagnostics : :list)) => :symbol
-  (cond
+(def (yuanxu-user-profile-diagnostics-status diagnostics)
+  (using (diagnostics : :list)
+    (cond
    ((yuanxu-user-profile-diagnostics-has-severity? 'error diagnostics) 'error)
    ((yuanxu-user-profile-diagnostics-has-severity? 'warning diagnostics) 'warning)
-   (else 'ok)))
+   (else 'ok))))
 
 ;;; Test-time policy validates a profile before descriptor realization or
 ;;; runtime activation and returns a POO admission receipt.

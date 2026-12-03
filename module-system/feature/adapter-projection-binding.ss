@@ -26,15 +26,15 @@
 (def +feature-adapter-capability-catalog-kind+
   'yuanxu.feature-adapter-capability-catalog.v1)
 
-(def (feature-capability-binding-diagnostic
-      (code : :symbol) (channel : :symbol) subject expected observed)
-  (object<-alist
+(def (feature-capability-binding-diagnostic code channel subject expected observed)
+  (using ((code : :symbol) (channel : :symbol))
+    (object<-alist
    `((kind . yuanxu.feature-adapter-projection-binding-diagnostic.v1)
      (code . ,code)
      (channel . ,channel)
      (subject . ,subject)
      (expected . ,expected)
-     (observed . ,observed))))
+     (observed . ,observed)))))
 
 (def (feature-adapter-capability-catalog? value) => :boolean
   (if (with-catch
@@ -45,23 +45,24 @@
                    +feature-adapter-capability-catalog-kind+))))
     #t #f))
 
-(def (feature-invalid-value-diagnostics
-      (items : :list) (predicate : :procedure) (code : :symbol) (channel : :symbol) (expected-kind : :symbol))
-  (filter-map
+(def (feature-invalid-value-diagnostics items predicate code channel expected-kind)
+  (using ((items : :list) (predicate : :procedure) (code : :symbol) (channel : :symbol) (expected-kind : :symbol))
+    (filter-map
    (lambda (value)
      (and (not (predicate value))
           (feature-capability-binding-diagnostic
            code channel value expected-kind value)))
-   items))
+   items)))
 
-(def (feature-valid-values (items : :list) (predicate : :procedure))
-  (filter-map
+(def (feature-valid-values items predicate)
+  (using ((items : :list) (predicate : :procedure))
+    (filter-map
    (lambda (value) (and (predicate value) value))
-   items))
+   items)))
 
-(def (feature-duplicate-id-diagnostics
-      (items : :list) (id-slot : :symbol) (code : :symbol) (channel : :symbol))
-  (let ((seen (make-hash-table))
+(def (feature-duplicate-id-diagnostics items id-slot code channel)
+  (using ((items : :list) (id-slot : :symbol) (code : :symbol) (channel : :symbol))
+    (let ((seen (make-hash-table))
         (duplicates (make-hash-table)))
     (reverse
      (fold
@@ -79,14 +80,15 @@
             (hash-put! seen semantic-id #t)
             diagnostics))))
       '()
-      items))))
+      items)))))
 
-(def (feature-index-values (items : :list) (id-slot : :symbol))
-  (let (index (make-hash-table))
+(def (feature-index-values items id-slot)
+  (using ((items : :list) (id-slot : :symbol))
+    (let (index (make-hash-table))
     (for-each
      (lambda (value) (hash-put! index (.ref value id-slot) value))
      items)
-    index))
+    index)))
 
 (def (feature-adapter-capability-catalog (catalog-id : :symbol) (capabilities : :list))
   (let* ((valid-capabilities
@@ -162,15 +164,17 @@
     (list #f 'adapter-capability-catalog-rejected))
    (else (list #t #f))))
 
-(def (feature-adapter-contract-matches? (requirement :~ object?) (capability :~ object?)) => :boolean
-  (if (and (equal? (.ref requirement 'contract-id)
+(def (feature-adapter-contract-matches? requirement capability)
+  (using ((requirement :~ object?) (capability :~ object?))
+    (if (and (equal? (.ref requirement 'contract-id)
                    (.ref capability 'contract-id))
            (equal? (.ref requirement 'contract-version)
                    (.ref capability 'contract-version)))
-    #t #f))
+    #t #f)))
 
-(def (feature-adapter-capability-binding (requirement :~ object?) (capability :~ object?))
-  (object<-alist
+(def (feature-adapter-capability-binding requirement capability)
+  (using ((requirement :~ object?) (capability :~ object?))
+    (object<-alist
    `((kind . yuanxu.feature-adapter-capability-binding.v1)
      (requirement . ,requirement)
      (capability . ,capability)
@@ -178,11 +182,12 @@
      (capability-id . ,(.ref capability 'capability-id))
      (provider-module-id . ,(.ref capability 'provider-module-id))
      (contract-id . ,(.ref capability 'contract-id))
-     (contract-version . ,(.ref capability 'contract-version)))))
+     (contract-version . ,(.ref capability 'contract-version))))))
 
 ;;; Binding boundary: partition malformed, unresolved, and uniquely resolved adapter requirements.
-(def (feature-bind-adapter-requirements (catalog :~ object?) (requirements : :list))
-  (let* ((valid-requirements
+(def (feature-bind-adapter-requirements catalog requirements)
+  (using ((catalog :~ object?) (requirements : :list))
+    (let* ((valid-requirements
           (feature-valid-values requirements feature-adapter-requirement?))
          (input-diagnostics
           (append
@@ -240,20 +245,22 @@
                     diagnostics)))))
              (list '() '())
              valid-requirements))
-        (list (reverse (car state)) (reverse (cadr state)))))))
+        (list (reverse (car state)) (reverse (cadr state))))))))
 
-(def (feature-projection-binding (request :~ object?) (projection :~ object?))
-  (object<-alist
+(def (feature-projection-binding request projection)
+  (using ((request :~ object?) (projection :~ object?))
+    (object<-alist
    `((kind . yuanxu.feature-projection-binding.v1)
      (request . ,request)
      (projection . ,projection)
      (request-id . ,(.ref request 'request-id))
      (projection-id . ,(.ref projection 'projection-id))
-     (schema-id . ,(.ref projection 'schema-id)))))
+     (schema-id . ,(.ref projection 'schema-id))))))
 
 ;;; Binding boundary: resolve projection requests only against the closed domain-case catalog.
-(def (feature-bind-projection-requests (domain-case :~ object?) (requests : :list))
-  (let* ((valid-requests
+(def (feature-bind-projection-requests domain-case requests)
+  (using ((domain-case :~ object?) (requests : :list))
+    (let* ((valid-requests
           (feature-valid-values requests feature-projection-request?))
          (input-diagnostics
           (append
@@ -314,7 +321,7 @@
                       diagnostics)))))
                (list '() '())
                valid-requests)))
-        (list (reverse (car state)) (reverse (cadr state)))))))
+        (list (reverse (car state)) (reverse (cadr state))))))))
 
 ;; : (-> PooFeatureAdapterCapabilityCatalog PooFeaturePolicyStrategyBinding PooFeatureAdapterProjectionBinding)
 (def (feature-adapter-projection-binding catalog policy-strategy-binding)

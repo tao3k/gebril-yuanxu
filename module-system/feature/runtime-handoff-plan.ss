@@ -48,10 +48,9 @@
 (def +feature-runtime-handoff-manifest-kind+
   'yuanxu.feature-runtime-handoff-manifest.v1)
 
-(def (feature-runtime-handoff-value
-      (kind : :symbol) handoff-id adapter-requirement-id projection-request-id
-      contract-id contract-version schema-id)
-  (object<-alist
+(def (feature-runtime-handoff-value kind handoff-id adapter-requirement-id projection-request-id contract-id contract-version schema-id)
+  (using (kind : :symbol)
+    (object<-alist
    `((kind . ,kind)
      (schema-version . 1)
      (handoff-id . ,handoff-id)
@@ -59,10 +58,11 @@
      (projection-request-id . ,projection-request-id)
      (contract-id . ,contract-id)
      (contract-version . ,contract-version)
-     (projection-schema-id . ,schema-id))))
+     (projection-schema-id . ,schema-id)))))
 
-(def (feature-runtime-handoff-kind? value (expected-kind : :symbol)) => :boolean
-  (if (with-catch
+(def (feature-runtime-handoff-kind? value expected-kind)
+  (using (expected-kind : :symbol)
+    (if (with-catch
        (lambda (_failure) #f)
        (lambda ()
          (and (object? value)
@@ -74,7 +74,7 @@
               (.ref value 'contract-version)
               (.ref value 'projection-schema-id)
               #t)))
-    #t #f))
+    #t #f)))
 
 ;; define-feature-runtime-handoff-family
 ;;   : (-> Syntax Syntax)
@@ -126,18 +126,19 @@
           (feature-evidence-obligation? value))
     #t #f))
 
-(def (feature-runtime-handoff-diagnostic
-      (code : :symbol) (channel : :symbol) subject expected observed)
-  (object<-alist
+(def (feature-runtime-handoff-diagnostic code channel subject expected observed)
+  (using ((code : :symbol) (channel : :symbol))
+    (object<-alist
    `((kind . yuanxu.feature-runtime-handoff-diagnostic.v1)
      (code . ,code)
      (channel . ,channel)
      (subject . ,subject)
      (expected . ,expected)
-     (observed . ,observed))))
+     (observed . ,observed)))))
 
-(def (feature-runtime-handoff-invalid-diagnostics (handoffs : :list))
-  (filter-map
+(def (feature-runtime-handoff-invalid-diagnostics handoffs)
+  (using (handoffs : :list)
+    (filter-map
    (lambda (handoff)
      (and (not (feature-runtime-handoff? handoff))
           (feature-runtime-handoff-diagnostic
@@ -146,15 +147,17 @@
            handoff
            'poo-feature-runtime-handoff
            handoff)))
-   handoffs))
+   handoffs)))
 
-(def (feature-runtime-handoff-valid-values (handoffs : :list))
-  (filter-map
+(def (feature-runtime-handoff-valid-values handoffs)
+  (using (handoffs : :list)
+    (filter-map
    (lambda (handoff) (and (feature-runtime-handoff? handoff) handoff))
-   handoffs))
+   handoffs)))
 
-(def (feature-runtime-handoff-duplicate-diagnostics (handoffs : :list))
-  (let ((seen (make-hash-table))
+(def (feature-runtime-handoff-duplicate-diagnostics handoffs)
+  (using (handoffs : :list)
+    (let ((seen (make-hash-table))
         (duplicates (make-hash-table)))
     (reverse
      (fold
@@ -176,14 +179,15 @@
             (hash-put! seen handoff-id #t)
             diagnostics))))
       '()
-      handoffs))))
+      handoffs)))))
 
-(def (feature-runtime-handoff-index (items : :list) (id-slot : :symbol))
-  (let (index (make-hash-table))
+(def (feature-runtime-handoff-index items id-slot)
+  (using ((items : :list) (id-slot : :symbol))
+    (let (index (make-hash-table))
     (for-each
      (lambda (value) (hash-put! index (.ref value id-slot) value))
      items)
-    index))
+    index)))
 
 (def (feature-runtime-handoff-manifest (manifest-id : :symbol) (handoffs : :list))
   (let* ((valid-handoffs
@@ -254,38 +258,43 @@
     (list #f 'feature-runtime-handoff-manifest-rejected))
    (else (list #t #f))))
 
-(def (feature-runtime-handoff-contract-matches? (handoff :~ object?) (adapter-binding :~ object?)) => :boolean
-  (if (and (equal? (.ref handoff 'contract-id)
+(def (feature-runtime-handoff-contract-matches? handoff adapter-binding)
+  (using ((handoff :~ object?) (adapter-binding :~ object?))
+    (if (and (equal? (.ref handoff 'contract-id)
                    (.ref adapter-binding 'contract-id))
            (equal? (.ref handoff 'contract-version)
                    (.ref adapter-binding 'contract-version)))
-    #t #f))
+    #t #f)))
 
-(def (feature-runtime-handoff-schema-matches? (handoff :~ object?) (projection-binding :~ object?)) => :boolean
-  (if (equal? (.ref handoff 'projection-schema-id)
+(def (feature-runtime-handoff-schema-matches? handoff projection-binding)
+  (using ((handoff :~ object?) (projection-binding :~ object?))
+    (if (equal? (.ref handoff 'projection-schema-id)
               (.ref projection-binding 'schema-id))
-    #t #f))
+    #t #f)))
 
-(def (missing-handoff-adapter-diagnostic (handoff :~ object?) adapter-binding)
-  (and (not adapter-binding)
+(def (missing-handoff-adapter-diagnostic handoff adapter-binding)
+  (using (handoff :~ object?)
+    (and (not adapter-binding)
        (feature-runtime-handoff-diagnostic
         'missing-handoff-adapter-requirement
         (.ref handoff 'kind)
         (.ref handoff 'handoff-id)
         (.ref handoff 'adapter-requirement-id)
-        #f)))
+        #f))))
 
-(def (missing-handoff-projection-diagnostic (handoff :~ object?) projection-binding)
-  (and (not projection-binding)
+(def (missing-handoff-projection-diagnostic handoff projection-binding)
+  (using (handoff :~ object?)
+    (and (not projection-binding)
        (feature-runtime-handoff-diagnostic
         'missing-handoff-projection-request
         (.ref handoff 'kind)
         (.ref handoff 'handoff-id)
         (.ref handoff 'projection-request-id)
-        #f)))
+        #f))))
 
-(def (handoff-contract-mismatch-diagnostic (handoff :~ object?) adapter-binding)
-  (and adapter-binding
+(def (handoff-contract-mismatch-diagnostic handoff adapter-binding)
+  (using (handoff :~ object?)
+    (and adapter-binding
        (not (feature-runtime-handoff-contract-matches?
              handoff adapter-binding))
        (feature-runtime-handoff-diagnostic
@@ -293,10 +302,11 @@
         (.ref handoff 'kind)
         (.ref handoff 'handoff-id)
         handoff
-        adapter-binding)))
+        adapter-binding))))
 
-(def (handoff-schema-mismatch-diagnostic (handoff :~ object?) projection-binding)
-  (and projection-binding
+(def (handoff-schema-mismatch-diagnostic handoff projection-binding)
+  (using (handoff :~ object?)
+    (and projection-binding
        (not (feature-runtime-handoff-schema-matches?
              handoff projection-binding))
        (feature-runtime-handoff-diagnostic
@@ -304,21 +314,21 @@
         (.ref handoff 'kind)
         (.ref handoff 'handoff-id)
         (.ref handoff 'projection-schema-id)
-        (.ref projection-binding 'schema-id))))
+        (.ref projection-binding 'schema-id)))))
 
-(def (feature-one-runtime-handoff-diagnostics
-      (handoff :~ object?) adapter-binding projection-binding)
-  (filter-map
+(def (feature-one-runtime-handoff-diagnostics handoff adapter-binding projection-binding)
+  (using (handoff :~ object?)
+    (filter-map
    identity
    (list
     (missing-handoff-adapter-diagnostic handoff adapter-binding)
     (missing-handoff-projection-diagnostic handoff projection-binding)
     (handoff-contract-mismatch-diagnostic handoff adapter-binding)
-    (handoff-schema-mismatch-diagnostic handoff projection-binding))))
+    (handoff-schema-mismatch-diagnostic handoff projection-binding)))))
 
-(def (feature-resolved-runtime-handoff
-      (handoff :~ object?) (adapter-binding :~ object?) (projection-binding :~ object?))
-  (object<-alist
+(def (feature-resolved-runtime-handoff handoff adapter-binding projection-binding)
+  (using ((handoff :~ object?) (adapter-binding :~ object?) (projection-binding :~ object?))
+    (object<-alist
    `((kind . yuanxu.feature-resolved-runtime-handoff.v1)
      (handoff-kind . ,(.ref handoff 'kind))
      (handoff-id . ,(.ref handoff 'handoff-id))
@@ -328,10 +338,11 @@
      (provider-module-id . ,(.ref adapter-binding 'provider-module-id))
      (contract-id . ,(.ref adapter-binding 'contract-id))
      (contract-version . ,(.ref adapter-binding 'contract-version))
-     (projection-schema-id . ,(.ref projection-binding 'schema-id)))))
+     (projection-schema-id . ,(.ref projection-binding 'schema-id))))))
 
-(def (feature-resolve-runtime-handoffs (binding :~ object?) (manifest :~ object?))
-  (let ((adapter-index
+(def (feature-resolve-runtime-handoffs binding manifest)
+  (using ((binding :~ object?) (manifest :~ object?))
+    (let ((adapter-index
          (feature-runtime-handoff-index
           (.ref binding 'adapter-bindings) 'requirement-id))
         (projection-index
@@ -365,7 +376,7 @@
                   diagnostics))))
            (list '() '())
            (.ref manifest 'handoffs)))
-      (list (reverse (car state)) (reverse (cadr state))))))
+      (list (reverse (car state)) (reverse (cadr state)))))))
 
 ;; : (-> PooFeatureAdapterProjectionBinding PooFeatureRuntimeHandoffManifest PooFeatureRuntimeHandoffPlan)
 (def (feature-runtime-handoff-plan binding manifest)

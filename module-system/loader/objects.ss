@@ -27,23 +27,26 @@
 
 
 ;;; Boundary: wildcard source kind is explicit and does not inspect source values.
-(def (yuanxu-module-loader-source-kind-matches? (source-kind : :symbol) (source-ref :~ object?)) => :boolean
-  (if (or (eq? source-kind '*)
+(def (yuanxu-module-loader-source-kind-matches? source-kind source-ref)
+  (using ((source-kind : :symbol) (source-ref :~ object?))
+    (if (or (eq? source-kind '*)
           (eq? source-kind (yuanxu-module-source-ref-kind source-ref)))
-    #t #f))
+    #t #f)))
 
 ;;; Boundary: static loaders use source-ref equality, never path reads.
-(def (yuanxu-module-static-loader-find-entry (entries : :list) (source-ref :~ object?))
-  (find (lambda (entry)
+(def (yuanxu-module-static-loader-find-entry entries source-ref)
+  (using ((entries : :list) (source-ref :~ object?))
+    (find (lambda (entry)
           (yuanxu-module-source-ref=? (.get entry source) source-ref))
-        entries))
+        entries)))
 
 ;;; Boundary: static loader handler returns a descriptor or false.
-(def (yuanxu-module-static-loader-load (entries : :list) (source-ref :~ object?))
-  (let (entry (yuanxu-module-static-loader-find-entry entries source-ref))
+(def (yuanxu-module-static-loader-load entries source-ref)
+  (using ((entries : :list) (source-ref :~ object?))
+    (let (entry (yuanxu-module-static-loader-find-entry entries source-ref))
     (if entry
       (.get entry module)
-      #f)))
+      #f))))
 
 ;;; Boundary: static loaders are useful for manifests and tests before IO backends exist.
 (def (yuanxu-module-static-loader (loader-name : :symbol) (source-kind : :symbol) (entries : :list))
@@ -60,26 +63,29 @@
    source-ref))
 
 ;;; Boundary: successful receipt records the backend that produced the descriptor.
-(def (yuanxu-module-loaded-receipt (backend :~ object?) (source-ref :~ object?) (module :~ object?))
-  (make-instance ModuleLoadReceipt
+(def (yuanxu-module-loaded-receipt backend source-ref module)
+  (using ((backend :~ object?) (source-ref :~ object?) (module :~ object?))
+    (make-instance ModuleLoadReceipt
    source: source-ref module: module
    backend-name: (.get backend name)
    loaded?: #t code: 'loaded
-   metadata: (.get backend metadata)))
+   metadata: (.get backend metadata))))
 
 ;;; Boundary: missing loader receipts remain data until callers request strict loading.
-(def (yuanxu-module-missing-loader-receipt (source-ref :~ object?))
-  (make-instance ModuleLoadReceipt source: source-ref code: 'missing-loader
-    messages: '("poo module source was not loaded by any backend")))
+(def (yuanxu-module-missing-loader-receipt source-ref)
+  (using (source-ref :~ object?)
+    (make-instance ModuleLoadReceipt source: source-ref code: 'missing-loader
+    messages: '("poo module source was not loaded by any backend"))))
 
 ;;; Boundary: lazy metadata marks the deferred state as disabled-by-default.
-(def (yuanxu-lazy-loader-metadata (backends : :list) (metadata : :list))
-  (append
+(def (yuanxu-lazy-loader-metadata backends metadata)
+  (using ((backends : :list) (metadata : :list))
+    (append
    (list (cons 'mode 'lazy)
          (cons 'enabled? #f)
          (cons 'forced? #f)
          (cons 'backend-count (length backends)))
-   metadata))
+   metadata)))
 
 ;;; Boundary: lazy receipts are explicit non-load evidence, not failures.
 (def (yuanxu-lazy-load-source-receipt (backends : :list) (source-ref :~ object?) . maybe-metadata)

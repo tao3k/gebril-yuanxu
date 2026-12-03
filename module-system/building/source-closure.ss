@@ -14,8 +14,49 @@
 (export yuanxu-bootstrap-spec for-each-build-module build-module-dependencies
         yuanxu-bootstrap-contexts yuanxu-reader-contexts
         package-library-spec package-library-spec/source-context
+        call-with-source-closure-registry
         call-with-build-expansion-accounting
         call-with-build-stage)
+
+;; Evict temporary .ss module contexts added or shadowing compiled .ssi
+;; entries during a closure walk, restoring canonical .ssi entries once the
+;; walk finishes (unless keep? returns #t, e.g. for exe: targets that retain
+;; borrowed contexts for loader generation).
+(def (call-with-source-closure-registry (keep? : :procedure) (action : :procedure))
+  (let ((registry-before (hash-copy __module-registry)))
+    (dynamic-wind
+      void
+      action
+      (lambda ()
+        (unless (keep?)
+          (let ((evicted (make-hash-table-eq))
+                (keys (hash-keys __module-registry)))
+            (for-each
+              (lambda (key)
+                (cond
+                  ((hash-key? registry-before key)
+                   (let ((prev (hash-ref registry-before key))
+                         (cur (hash-get __module-registry key)))
+                     (unless (eq? prev cur)
+                       (when (and (module-context? cur)
+                                  (string? (module-context-path cur))
+                                  (string-suffix? ".ss" (module-context-path cur)))
+                         (hash-put! evicted cur #t)
+                         (hash-put! __module-registry key prev)))))
+                  (else
+                   (let (cur (hash-get __module-registry key))
+                     (when (and (module-context? cur)
+                                (string? (module-context-path cur))
+                                (string-suffix? ".ss" (module-context-path cur)))
+                       (hash-put! evicted cur #t)
+                       (hash-remove! __module-registry key))))))
+              keys)
+            (unless (zero? (hash-length evicted))
+              (for-each
+                (lambda (key)
+                  (when (hash-key? evicted key)
+                    (hash-remove! __module-registry key)))
+                (hash-keys __module-registry)))))))))
 
 (def (call-with-build-stage (stage : :symbol) (action : :procedure))
   (def verbosity (string->number (getenv "GERBIL_BUILD_VERBOSE" "0")))
@@ -85,8 +126,9 @@
           (importer (or source path) reload?))))
     (library-spec root package entries admit-context '() source-context)))
 
-(def (library-spec (root : :string) (package : :symbol) (entries : :list) (admit-context : :procedure) (excluded : :list) (source-context : :procedure))
-  (def prefix (string-append (symbol->string package) "/"))
+(def (library-spec root package entries admit-context excluded source-context)
+  (using ((root : :string) (package : :symbol) (entries : :list) (admit-context : :procedure) (excluded : :list) (source-context : :procedure))
+    (def prefix (string-append (symbol->string package) "/"))
   (def language (package-prelude-identity root))
   (def seen (make-hash-table-eq))
   (def paths (make-hash-table))
@@ -116,7 +158,7 @@
     (displayln "BUILD-STAGE library-spec return at=" (real-time)
                " seconds=" (- (real-time) started) " targets=" (length targets))
     (force-output))
-  (reverse targets))
+  (reverse targets)))
 
 (def (for-each-build-module root (visit : :procedure)
                            (seen (make-hash-table-eq))
@@ -135,7 +177,7 @@
       (if (and (prelude-context? prelude) (expander-context-id prelude))
         (cons prelude imports) imports)))
 
-(def (walk-build-modules root (visit : :procedure) (seen :~ hash-table?) (descend? : :procedure) (source-context : :procedure))
+(def (walk-build-modules root visit seen descend? source-context)
   ;; A caller walking several already imported roots may share this traversal's
   ;; visited set. It never survives an independent closure request.
   ;; Hoist the live frame into tail-call arguments. Repeated aliases previously
@@ -143,7 +185,8 @@
   ;; only when descending into a NEW context; no runtime metadata is mutated.
   ;; Postorder, shared seen identity, callbacks and continuation behavior remain
   ;; unchanged. No topology or successful check survives this invocation.
-  (let walk ((pending (list root)) (after #f) (frames '()))
+  (using ((visit : :procedure) (seen :~ hash-table?) (descend? : :procedure) (source-context : :procedure))
+    (let walk ((pending (list root)) (after #f) (frames '()))
     (if (null? pending)
       (begin
         (when after (visit after))
@@ -161,9 +204,9 @@
             (if (descend? value)
               (walk (build-module-dependencies value) value (cons (cons (cdr pending) after) frames))
               (begin (visit value) (walk (cdr pending) after frames)))))
-         (else (walk (cdr pending) after frames)))))))
+         (else (walk (cdr pending) after frames))))))))
 
-(def (runtime-prelude-owner (prelude :~ prelude-context?))
+(def (runtime-prelude-owner prelude)
   ;; Gerbil also constructs preludes directly, without registering the reverse
   ;; association made by core-module->prelude-context. Its constructor retains
   ;; the exact ordered module exports in the import payload. Check that complete
@@ -171,7 +214,8 @@
   ;; Neither path imports a module, initializes a language or adds a registry.
   ;; Path/ID hits are only candidates: source and compiled contexts can share
   ;; an ID, and reload can replace the path entry while the old context lives.
-  (def (owns? context) => :boolean
+  (using (prelude :~ prelude-context?)
+    (def (owns? context) => :boolean
     (if (and (module-context? context)
              (eq? (hash-get __module-registry context) prelude))
       #t #f))
@@ -202,7 +246,7 @@
                    (lambda (context registered)
                      (when (and (eq? registered prelude) (module-context? context))
                        (found context))) __module-registry)
-                 (error "prelude has no runtime module association" (expander-context-id prelude))))))))
+                 (error "prelude has no runtime module association" (expander-context-id prelude)))))))))
 ;; Empty only-in imports do not survive Gerbil's compiled graph. The reader
 ;; emits these role languages, so both paths retain their actual Contexts.
 (def role-language-roots '(:tao3k/yuanxu/module-system/source/module-prelude
@@ -228,13 +272,15 @@
   (collect-bootstrap-contexts bootstrap-roots observe-context))
 (def (yuanxu-reader-contexts (observe-context : :procedure))
   (collect-bootstrap-contexts reader-roots observe-context))
-(def (collect-bootstrap-contexts (root-names : :list) (observe-context : :procedure))
+(def (collect-bootstrap-contexts root-names observe-context)
   ;; Finish runtime imports before sharing DFS state. No observation window or
   ;; successful source check crosses a macro/initializer boundary here.
-  (def verbosity (string->number (getenv "GERBIL_BUILD_VERBOSE" "0")))
+  (using ((root-names : :list) (observe-context : :procedure))
+    (def verbosity (string->number (getenv "GERBIL_BUILD_VERBOSE" "0")))
   (def trace? (and verbosity (>= verbosity 2)))
-  (def (import-root (name : :symbol))
-    (let ((registered (and trace? (hash-get __module-registry name)))
+  (def (import-root name)
+    (using (name : :symbol)
+      (let ((registered (and trace? (hash-get __module-registry name)))
           (started (and trace? (real-time))))
       (let (context (core-import-module name))
         (when trace?
@@ -243,7 +289,7 @@
                        (- (real-time) started)
                        (expander-context-id context) (module-context-path context)))
           (newline) (force-output))
-        context)))
+        context))))
   (def roots
     (call-with-build-stage 'compiler-tool-imports
       (lambda () (map import-root root-names))))
@@ -264,7 +310,7 @@
               (hash-put! ids (expander-context-id context) context))
             seen))
         root-names roots)))
-  ids)
+  ids))
 (def (yuanxu-bootstrap-spec core-root)
   (using (core-root :~ string?)
     (let* ((root (string-append (path-strip-trailing-directory-separator (path-normalize core-root)) "/")) (seen (make-hash-table)) (rows '())

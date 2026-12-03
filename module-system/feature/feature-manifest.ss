@@ -28,16 +28,18 @@
 (def feature-manifest-index-storage-slot
   (gensym 'feature-manifest-index-storage))
 
-(def (feature-manifest-index-object (storage :~ hash-table?) (size : :integer))
-  (object<-alist
+(def (feature-manifest-index-object storage size)
+  (using ((storage :~ hash-table?) (size : :integer))
+    (object<-alist
    `((kind . feature-manifest-index)
      (size . ,size)
-     (,feature-manifest-index-storage-slot . ,storage))))
+     (,feature-manifest-index-storage-slot . ,storage)))))
 
-(def (feature-manifest-index-ref (index :~ object?) (feature-id : :symbol))
-  (hash-ref (.ref index feature-manifest-index-storage-slot)
+(def (feature-manifest-index-ref index feature-id)
+  (using ((index :~ object?) (feature-id : :symbol))
+    (hash-ref (.ref index feature-manifest-index-storage-slot)
             feature-id
-            #f))
+            #f)))
 
 (def (feature-manifest (descriptor :~ object?))
   (object<-alist
@@ -56,8 +58,9 @@
      (adapter-requirements . ,(.ref descriptor 'adapter-requirements))
      (projections . ,(.ref descriptor 'projections)))))
 
-(def (feature-manifest-option-diagnostics (manifest :~ object?) (diagnostics : :list))
-  (let ((feature-id (.ref manifest 'feature-id))
+(def (feature-manifest-option-diagnostics manifest diagnostics)
+  (using ((manifest :~ object?) (diagnostics : :list))
+    (let ((feature-id (.ref manifest 'feature-id))
         (seen (make-hash-table-eq)))
     (let loop ((schemas (.ref manifest 'option-schemas))
                (diagnostics diagnostics))
@@ -75,12 +78,13 @@
              (begin
                (hash-put! seen option-id #t)
                (loop rest diagnostics)))))
-        ([] diagnostics)))))
+        ([] diagnostics))))))
 
 ;;; Construction fold owns the only index mutation; the accumulator remains a
 ;;; plain value carrying manifests, diagnostics, and the unique identity count.
-(def (feature-manifest-fold-step (storage :~ hash-table?) (descriptor :~ object?) (state : :list))
-  (let* ((manifests (car state))
+(def (feature-manifest-fold-step storage descriptor state)
+  (using ((storage :~ hash-table?) (descriptor :~ object?) (state : :list))
+    (let* ((manifests (car state))
          (diagnostics (cadr state))
          (index-size (caddr state))
          (manifest (feature-manifest descriptor))
@@ -90,10 +94,11 @@
       (hash-put! storage feature-id manifest))
     (list (cons manifest manifests)
           (feature-manifest-option-diagnostics manifest diagnostics)
-          (if new-identity? (+ index-size 1) index-size))))
+          (if new-identity? (+ index-size 1) index-size)))))
 
-(def (feature-manifests+diagnostics (descriptors : :list))
-  (let* ((storage (make-hash-table-eq))
+(def (feature-manifests+diagnostics descriptors)
+  (using (descriptors : :list)
+    (let* ((storage (make-hash-table-eq))
          (state
           (fold
            (lambda (descriptor state)
@@ -102,7 +107,7 @@
            descriptors)))
     (values (reverse (car state))
             (reverse (cadr state))
-            (feature-manifest-index-object storage (caddr state)))))
+            (feature-manifest-index-object storage (caddr state))))))
 
 (def (feature-manifest-bundle (bundle-id : :symbol) (descriptors : :list))
   (let-values (((manifests structural-diagnostics manifest-index)

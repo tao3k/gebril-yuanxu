@@ -45,14 +45,16 @@
 (def YuanxuAuthoringObservation.
   (.ref YuanxuAuthoringObservationContract 'proto))
 
-(def (yuanxu-authoring-row-ref (row : :list) (key : :symbol))
-  (let (entry (assq key row))
+(def (yuanxu-authoring-row-ref row key)
+  (using ((row : :list) (key : :symbol))
+    (let (entry (assq key row))
     (if entry
       (cdr entry)
-      (error "missing source authoring observation field" key))))
+      (error "missing source authoring observation field" key)))))
 
-(def (yuanxu-authoring-observation-from-row (row : :list))
-  (let (detail (yuanxu-authoring-row-ref row 'detail))
+(def (yuanxu-authoring-observation-from-row row)
+  (using (row : :list)
+    (let (detail (yuanxu-authoring-row-ref row 'detail))
     (validate YuanxuAuthoringObservationContract
       (.o (:: @ YuanxuAuthoringObservation.)
           scope: (yuanxu-authoring-row-ref row 'scope)
@@ -63,10 +65,11 @@
           code: (yuanxu-authoring-row-ref detail 'code)
           recommendation: (yuanxu-authoring-row-ref detail 'recommendation)
           accepted?: #f
-          runtime-executed?: #f))))
+          runtime-executed?: #f)))))
 
-(def (yuanxu-authoring-observations-from-rows (rows : :list))
-  (map yuanxu-authoring-observation-from-row rows))
+(def (yuanxu-authoring-observations-from-rows rows)
+  (using (rows : :list)
+    (map yuanxu-authoring-observation-from-row rows)))
 
 (def (yuanxu-authoring-inline-prototype-datum-observations (scope : :symbol) datum)
   (yuanxu-authoring-observations-from-rows

@@ -63,8 +63,9 @@
   (let* ((profile ModuleAuthoringProfileContract)
          (executor (.ref (.ref profile 'responsibilities) 'executor))
          (role-value (.ref ModuleSourceRoleContract 'value-contract)))
-    (def (checks (descriptor :~ object?) (keys : :list))
-      (map (lambda (key) (make-owned-method-check descriptor key (.ref descriptor key))) keys))
+    (def (checks descriptor keys)
+      (using ((descriptor :~ object?) (keys : :list))
+        (map (lambda (key) (make-owned-method-check descriptor key (.ref descriptor key))) keys)))
     (append
       (checks profile '(.validate))
       (checks role-value '(.validation-fields prepared-validation))

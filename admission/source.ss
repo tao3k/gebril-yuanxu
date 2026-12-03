@@ -50,8 +50,9 @@
       (foldl (lambda (name value) (.ref value name)) candidate path)
       (append location path))))
 
-(def (source-contract-admit (contract :~ object?) (next : :procedure) candidate context)
-  (def (sources-current!)
+(def (source-contract-admit contract next candidate context)
+  (using ((contract :~ object?) (next : :procedure))
+    (def (sources-current!)
     (module-source-admit-current! (.get contract source-inputs)
       "configuration source changed"))
   (sources-current!)
@@ -69,8 +70,9 @@
           contract candidate classification '() #f failures context))))
   ;; Decoration sees original slot specifications; the receipt still describes
   ;; the normalized candidate and retains exact contextual child receipts.
-  (def (locate (failures : :list))
-    (map (cut (.get contract .locate-diagnostic) candidate <>) failures))
+  (def (locate failures)
+    (using (failures : :list)
+      (map (cut (.get contract .locate-diagnostic) candidate <>) failures)))
   ;; Complete locator checks inside collection, before the final replay.
   ;; Runtime .cc receives these eagerly evaluated values, not deferred hooks.
   (def classification-issues (locate (.get evidence classification diagnostics)))
@@ -89,7 +91,7 @@
              (object? context) (.slot? context 'admit-current))
     ((.get context admit-current)))
   (sources-current!)
-  result)
+  result))
 
 (define-type (SourceAdmissionContract. @ YuanxuContract.
                source-inputs .preflight .locate-diagnostic value-contract)

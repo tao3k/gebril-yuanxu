@@ -8,8 +8,9 @@ prelude: :gerbil/core
         (only-in :gerbil/runtime/init gerbil-load-expander!))
 (export module-binding-action module-binding-value)
 
-(def (call-with-module-binding (specifier : :symbol) (binding : :symbol) (consume : :procedure))
-  (let* ((language (core-import-module ':gerbil/core))
+(def (call-with-module-binding specifier binding consume)
+  (using ((specifier : :symbol) (binding : :symbol) (consume : :procedure))
+    (let* ((language (core-import-module ':gerbil/core))
          (collision? (ormap (lambda (entry) (eq? binding (module-export-name entry)))
                             (module-context-export language))))
     (parameterize ((current-expander-context
@@ -20,7 +21,7 @@ prelude: :gerbil/core
       (when collision? (core-expand '(import :gerbil/core)))
       (core-expand `(import (only-in ,specifier ,binding)))
       (import-module specifier #f #t)
-      (consume (eval-syntax binding)))))
+      (consume (eval-syntax binding))))))
 
 (def (module-binding-action (module : :string) (binding : :symbol)) => :procedure
   (def specifier (string->symbol (string-append ":" module)))

@@ -69,9 +69,10 @@
 ;; : (Parameter [Symbol])
 (def yuanxu-debug-active-call-path (make-parameter '()))
 
-(def (yuanxu-debug-elapsed-nanoseconds (started-jiffy : :integer))
-  (quotient (* (- (current-jiffy) started-jiffy) 1000000000)
-            (jiffies-per-second)))
+(def (yuanxu-debug-elapsed-nanoseconds started-jiffy)
+  (using (started-jiffy : :integer)
+    (quotient (* (- (current-jiffy) started-jiffy) 1000000000)
+            (jiffies-per-second))))
 
 (def (yuanxu-debug-operator-kind operator) => :symbol
   (cond ((procedure? operator) 'procedure)
@@ -83,17 +84,19 @@
         ((boolean? operator) 'boolean)
         (else 'other)))
 
-(def (yuanxu-debug-emit-call-receipt (receipt :~ object?) (port : :port))
-  (parameterize ((current-error-port port))
-    (DDT 'debug-call yuanxu-debug-call-receipt-sexp receipt)))
+(def (yuanxu-debug-emit-call-receipt receipt port)
+  (using ((receipt :~ object?) (port : :port))
+    (parameterize ((current-error-port port))
+    (DDT 'debug-call yuanxu-debug-call-receipt-sexp receipt))))
 
-(def (yuanxu-debug-raise-call-anomaly (receipt :~ object?))
-  (let (failure
+(def (yuanxu-debug-raise-call-anomaly receipt)
+  (using (receipt :~ object?)
+    (let (failure
         (YuanxuDebugCallAnomaly
          "Yuanxu debug call admission rejected the invocation"
          irritants: '()))
     (set! (YuanxuDebugCallAnomaly-receipt failure) receipt)
-    (raise failure)))
+    (raise failure))))
 
 ;;; This is the bounded adapter over upstream `traced-function`.  Upstream sees
 ;;; a zero-argument thunk returning only the symbol `returned`; raw arguments,

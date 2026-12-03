@@ -29,9 +29,10 @@ prelude: :gerbil/core
 (def declarations (make-hash-table))
 (def declaration-lock (make-mutex 'module-declarations))
 
-(def (publish-module-declaration! (owner : :symbol) (name : :symbol) value)
-  (with-lock declaration-lock
-    (lambda () (hash-put! declarations (cons owner name) value))))
+(def (publish-module-declaration! owner name value)
+  (using ((owner : :symbol) (name : :symbol))
+    (with-lock declaration-lock
+    (lambda () (hash-put! declarations (cons owner name) value)))))
 
 (defsyntax (define-yuanxu-module-declaration stx)
   (syntax-case stx ()

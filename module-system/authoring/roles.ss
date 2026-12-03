@@ -27,10 +27,9 @@
 (def ModuleAuthoringExecutor.
   (.o identity: 'module-authoring/default-executor))
 
-(def (yuanxu-module-source-role (identity-value : :symbol) (recommended-forms-value : :list)
-                                  (forbidden-slot-verbs-value : :list)
-                                  (forbidden-root-forms-value : :list) (freedom-value : :symbol))
-  (validate ModuleSourceRoleContract
+(def (yuanxu-module-source-role identity-value recommended-forms-value forbidden-slot-verbs-value forbidden-root-forms-value freedom-value)
+  (using ((identity-value : :symbol) (recommended-forms-value : :list) (forbidden-slot-verbs-value : :list) (forbidden-root-forms-value : :list) (freedom-value : :symbol))
+    (validate ModuleSourceRoleContract
     (.o (:: @ ModuleSourceRole.)
         identity: identity-value
         recommended-forms: recommended-forms-value
@@ -42,7 +41,7 @@
         forbid-raw-behavior-hooks?: #f
         forbid-raw-query-initializers?: #t
         repair-operators: '(? => =>.+ override)
-        freedom: freedom-value)))
+        freedom: freedom-value))))
 
 ;;; Role Profiles state the default engineering envelope.  They intentionally
 ;;; admit ordinary Scheme helpers; the Contract rejects only competing public

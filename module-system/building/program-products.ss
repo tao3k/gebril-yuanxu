@@ -54,8 +54,9 @@
 (def (resolve-make-target-inputs target (root : :string) (observe! : :procedure))
   (match target
     ([gxc: name [extra-inputs: inputs] . options]
-     (def (observe (input : :string))
-       (unless (and (not (path-absolute? input))
+     (def (observe input)
+       (using (input : :string)
+         (unless (and (not (path-absolute? input))
                     (andmap module-source-name? (string-split input #\/)))
          (error "Make extra input must be package-relative" input))
        (let walk ((directory root) (parts (string-split input #\/)))
@@ -67,7 +68,7 @@
                (let (file (path-normalize path))
                  (observe! (cons file (module-source-read file)))
                  file)
-               (walk path more)))))
+               (walk path more))))))
      [gxc: name [extra-inputs: (map observe inputs)] options ...])
     (else target)))
 

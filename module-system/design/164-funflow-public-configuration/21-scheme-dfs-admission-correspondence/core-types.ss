@@ -52,13 +52,14 @@
 (.defgeneric (yuanxu-contract-admit contract candidate context)
   slot: .admit)
 
-(def (yuanxu-evidence-object? value (expected-kind : :symbol) (required-slots : :list)) => :boolean
-  (if (and (object? value)
+(def (yuanxu-evidence-object? value expected-kind required-slots)
+  (using ((expected-kind : :symbol) (required-slots : :list))
+    (if (and (object? value)
            (every (cut .slot? value <>) required-slots)
            (eq? (.ref value 'kind) expected-kind)
            (boolean? (.ref value 'accepted?))
            (list? (.ref value 'diagnostics)))
-    #t #f))
+    #t #f)))
 
 (def (yuanxu-type-identity? value) => :boolean
   (if (or (symbol? value)
@@ -162,15 +163,17 @@
 ;; YuanxuType. makes classification the primary operation.  element? and
 ;; validate remain the upstream Type protocol and are derived from one
 ;; evidence-bearing classification decision.
-(def (yuanxu-type-element? (type :~ object?) candidate) => :boolean
-  (yuanxu-classification-evidence-accepted?
-   (yuanxu-type-classify type candidate #f)))
+(def (yuanxu-type-element? type candidate)
+  (using (type :~ object?)
+    (yuanxu-classification-evidence-accepted?
+   (yuanxu-type-classify type candidate #f))))
 
-(def (yuanxu-type-validate (type :~ object?) candidate)
-  (let (evidence (yuanxu-type-classify type candidate #f))
+(def (yuanxu-type-validate type candidate)
+  (using (type :~ object?)
+    (let (evidence (yuanxu-type-classify type candidate #f))
     (if (yuanxu-classification-evidence-accepted? evidence)
       candidate
-      (raise-type-error type candidate (.ref evidence 'diagnostics)))))
+      (raise-type-error type candidate (.ref evidence 'diagnostics))))))
 
 ;;; Typeclass boundary: derive element and validation behavior from one classification protocol.
 (define-type (YuanxuType. @ Type. identity .classify)
@@ -183,8 +186,9 @@
 (def (yuanxu-contract-empty-obligations _candidate _context) => :null
   '())
 
-(def (yuanxu-contract-admit-evidence (contract :~ object?) (identity : :symbol) candidate context)
-  (let* ((classification
+(def (yuanxu-contract-admit-evidence contract identity candidate context)
+  (using ((contract :~ object?) (identity : :symbol))
+    (let* ((classification
           (yuanxu-type-classify contract candidate context))
          (_checked
           (unless (and (yuanxu-classification-evidence? classification)
@@ -208,17 +212,19 @@
      obligation-evidence
      (and classification-ok? obligations-ok?)
      diagnostics
-     context)))
+     context))))
 
-(def (yuanxu-contract-element? (contract :~ object?) candidate) => :boolean
-  (yuanxu-validation-evidence-accepted?
-   (yuanxu-contract-admit contract candidate #f)))
+(def (yuanxu-contract-element? contract candidate)
+  (using (contract :~ object?)
+    (yuanxu-validation-evidence-accepted?
+   (yuanxu-contract-admit contract candidate #f))))
 
-(def (yuanxu-contract-validate (contract :~ object?) candidate)
-  (let (evidence (yuanxu-contract-admit contract candidate #f))
+(def (yuanxu-contract-validate contract candidate)
+  (using (contract :~ object?)
+    (let (evidence (yuanxu-contract-admit contract candidate #f))
     (if (yuanxu-validation-evidence-accepted? evidence)
       candidate
-      (raise-type-error contract candidate (.ref evidence 'diagnostics)))))
+      (raise-type-error contract candidate (.ref evidence 'diagnostics))))))
 
 ;;; Contract algebra: combine classification with pure obligations into one admission receipt.
 (define-type (YuanxuContract. @ YuanxuType.
@@ -228,8 +234,9 @@
   .element?: (cut yuanxu-contract-element? @ <>)
   .validate: (cut yuanxu-contract-validate @ <>))
 
-(def (yuanxu-predicate-classifier (identity :~ yuanxu-type-identity?) (predicate : :procedure)) => :procedure
-  (lambda (candidate context)
+(def (yuanxu-predicate-classifier identity predicate)
+  (using ((identity :~ yuanxu-type-identity?) (predicate : :procedure))
+    (lambda (candidate context)
     (let (accepted? (predicate candidate))
       (yuanxu-classification-evidence
        identity
@@ -241,18 +248,19 @@
           (.o kind: 'yuanxu.type.classification-failure
               type-identity: identity
               reason: 'predicate-rejected)))
-       context))))
+       context)))))
 
 ;;; Predicate Types specialize the upstream boolean protocol without weakening
 ;;; POO refinement. A descriptor extended with a different classifier falls
 ;;; back to the evidence path, so `.cc` keeps one authoritative semantic
 ;;; decision while unrefined primitive checks avoid receipt allocation.
-(def (yuanxu-predicate-type-element? (type :~ object?) candidate) => :boolean
-  (if (if (eq? (.ref type '.classify)
+(def (yuanxu-predicate-type-element? type candidate)
+  (using (type :~ object?)
+    (if (if (eq? (.ref type '.classify)
                (.ref type '.predicate-classify))
         ((.ref type '.predicate) candidate)
         (yuanxu-type-element? type candidate))
-    #t #f))
+    #t #f)))
 
 (define-type (YuanxuPredicateType. @ YuanxuType.
                                     identity
@@ -279,8 +287,9 @@
 
 ;;; Object responsibility admission delegates every slot to its Contract.
 ;;; The map is a POO value; inherited map slots follow upstream precedence.
-(def (yuanxu-responsibility-evidence candidate context (responsibilities :~ object?) (slot : :symbol))
-  (if (.slot? candidate slot)
+(def (yuanxu-responsibility-evidence candidate context responsibilities slot)
+  (using ((responsibilities :~ object?) (slot : :symbol))
+    (if (.slot? candidate slot)
     (.cc (yuanxu-contract-admit (.ref responsibilities slot)
                                 (.ref candidate slot) context)
          'responsibility slot)
@@ -291,10 +300,11 @@
       (.cc (yuanxu-validation-evidence
             (.ref (.ref responsibilities slot) 'identity) #f classification '()
             #f (.ref classification 'diagnostics) context)
-           'responsibility slot))))
+           'responsibility slot)))))
 
-(def (yuanxu-object-admit (descriptor :~ object?) candidate context)
-  (let* ((classification (yuanxu-type-classify descriptor candidate context))
+(def (yuanxu-object-admit descriptor candidate context)
+  (using (descriptor :~ object?)
+    (let* ((classification (yuanxu-type-classify descriptor candidate context))
          (_checked
           (unless (and (yuanxu-classification-evidence? classification)
                        (eq? (.ref descriptor 'identity)
@@ -323,21 +333,22 @@
           (and (yuanxu-classification-evidence-accepted? classification)
                (null? failures))
           (append (.ref classification 'diagnostics) failures) context)
-         'responsibility-evidence evidence)))
+         'responsibility-evidence evidence))))
 
 ;;; Protocol boundary: responsibility admission walks the descriptor-owned slot map.
 (define-type (YuanxuResponsibilityContract. @ YuanxuContract. responsibilities)
   .admit: (cut yuanxu-object-admit @ <> <>))
 
 ;;; Domain declarations inherit this runtime prototype-aware responsibility contract.
-(def (poo-type-classify (identity :~ yuanxu-type-identity?) (proto :~ object?) candidate context)
-  (let (accepted?
+(def (poo-type-classify identity proto candidate context)
+  (using ((identity :~ yuanxu-type-identity?) (proto :~ object?))
+    (let (accepted?
         (and (object? candidate)
              (if (memq proto (compute-precedence-list! candidate)) #t #f)))
     (yuanxu-classification-evidence
      identity candidate accepted?
      (if accepted? '()
-       (list (.o kind: 'prototype-mismatch type-identity: identity))) context)))
+       (list (.o kind: 'prototype-mismatch type-identity: identity))) context))))
 
 ;;; Invariant: runtime objects must prove prototype ancestry before slot obligations run.
 (define-type (YuanxuObjectContract. @ YuanxuResponsibilityContract.

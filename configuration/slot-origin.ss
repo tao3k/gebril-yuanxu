@@ -46,9 +46,10 @@
 (defstruct slot-sources (visible observed opaque?) final: #t)
 ;; A runtime assignment or an unknown winning specification stops attribution.
 ;; Retain observed ancestor specifications for conservative currentness checks.
-(def (slot-origins (object :~ object?) (name : :symbol))
+(def (slot-origins object name)
   ;; Walk the public C4 snapshot and query just this name on each prototype.
-  (def precedence (compute-precedence-list! object))
+  (using ((object :~ object?) (name : :symbol))
+    (def precedence (compute-precedence-list! object))
   (def assigned? (object-slot-assigned? object name))
   (let loop ((parents precedence)
              (visible '()) (observed '()) (open? (not assigned?)) (declared? assigned?))
@@ -65,12 +66,13 @@
                 (cons spec observed) open? #t))
          ((or method? declaration?)
           (loop (cdr parents) visible observed #f #t))
-         (else (loop (cdr parents) visible observed open? declared?)))))))
+         (else (loop (cdr parents) visible observed open? declared?))))))))
 
 ;; Walk the requested object path only. Keep the deepest known declaration;
 ;; A known ancestor cannot supply an exact locator for an opaque child write.
-(def (field-slot-origins object (path : :list))
-  (let walk ((value object) (tail path) (found '()))
+(def (field-slot-origins object path)
+  (using (path : :list)
+    (let walk ((value object) (tail path) (found '()))
     (if (or (null? tail) (not (object? value))) found
       (let* ((name (car tail)) (sources (slot-origins value name))
              (here (slot-sources-visible sources))
@@ -82,14 +84,15 @@
                      here)
                     (else found))))
         (if (or (null? (cdr tail)) (not (.slot? value name))) next
-          (walk (.ref value name) (cdr tail) next))))))
+          (walk (.ref value name) (cdr tail) next)))))))
 
-(def (admit-origins! (origins : :list))
+(def (admit-origins! origins)
   ;; A specification's retained inputs are data. Share physical observations
   ;; across inherited specifications here, ending BEFORE any slot getter runs.
   ;; In particular, the recursive path walker below must stay outside this
   ;; window: an intermediate getter may mutate source or perform other effects.
-  (unless (null? origins)
+  (using (origins : :list)
+    (unless (null? origins)
     (call-with-module-source-read-cache
       (lambda ()
         (for-each
@@ -97,7 +100,7 @@
             (unless (every (lambda (entry) (string? (cdr entry))) (located-slot-inputs spec))
               (error "Scheme configuration source unavailable" (located-slot-location spec)))
             (module-source-admit-current! (located-slot-inputs spec)
-              "Scheme configuration source changed")) origins)))))
+              "Scheme configuration source changed")) origins))))))
 (def (admit-field-sources! object (paths : :list))
   (for-each
     (lambda (path)
@@ -108,11 +111,12 @@
             (walk (.ref value (car tail)) (cdr tail)))))) paths))
 
 ;; Expose a value projection, never the private snapshot or mutable specification.
-(def (origin-value (spec : located-slot))
-  (let (row (located-slot-location spec))
+(def (origin-value spec)
+  (using (spec : located-slot)
+    (let (row (located-slot-location spec))
     (.o kind: 'scheme-slot source: (cadr row)
         line: (caddr row) column: (cadddr row)
-        operation: (list-ref row 4))))
+        operation: (list-ref row 4)))))
 (def (field-slot-origins/value object (path : :list))
   (let (origins (field-slot-origins object path))
     (admit-origins! origins)

@@ -162,8 +162,9 @@
                             edge-kinds
                             '())))
 
-(def (edge-pairs-by-kinds/rev (edges : :list) (edge-kinds : :list) (pairs-rev : :list))
-  (fold
+(def (edge-pairs-by-kinds/rev edges edge-kinds pairs-rev)
+  (using ((edges : :list) (edge-kinds : :list) (pairs-rev : :list))
+    (fold
    (lambda (edge pairs)
      (if (symbol-member? (yuanxu-graph-edge-kind edge) edge-kinds)
        (cons (list (yuanxu-graph-edge-from edge)
@@ -171,7 +172,7 @@
              pairs)
        pairs))
    pairs-rev
-   edges))
+   edges)))
 
 (def (edge-targets-by-kinds (graph-value :~ yuanxu-graph?) (edge-kinds : :list))
   (reverse
@@ -179,21 +180,23 @@
                               edge-kinds
                               '())))
 
-(def (edge-targets-by-kinds/rev (edges : :list) (edge-kinds : :list) (ids-rev : :list))
-  (fold
+(def (edge-targets-by-kinds/rev edges edge-kinds ids-rev)
+  (using ((edges : :list) (edge-kinds : :list) (ids-rev : :list))
+    (fold
    (lambda (edge ids)
      (if (symbol-member? (yuanxu-graph-edge-kind edge) edge-kinds)
        (cons (yuanxu-graph-edge-to edge) ids)
        ids))
    ids-rev
-   edges))
+   edges)))
 
 (def (undeclared-edge-pairs/rev (edges : :list) (node-ids : :list) (pairs-rev : :list))
   (undeclared-edge-pairs/indexed/rev
    edges (ids->membership-index node-ids) pairs-rev))
 
-(def (undeclared-edge-pairs/indexed/rev (edges : :list) (node-index :~ hash-table?) (pairs-rev : :list))
-  (fold
+(def (undeclared-edge-pairs/indexed/rev edges node-index pairs-rev)
+  (using ((edges : :list) (node-index :~ hash-table?) (pairs-rev : :list))
+    (fold
    (lambda (edge pairs)
      (if (and (hash-key? node-index (yuanxu-graph-edge-from edge))
               (hash-key? node-index (yuanxu-graph-edge-to edge)))
@@ -202,10 +205,11 @@
                    (yuanxu-graph-edge-to edge))
              pairs)))
    pairs-rev
-   edges))
+   edges)))
 
-(def (select-ids (predicate : :procedure) (ids : :list))
-  (filter predicate ids))
+(def (select-ids predicate ids)
+  (using ((predicate : :procedure) (ids : :list))
+    (filter predicate ids)))
 
 (def (remove-ids (ids-to-remove : :list) (ids : :list))
   (let (remove-index (ids->membership-index ids-to-remove))
@@ -223,21 +227,25 @@
   (let (id-index (ids->membership-index ids))
     (if (every (lambda (id) (hash-key? id-index id)) subset) #t #f)))
 
-(def (ids->membership-index (ids : :list))
-  (let (index (make-hash-table))
+(def (ids->membership-index ids)
+  (using (ids : :list)
+    (let (index (make-hash-table))
     (for-each (lambda (id) (hash-put! index id #t)) ids)
-    index))
+    index)))
 
-(def (edge-source-index (edges : :list))
-  (let (index (make-hash-table))
+(def (edge-source-index edges)
+  (using (edges : :list)
+    (let (index (make-hash-table))
     (for-each
      (lambda (edge)
        (hash-put! index (yuanxu-graph-edge-from edge) #t))
      edges)
-    index))
+    index)))
 
-(def (id-member? id (ids : :list)) => :boolean
-  (if (any (lambda (candidate) (equal? id candidate)) ids) #t #f))
+(def (id-member? id ids)
+  (using (ids : :list)
+    (if (any (lambda (candidate) (equal? id candidate)) ids) #t #f)))
 
-(def (symbol-member? (id : :symbol) (ids : :list)) => :boolean
-  (if (any (lambda (candidate) (eq? id candidate)) ids) #t #f))
+(def (symbol-member? id ids)
+  (using ((id : :symbol) (ids : :list))
+    (if (any (lambda (candidate) (eq? id candidate)) ids) #t #f)))

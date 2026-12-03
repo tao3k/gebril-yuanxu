@@ -111,21 +111,24 @@
 ;; direct POO overrides onto the selected source scope, retaining that source's
 ;; prototypes and exact Contract declarations instead of importing another
 ;; evaluation context's ancestors. Ordinary scope admission still runs after it.
-(def (bind-package-scope (source-scope :~ object?) (package-scope :~ object?))
-  (.mix slots: (object-slots package-scope)
-        defaults: (object-defaults package-scope) source-scope))
+(def (bind-package-scope source-scope package-scope)
+  (using ((source-scope :~ object?) (package-scope :~ object?))
+    (.mix slots: (object-slots package-scope)
+        defaults: (object-defaults package-scope) source-scope)))
 ;; Attribute effect boundaries without retaining their results or source reads.
-(def (observe-link-stage stage (thunk : :procedure) (current! #f))
+(def (observe-link-stage stage thunk (current! #f))
   ;; Scope callbacks are separate effect boundaries. The check after a
   ;; successful callback runs before a later Contract/factory can restore its
   ;; changed source. Exceptions retain their original cause; no result or
   ;; currentness verdict is retained. Metadata selection does not call this
   ;; guarded business-scope path.
-  (def stage-name (if (pair? stage) (car stage) stage))
-  (def (check! (boundary : :symbol))
-    (when current!
+  (using (thunk : :procedure)
+    (def stage-name (if (pair? stage) (car stage) stage))
+  (def (check! boundary)
+    (using (boundary : :symbol)
+      (when current!
       (module-source-measure-operation (list 'scope-current stage-name boundary)
-        (lambda () (call-with-module-source-fresh-reads current!)))))
+        (lambda () (call-with-module-source-fresh-reads current!))))))
   (def (invoke)
     (check! 'before-body)
     (let (value (module-source-measure-operation stage-name
@@ -163,11 +166,12 @@
                         (raise cause)))
                     (lambda () (observer (list 'link-stage-end stage) 1))))))
           (check! 'after-observer)
-          value))))))
+          value)))))))
 ;; Capture the callback body only. Selection guards and observer delivery keep
 ;; their own checks and never become the callback's local dependencies.
-(def (observe-supported-link-stage stage (action : :procedure) (current! : :procedure) (retain! : :procedure))
-  (observe-link-stage stage
+(def (observe-supported-link-stage stage action current! retain!)
+  (using ((action : :procedure) (current! : :procedure) (retain! : :procedure))
+    (observe-link-stage stage
     (lambda ()
       (call-with-collected-module-sources
         (lambda (sources-current!)
@@ -180,17 +184,19 @@
                            reads-current!)
                          (sources-current!)))
               results)))))
-    current!))
+    current!)))
 
-(def (module-id-parts (id : :symbol))
-  (let (parts (string-split (symbol->string id) #\/))
+(def (module-id-parts id)
+  (using (id : :symbol)
+    (let (parts (string-split (symbol->string id) #\/))
     (unless (and (pair? parts)
                  (andmap (lambda (part) (and (> (string-length part) 0)
                                              (not (member part '("." ".."))))) parts))
       (error "invalid qualified module identity" id))
-    (map string->symbol parts)))
-(def (scope-tree (rows : :list) (resolve : :procedure))
-  (let (names (delete-duplicates/hash (map caar rows) from-end?: #t))
+    (map string->symbol parts))))
+(def (scope-tree rows resolve)
+  (using ((rows : :list) (resolve : :procedure))
+    (let (names (delete-duplicates/hash (map caar rows) from-end?: #t))
     ;; Index only immutable namespace metadata. Original row occurrences remain
     ;; in source order; no scope resolver, Contract or business role runs here.
     ;; Native ordered maps avoid scanning every sibling for each cold name.
@@ -212,7 +218,7 @@
              (if leaf (resolve leaf) (.o))))
           (else (scope-tree (map (lambda (row) (cons (cdar row) (cdr row))) children)
                             resolve)))))
-     keys: names)))
+     keys: names))))
 ;; Compare native declaration facts before projecting qualified identities.
 ;; Relabeling must never hide a forged owner or a changed dependency contract.
 (def (module-program-feature value (owner : :symbol) (name : :symbol) (expected : :list) (id : :symbol) (qualified : :symbol) (constraints : :list))
@@ -287,8 +293,9 @@
                            build-selection: (build-selection #f))
   (load-module-source source publication-reader module-view make-publication-reader
     build-selection))
-(def (load-module-source source publication-reader module-view (reader-maker : :procedure) build-selection)
-  (when (current-module-build-phase?)
+(def (load-module-source source publication-reader module-view reader-maker build-selection)
+  (using (reader-maker : :procedure)
+    (when (current-module-build-phase?)
     (error "Module build phase cannot reload the root module selection"))
   (if (and (string? source) (not publication-reader))
      (let ((reader #f) (context-construction-intact? (object-construction-current?)))
@@ -296,8 +303,9 @@
        ;; the runtime interpreter and its Gerbil support on the first publication
        ;; demand, not while enumerating names or making inert module views.
        ;; This is the SAME reader/session, never a second Graph or approval.
-       (def (reader-ref (slot : :symbol))
-         (unless reader
+       (def (reader-ref slot)
+         (using (slot : :symbol)
+           (unless reader
            (unless (original-current? (.ref context 'generation))
              (error "stale module scope generation" (.ref context 'generation)))
            (set! reader (module-source-measure-operation 'reader-bootstrap reader-maker))
@@ -308,7 +316,7 @@
            ;; crosses that boundary, even before the first candidate is read.
            (unless (original-current? (.ref context 'generation))
              (error "stale module scope generation" (.ref context 'generation))))
-         (.ref reader slot))
+         (.ref reader slot)))
        (def context
          (module-source-measure-operation 'directory-context
            (lambda ()
@@ -345,7 +353,7 @@
        (if (string? source)
          (module-directory-context source publication-reader
            build-selection: build-selection) source)
-       #f #f module-view)))
+       #f #f module-view))))
 (def (link-module-context context-value (realization #f) (original-graph #f) (module-view #f)
                           (source-publications #f) (source-prepared #f) (read-located #f)
                           (location-current? #f) (candidate-read #f) (candidate-location-current? #f)
@@ -379,10 +387,11 @@
                  (entry (and (symbol? id) (hash-get prepared id))))
             (and entry (eq? input (linked-preparation-value entry))
                  (linked-preparation-metadata entry))))))
-    (def (with-source-metadata (entries : :list) (inputs : :list) (action : :procedure) (input-state prepared-input-state) (protect? : :boolean := #f) (fallback action))
+    (def (with-source-metadata entries inputs action (input-state prepared-input-state) (protect? #f) (fallback action))
       ;; Only native compiler metadata is passed by source/build. Callback,
       ;; observer, custom Context and realized-package routes keep fresh guards.
-      (def closed?
+      (using ((entries : :list) (inputs : :list) (action : :procedure) (protect? : :boolean))
+        (def closed?
         (and (not realization) input-metadata-state reader-read-only-current?
              (not (current-module-source-observer)) (owned-read-function-scope?)
              (object-construction-current?) paired-context-current? (paired-context-current?)
@@ -438,9 +447,10 @@
                     (let (frame (make-protected-source-frame roots
                                   (lambda () (source-current?))))
                       (parameterize ((protected-preparations frame))
-                        (call-with-module-source-read-cache action))))))))))))
-    (def (with-prepared-guards (graph :~ object?) selection (inputs : :list) (checks : :list) input-state closed fallback)
-      (def (check-selected!) ((.ref graph 'admit-current)))
+                        (call-with-module-source-read-cache action)))))))))))))
+    (def (with-prepared-guards graph selection inputs checks input-state closed fallback)
+      (using ((graph :~ object?) (inputs : :list) (checks : :list))
+        (def (check-selected!) ((.ref graph 'admit-current)))
       (def (check-inputs!) (for-each (lambda (guard) (guard)) checks))
       ;; Verify the original linker-owned guard before permitting it in the
       ;; same fixed window. An override keeps the independent guard sequence.
@@ -471,7 +481,7 @@
           (lambda () (check-selected!) (check-inputs!)) input-state #t))
        (else
         (check-selected!)
-        (with-source-metadata '() inputs check-inputs! input-state #t))))
+        (with-source-metadata '() inputs check-inputs! input-state #t)))))
     (def (refuse-candidate-location!)
       (set! failed? #t)
       (error "stale module location generation" generation-value))
@@ -601,8 +611,9 @@
             (lambda ()
               (check-source-current!)
               (check-publications-current!)))))))
-    (def (current! (origin : :symbol := 'link-current))
-      (when failed? (error "module scope session was refused" generation-value))
+    (def (current! (origin 'link-current))
+      (using (origin : :symbol)
+        (when failed? (error "module scope session was refused" generation-value))
       (module-source-measure-operation 'link-current
         (lambda ()
           (parameterize ((current-module-source-phase origin))
@@ -612,13 +623,14 @@
                   ;; Each occurrence authenticates its original issued MOP graph.
                   ;; Only the nested filesystem observations may share bytes.
                   check-current!))))))
-      (when (selection-tail) (set-box! (selection-tail) #f)))
+      (when (selection-tail) (set-box! (selection-tail) #f))))
     ;; A direct package projection may specialize its owner's scope. Select
     ;; only this owner's results; never borrow a consumer's dependency scope.
     ;; A package contributes POO overrides to the source-owned scope. It must
     ;; not replace the source declaration merely to inject realized values.
-    (def (realized-scope (owner : :symbol) (baseline :~ object?))
-      (if (not realization) baseline
+    (def (realized-scope owner baseline)
+      (using ((owner : :symbol) (baseline :~ object?))
+        (if (not realization) baseline
         (let (scopes
                (filter-map
                 (lambda (request)
@@ -629,9 +641,10 @@
                 (.ref original-graph 'external-packages)))
           (cond ((null? scopes) baseline)
                 ((null? (cdr scopes)) (bind-package-scope baseline (car scopes)))
-                (else (error "multiple realized scopes for one publication" owner))))))
-    (def (bind-exports (scope :~ object?) (baseline :~ object?) (owner : :symbol) (selection-value :~ object?))
-      (if (not (.slot? baseline 'admissions)) scope
+                (else (error "multiple realized scopes for one publication" owner)))))))
+    (def (bind-exports scope baseline owner selection-value)
+      (using ((scope :~ object?) (baseline :~ object?) (owner : :symbol) (selection-value :~ object?))
+        (if (not (.slot? baseline 'admissions)) scope
         (let* ((declarations (.ref baseline 'admissions))
                (names (.all-slots declarations))
                ;; A config-shaped internal value is not a declared public
@@ -653,10 +666,12 @@
                                 ((.ref value '.bind-publication)
                                  (lambda () (export-publication (list selection-value owner name)))
                                  owner name (and realization (.ref realization 'admit-current))))))))) names)))
-          (if (null? bindings) scope (.+ scope (object<-alist bindings))))))
-    (def (eligible! (id : :symbol) (path : :list) (location-only? : :boolean := #f) (candidate-location? : :boolean := #f))
-      (def (entry! (origin : :symbol))
-        (if (not location-only?) (current! origin)
+          (if (null? bindings) scope (.+ scope (object<-alist bindings)))))))
+    (def (eligible! id path (location-only? #f) (candidate-location? #f))
+      (using ((id : :symbol) (path : :list) (location-only? : :boolean) (candidate-location? : :boolean))
+        (def (entry! origin)
+        (using (origin : :symbol)
+          (if (not location-only?) (current! origin)
           ;; This factory-owned operation reads only parsed intent, runtime
           ;; metadata policy and directory observations. Prior publications are
           ;; NOT its dependencies. The reader checks their complete support
@@ -668,7 +683,7 @@
                         (candidate-location-current? generation-value id)
                         (location-current? generation-value))
                 (set! failed? #t)
-                (error "stale module location generation" generation-value))))))
+                (error "stale module location generation" generation-value)))))))
       (entry! 'eligibility)
       (when (memq id (.ref context-value 'denied-modules))
         (error "required module disabled" (reverse (cons id path))
@@ -679,11 +694,12 @@
           (error "module is outside selected source policy" (reverse (cons id path))))
         ;; Dynamic eligibility may run author code. Refuse a changed source
         ;; before reading its publication, not after initialization has run.
-        (entry! 'eligibility-after-policy)))
-    (def (publication-for (id : :symbol))
+        (entry! 'eligibility-after-policy))))
+    (def (publication-for id)
       ;; Only the runtime paired reader can execute this closed prefix. A custom
       ;; Context/reader keeps its full independent effect-boundary guards.
-      (if (and candidate-read paired-context-current? location-current?
+      (using (id : :symbol)
+        (if (and candidate-read paired-context-current? location-current?
                (paired-context-current?) (module-publication-contract-current?)
                (yuanxu-module-source-ref-construction-current?)
                (not (hash-key? publications id)))
@@ -717,12 +733,13 @@
             (when (and (selection-tail) (unbox (selection-tail)))
               (current! 'publication-continuation-before-location))
             (eligible! id '() #t)))
-        (begin (eligible! id '()) (publication/eligible id)))))
-    (def (publication/eligible (id : :symbol) (prefix #f))
+        (begin (eligible! id '()) (publication/eligible id))))))
+    (def (publication/eligible id (prefix #f))
       ;; Internal continuation of eligible!: callers below perform only private
       ;; hash lookups between admission and this lookup. No second source guard
       ;; is needed until a reader, validator or scope factory actually runs.
-      (if (hash-key? publications id) (hash-ref publications id)
+      (using (id : :symbol)
+        (if (hash-key? publications id) (hash-ref publications id)
         (let* ((locate
                 (lambda ()
                   (when prefix (prefix))
@@ -756,9 +773,10 @@
             (set-box! (selection-tail) #t)
             (current! 'publication-admitted))
           (hash-put! publications id record)
-          record)))
-    (def (resolve-linked-selection (roots : :list))
-      (with-catch
+          record))))
+    (def (resolve-linked-selection roots)
+      (using (roots : :list)
+        (with-catch
        (lambda (exception) (set! failed? #t) (raise exception))
        (lambda ()
          (current! 'graph-before)
@@ -805,15 +823,17 @@
                    (and intact? (object-construction-current?)
                         (module-source-object-policy (list graph)))))
                (hash-put! graphs roots selection)
-               selection)))))
-    (def (resolve-selection-graph (roots : :list))
-      (linked-selection-graph (resolve-linked-selection roots)))
+               selection))))))
+    (def (resolve-selection-graph roots)
+      (using (roots : :list)
+        (linked-selection-graph (resolve-linked-selection roots))))
     (def (selection-roots)
       (if (.slot? context-value 'loader-roots)
         (.ref context-value 'loader-roots)
         (.ref context-value 'selected)))
-    (def (link (id : :symbol) (path : :list) (graph :~ object?))
-      (eligible! id path)
+    (def (link id path graph)
+      (using ((id : :symbol) (path : :list) (graph :~ object?))
+        (eligible! id path)
       (cond
        ((hash-key? active id) (error "module dependency cycle" (reverse (cons id path))))
        ((hash-key? cache id) (hash-ref cache id))
@@ -909,9 +929,10 @@
                (unless assembly-closed? (current! 'scope-linked))
                (hash-put! cache id record)
                record)))
-         (lambda () (hash-remove! active id))))))
-    (def (resolve (id : :symbol))
-      (with-catch
+         (lambda () (hash-remove! active id)))))))
+    (def (resolve id)
+      (using (id : :symbol)
+        (with-catch
        (lambda (exception) (set! failed? #t) (raise exception))
        (lambda ()
          (def roots (.ref context-value 'selected))
@@ -943,9 +964,10 @@
                  (if (memq id feature-roots) feature-roots (cons id feature-roots)))))
             (else
              (resolve-selection-graph (if (memq id roots) roots (append roots (list id)))))))
-         (link id '() graph))))
-    (def (prepare (id : :symbol))
-      (with-catch
+         (link id '() graph)))))
+    (def (prepare id)
+      (using (id : :symbol)
+        (with-catch
        (lambda (exception) (set! failed? #t) (raise exception))
        (lambda ()
          (eligible! id '())
@@ -985,26 +1007,30 @@
              (lambda ()
                ((.ref value 'admit-current))
                (current! 'prepared-after)))
-           value))))
+           value)))))
     ;; Slot caching belongs to this immutable generation. Consumers must call
     ;; admit-current before publishing/using a Graph; cached slots are not live IO.
-    (def (build-selected (graph :~ object?) selection)
-      (build-graph-producer
+    (def (build-selected graph selection)
+      (using (graph :~ object?)
+        (build-graph-producer
         (list graph prepare with-source-metadata prepared-input-state
           (make-linked-prepared-guards graph
-            (cut with-prepared-guards graph selection <> <> <> <> <>)))))
-    (def (module-leaf (id : :symbol))
-      (or (hash-get leaves id)
+            (cut with-prepared-guards graph selection <> <> <> <> <>))))))
+    (def (module-leaf id)
+      (using (id : :symbol)
+        (or (hash-get leaves id)
           (let (leaf (make-module-leaf id))
             (hash-put! leaves id leaf)
-            leaf)))
-    (def (module-owner-test-source (id : :symbol))
-      (or (hash-get test-sources id)
+            leaf))))
+    (def (module-owner-test-source id)
+      (using (id : :symbol)
+        (or (hash-get test-sources id)
           (let (source (module-test-source (list selection-value id)))
             (hash-put! test-sources id source)
-            source)))
-    (def (make-module-leaf (id : :symbol))
-      (def compiled? (.slot? context-value 'compiled-leaves))
+            source))))
+    (def (make-module-leaf id)
+      (using (id : :symbol)
+        (def compiled? (.slot? context-value 'compiled-leaves))
       (def descriptor (and compiled? (.ref (.ref context-value 'compiled-leaves) id)))
       (def source (and (not compiled?) ((.ref context-value 'locate) id)))
       (def metadata (and source (yuanxu-module-source-ref-metadata source)))
@@ -1062,7 +1088,7 @@
                           (def tests (module-owner-test-source id))
                           ((.ref tests 'admit-current))
                           (.ref tests 'spec))))) '()))
-          (delegate))))
+          (delegate)))))
     (def selection-value
       (.o self: result generation: generation-value
         context: context-value

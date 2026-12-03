@@ -37,15 +37,17 @@
       (values (car syms) (cadr syms))
       (values #f #f))))
 
-(def (find-slot-spec (mod-decl :~ object?) (slot-name : :symbol))
-  (if (eq? slot-name 'enabled?)
+(def (find-slot-spec mod-decl slot-name)
+  (using ((mod-decl :~ object?) (slot-name : :symbol))
+    (if (eq? slot-name 'enabled?)
     (make-slot-spec 'enabled? stage: 'assembly combiner: 'exclusive default: #t)
     (find (lambda (sp) (eq? (.ref sp 'name) slot-name))
-          (.ref mod-decl 'slot-specs))))
+          (.ref mod-decl 'slot-specs)))))
 
-(def (slot-value-valid? (slot-spec :~ object?) val) => :boolean
-  (let ((allowed (.ref slot-spec 'allowed-values)))
-    (if (or (not allowed) (member val allowed)) #t #f)))
+(def (slot-value-valid? slot-spec val)
+  (using (slot-spec :~ object?)
+    (let ((allowed (.ref slot-spec 'allowed-values)))
+    (if (or (not allowed) (member val allowed)) #t #f))))
 
 (def (normalize-profile-list v)
   (cond
@@ -54,13 +56,15 @@
    ((object? v) (list v))
    (else '())))
 
-(def (module-has-tag? (mod-decl :~ object?) (tag : :symbol)) => :boolean
-  (if (memq tag (.ref mod-decl 'tags)) #t #f))
+(def (module-has-tag? mod-decl tag)
+  (using ((mod-decl :~ object?) (tag : :symbol))
+    (if (memq tag (.ref mod-decl 'tags)) #t #f)))
 
 ;; Build a closed `sys` POO proxy over `admitted-ids` (INV-1).
 ;; Unadmitted catalog modules expose ONLY `enabled?: #f` (never pulled into closure).
-(def (build-sys-proxy (catalog-by-id :~ hash-table?) (admitted-ids : :list) (slot-table :~ hash-table?))
-  (let ((all-ids (hash-keys catalog-by-id)))
+(def (build-sys-proxy catalog-by-id admitted-ids slot-table)
+  (using ((catalog-by-id :~ hash-table?) (admitted-ids : :list) (slot-table :~ hash-table?))
+    (let ((all-ids (hash-keys catalog-by-id)))
     (object<-alist
      (map (lambda (mid)
             (if (memq mid admitted-ids)
@@ -78,7 +82,7 @@
                 (cons mid (object<-alist entries)))
               ;; Absent from explicit `yuanxu!` closure -> `enabled?: #f` ONLY (INV-1)
               (cons mid (.o bind-these: #f enabled?: #f))))
-          all-ids))))
+          all-ids)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Extract Slot Contributions Across Bands for One Module
@@ -90,8 +94,9 @@
     (map (lambda (k) (cons k (cons source-id (.ref obj k))))
          (.all-slots obj))))
 
-(def (resolve-global-profile-targets (gp :~ object?) (admitted-ids : :list) (catalog-by-id :~ hash-table?))
-  (let ((targets (.ref gp 'targets)))
+(def (resolve-global-profile-targets gp admitted-ids catalog-by-id)
+  (using ((gp :~ object?) (admitted-ids : :list) (catalog-by-id :~ hash-table?))
+    (let ((targets (.ref gp 'targets)))
     (let loop ((rest targets) (acc '()))
       (if (null? rest)
         (reverse acc)
@@ -110,13 +115,14 @@
               (loop (cdr rest) (cons (cons t 'explicit) acc))
               ;; INV-1: Global profile targeting an unadmitted module NEVER pulls it in
               (loop (cdr rest) acc)))
-           (else (loop (cdr rest) acc))))))))
+           (else (loop (cdr rest) acc)))))))))
 
 ;; Resolve a module's concise POO `.o` dispatch table (`profiles: (.o env.mode: (.o ...))`)
 ;; for the requested `target-stage` ('assembly or 'runtime).
 ;; Returns (values matched-profiles receipts diagnostics).
-(def (evaluate-profiles-table (mod-decl :~ object?) (target-stage : :symbol) (admitted-ids : :list) (catalog-by-id :~ hash-table?) (sys-proxy :~ object?))
-  (let ((mid (.ref mod-decl 'identity))
+(def (evaluate-profiles-table mod-decl target-stage admitted-ids catalog-by-id sys-proxy)
+  (using ((mod-decl :~ object?) (target-stage : :symbol) (admitted-ids : :list) (catalog-by-id :~ hash-table?) (sys-proxy :~ object?))
+    (let ((mid (.ref mod-decl 'identity))
         (ptable (.ref mod-decl 'profiles-table))
         (matched '())
         (receipts '())
@@ -191,11 +197,12 @@
                                             receipts))))
                             profs))))))))))))
        (.all-slots ptable)))
-    (values (reverse matched) (reverse receipts) (reverse diags))))
+    (values (reverse matched) (reverse receipts) (reverse diags)))))
 
 ;; Apply one band's slot contributions per module (with same-band peer conflict checks INV-4).
-(def (apply-band-table! (band-entries-by-mod :~ hash-table?) (admitted-ids : :list) (catalog-by-id :~ hash-table?) (slot-table :~ hash-table?))
-  (let ((diags '()))
+(def (apply-band-table! band-entries-by-mod admitted-ids catalog-by-id slot-table)
+  (using ((band-entries-by-mod :~ hash-table?) (admitted-ids : :list) (catalog-by-id :~ hash-table?) (slot-table :~ hash-table?))
+    (let ((diags '()))
     (for-each
      (lambda (mid)
        (let ((mod-decl (hash-ref catalog-by-id mid))
@@ -232,14 +239,15 @@
                           (hash-put! cur-table slot-name next)))))))))
             (hash-keys mod-band)))))
      admitted-ids)
-    diags))
+    diags)))
 
-(def (record-band-entry! (band-by-mod :~ hash-table?) (mid : :symbol) (slot-name : :symbol) src-id val)
-  (let ((m (or (hash-get band-by-mod mid)
+(def (record-band-entry! band-by-mod mid slot-name src-id val)
+  (using ((band-by-mod :~ hash-table?) (mid : :symbol) (slot-name : :symbol))
+    (let ((m (or (hash-get band-by-mod mid)
                (let ((t (make-hash-table-eq)))
                  (hash-put! band-by-mod mid t)
                  t))))
-    (hash-put! m slot-name (cons (cons src-id val) (or (hash-get m slot-name) '())))))
+    (hash-put! m slot-name (cons (cons src-id val) (or (hash-get m slot-name) '()))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Public Phase 1 + Phase 2 Assembly Convergence

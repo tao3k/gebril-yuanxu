@@ -15,15 +15,16 @@
 ;; One explicit .run owns one deadline, including source and final admission. This
 ;; dynamic extent is not a cached result and is restored on failure/nesting.
 (def current-testing-deadline (make-parameter #f))
-(def (limit-testing-script (script :~ object?))
-  (let (deadline (current-testing-deadline))
+(def (limit-testing-script script)
+  (using (script :~ object?)
+    (let (deadline (current-testing-deadline))
     (if (not deadline) script
       (let (remaining (exact->inexact (/ (- deadline (current-jiffy)) (jiffies-per-second))))
         (unless (> remaining 0) (error "test file budget exhausted before process launch"))
         ;; GNU timeout accepts fractional seconds. Keep its hard process-group
         ;; boundary; preparation must not reset the Harness's remaining budget.
         (.cc script 'timeout
-          (if (.get script timeout) (min remaining (.get script timeout)) remaining))))))
+          (if (.get script timeout) (min remaining (.get script timeout)) remaining)))))))
 
 ;; Relay completed native build and source-index work through the existing Ops
 ;; frame. An index result is still admitted separately from liveness.
@@ -47,15 +48,16 @@
 ;; Use the original harness's feature channel, not an environment probe or a
 ;; second launcher. Only observation booleans cross this process boundary;
 ;; arbitrary procedures and prototype identities are never serialized.
-(def (testing-harness-options (script :~ object?))
-  (if (.get script profile emit?)
+(def (testing-harness-options script)
+  (using (script :~ object?)
+    (if (.get script profile emit?)
     ;; gxtest accepts one comma-separated -D, not repeated options.
     (list "-D"
       (if (and (.slot? (.get script profile) 'trace-enabled?)
                (.get script profile trace-enabled?))
         "yuanxu-module-test-observation,yuanxu-module-test-trace"
         "yuanxu-module-test-observation"))
-    '()))
+    '())))
 
 (def (check-testing-spec files)
   ;; Empty gxtest argv means "discover this directory", not "run no tests".
@@ -85,8 +87,9 @@
       (error "runtime test harness completion is missing" files (.get result status) (.get result output))))
   result)
 
-(def (admit-testing-script-result (script :~ object?) (result :~ object?))
-  (def files (.get script source spec))
+(def (admit-testing-script-result script result)
+  (using ((script :~ object?) (result :~ object?))
+    (def files (.get script source spec))
   (def harness (.get script harness))
   (if harness
     (admit-testing-process-result result files)
@@ -108,13 +111,14 @@
           (error "qualification case count mismatch" files expected actual (.get result output))))))
   (when (string-contains (.get result output) "WARNING -- Variable")
     (error "qualification contains an undefined binding warning" files (.get result output)))
-  result)
+  result))
 
 
 ;; Explicit external-process qualifications retain their source guard. Ordinary
 ;; module tests are std/test inputs; this boundary never prepares or compiles.
-(def (call-with-testing-source (script :~ object?) (action : :procedure))
-  (def source (.get script source))
+(def (call-with-testing-source script action)
+  (using ((script :~ object?) (action : :procedure))
+    (def source (.get script source))
   (unless (and (object? source) (.slot? source 'spec) (.slot? source 'admit-current))
     (error "testing requires a source object binding spec and currentness"))
   (def files (.get source spec))
@@ -128,10 +132,11 @@
   (call-with-yuanxu-fixture
     (.o .acquire: (lambda () (current!) files)
         .release: (lambda (_files) (current!)))
-    (lambda (_files) (action script files))))
+    (lambda (_files) (action script files)))))
 
-(def (run-testing-script (script :~ object?))
-  (def milliseconds (.get script profile max-duration-milliseconds))
+(def (run-testing-script script)
+  (using (script :~ object?)
+    (def milliseconds (.get script profile max-duration-milliseconds))
   (parameterize ((current-testing-deadline
                    (+ (current-jiffy) (* (/ milliseconds 1000) (jiffies-per-second)))))
     (call-with-execution-watchdog #f milliseconds
@@ -148,7 +153,7 @@
               (yuanxu-test-checkpoint 'test-worker-returned)
               ;; Specialized receipt policy cannot bypass the common gate.
               (admit-testing-process-result result files)
-              (.call script .admit-result result))))))))
+              (.call script .admit-result result)))))))))
 
 (.def (TestingScript. script [ProcessScript.])
   source: #f

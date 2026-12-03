@@ -68,11 +68,12 @@
    +feature-bundle-v1-foreign-arena-diagnostic-kind+)
   (reason detail))
 
-(def (poo-kind? value (expected-kind : :symbol)) => :boolean
-  (if (and (object? value)
+(def (poo-kind? value expected-kind)
+  (using (expected-kind : :symbol)
+    (if (and (object? value)
            (.slot? value 'kind)
            (eq? (.ref value 'kind) expected-kind))
-    #t #f))
+    #t #f)))
 
 (def (feature-bundle-v1-foreign-arena-image? value) => :boolean
   (poo-kind? value +feature-bundle-v1-foreign-arena-image-kind+))
@@ -87,11 +88,13 @@
     (error "Accepted Bundle v1 foreign arena image expected" value))
   value)
 
-(def (valid-unsigned? value (limit : :integer)) => :boolean
-  (if (and (exact-integer? value) (<= 0 value) (< value limit)) #t #f))
+(def (valid-unsigned? value limit)
+  (using (limit : :integer)
+    (if (and (exact-integer? value) (<= 0 value) (< value limit)) #t #f)))
 
-(def (write-unsigned-le! target offset value (byte-offsets : :list) (limit : :integer))
-  (unless (and (u8vector? target)
+(def (write-unsigned-le! target offset value byte-offsets limit)
+  (using ((byte-offsets : :list) (limit : :integer))
+    (unless (and (u8vector? target)
                (valid-unsigned? offset +uint64-limit+)
                (valid-unsigned? value limit)
                (<= (+ offset (length byte-offsets))
@@ -108,7 +111,7 @@
           byte-offsets)))
     (unless (= remaining 0)
       (error "Bundle v1 unsigned write overflow" value)))
-  target)
+  target))
 
 ;; : (-> U8Vector Integer Integer Unit)
 (def (write-u16! target offset value)
@@ -125,25 +128,28 @@
   (write-unsigned-le! target offset value
                       +byte-offsets/u64+ +uint64-limit+))
 
-(def (write-compact-id! (target : :u8vector) (offset : :integer) compact-id)
-  (unless (and (object? compact-id)
+(def (write-compact-id! target offset compact-id)
+  (using ((target : :u8vector) (offset : :integer))
+    (unless (and (object? compact-id)
                (.slot? compact-id 'high)
                (.slot? compact-id 'low))
     (error "Bundle v1 compact id expected" compact-id))
   (write-u64! target offset (.ref compact-id 'high))
   (write-u64! target (+ offset 8) (.ref compact-id 'low))
-  target)
+  target))
 
-(def (write-compact-ids! (target : :u8vector) (offset : :integer) (compact-ids : :list))
-  (fold
+(def (write-compact-ids! target offset compact-ids)
+  (using ((target : :u8vector) (offset : :integer) (compact-ids : :list))
+    (fold
    (lambda (compact-id cursor)
      (write-compact-id! target cursor compact-id)
      (+ cursor 16))
    offset
-   compact-ids))
+   compact-ids)))
 
-(def (write-bytevector! (target : :u8vector) (offset : :integer) source (byte-offsets : :list))
-  (unless (u8vector? source)
+(def (write-bytevector! target offset source byte-offsets)
+  (using ((target : :u8vector) (offset : :integer) (byte-offsets : :list))
+    (unless (u8vector? source)
     (error "Bundle v1 digest bytevector expected" source))
   (fold
    (lambda (byte-offset target)
@@ -151,18 +157,19 @@
                     (u8vector-ref source byte-offset))
      target)
    target
-   byte-offsets))
+   byte-offsets)))
 
-(def (write-region! (target : :u8vector) (offset : :integer) (region :~ object?))
-  (write-u64! target offset (.ref region 'offset))
+(def (write-region! target offset region)
+  (using ((target : :u8vector) (offset : :integer) (region :~ object?))
+    (write-u64! target offset (.ref region 'offset))
   (write-u64! target (+ offset 8) (.ref region 'length))
   (write-u32! target (+ offset 16) (.ref region 'stride))
   (write-u32! target (+ offset 20) (.ref region 'alignment))
-  target)
+  target))
 
-(def (checked-region! (region :~ object?) (arena-length : :integer) (expected-stride : :integer) (expected-alignment : :integer)
-                      (rows : :list))
-  (let ((offset (.ref region 'offset))
+(def (checked-region! region arena-length expected-stride expected-alignment rows)
+  (using ((region :~ object?) (arena-length : :integer) (expected-stride : :integer) (expected-alignment : :integer) (rows : :list))
+    (let ((offset (.ref region 'offset))
         (region-length (.ref region 'length))
         (stride (.ref region 'stride))
         (alignment (.ref region 'alignment))
@@ -177,10 +184,11 @@
       (error "Bundle v1 region does not match its row table"
              offset region-length stride alignment count
              expected-stride expected-alignment (length rows))))
-  region)
+  region))
 
-(def (write-component-row! (target : :u8vector) (offset : :integer) (row :~ object?))
-  (let ((cursor
+(def (write-component-row! target offset row)
+  (using ((target : :u8vector) (offset : :integer) (row :~ object?))
+    (let ((cursor
          (write-compact-ids!
           target offset
           (list (.ref row 'case-id)
@@ -198,18 +206,20 @@
     (write-u32! target (+ cursor 8) (.ref row 'flags))
     (write-u32! target (+ cursor 12) (.ref row 'reserved0))
     (write-u64! target (+ cursor 16) (.ref row 'reserved1)))
-  target)
+  target))
 
-(def (write-symbol-row! (target : :u8vector) (offset : :integer) (row :~ object?))
-  (write-compact-id! target offset (.ref row 'id))
+(def (write-symbol-row! target offset row)
+  (using ((target : :u8vector) (offset : :integer) (row :~ object?))
+    (write-compact-id! target offset (.ref row 'id))
   (write-u64! target (+ offset 16) (.ref row 'byte-offset))
   (write-u32! target (+ offset 24) (.ref row 'byte-length))
   (write-u16! target (+ offset 28) (.ref row 'symbol-kind))
   (write-u16! target (+ offset 30) (.ref row 'flags))
-  target)
+  target))
 
-(def (write-edge-row! (target : :u8vector) (offset : :integer) (row :~ object?))
-  (let ((cursor
+(def (write-edge-row! target offset row)
+  (using ((target : :u8vector) (offset : :integer) (row :~ object?))
+    (let ((cursor
          (write-compact-ids!
           target offset
           (list (.ref row 'case-id)
@@ -219,10 +229,11 @@
     (write-u64! target cursor (.ref row 'composition-order))
     (write-u32! target (+ cursor 8) (.ref row 'flags))
     (write-u32! target (+ cursor 12) (.ref row 'reserved0)))
-  target)
+  target))
 
-(def (write-evidence-row! (target : :u8vector) (offset : :integer) (row :~ object?))
-  (let ((cursor
+(def (write-evidence-row! target offset row)
+  (using ((target : :u8vector) (offset : :integer) (row :~ object?))
+    (let ((cursor
          (write-compact-ids!
           target offset
           (list (.ref row 'case-id)
@@ -233,10 +244,11 @@
     (write-u64! target cursor (.ref row 'composition-order))
     (write-u32! target (+ cursor 8) (.ref row 'flags))
     (write-u32! target (+ cursor 12) (.ref row 'reserved0)))
-  target)
+  target))
 
-(def (write-row-table! (target : :u8vector) (region :~ object?) (rows : :list) (row-size : :integer) (row-alignment : :integer) (write-row! : :procedure))
-  (checked-region! region (u8vector-length target)
+(def (write-row-table! target region rows row-size row-alignment write-row!)
+  (using ((target : :u8vector) (region :~ object?) (rows : :list) (row-size : :integer) (row-alignment : :integer) (write-row! : :procedure))
+    (checked-region! region (u8vector-length target)
                    row-size row-alignment rows)
   (fold
    (lambda (row index)
@@ -246,10 +258,11 @@
      (+ index 1))
    0
    rows)
-  target)
+  target))
 
-(def (write-metadata! (target : :u8vector) (region :~ object?) metadata-image)
-  (unless (and (u8vector? metadata-image)
+(def (write-metadata! target region metadata-image)
+  (using ((target : :u8vector) (region :~ object?))
+    (unless (and (u8vector? metadata-image)
                (= (.ref region 'stride) 1)
                (= (.ref region 'alignment) 1)
                (= (.ref region 'count) (u8vector-length metadata-image))
@@ -265,10 +278,11 @@
                      (+ (.ref region 'offset) index)
                      (u8vector-ref metadata-image index))
       (loop (+ index 1))))
-  target)
+  target))
 
-(def (write-reserved! (target : :u8vector) (offset : :integer) (items : :list))
-  (unless (= (length items) 7)
+(def (write-reserved! target offset items)
+  (using ((target : :u8vector) (offset : :integer) (items : :list))
+    (unless (= (length items) 7)
     (error "Bundle v1 descriptor requires seven reserved uint64 values"
            items))
   (fold
@@ -277,10 +291,11 @@
      (+ cursor 8))
    offset
    items)
-  target)
+  target))
 
-(def (write-descriptor! (target : :u8vector) (descriptor :~ object?))
-  (let ((digest (.ref descriptor 'digest)))
+(def (write-descriptor! target descriptor)
+  (using ((target : :u8vector) (descriptor :~ object?))
+    (let ((digest (.ref descriptor 'digest)))
     (unless (and (= (u8vector-length target) +bundle-v1-descriptor-size+)
                  (= (.ref descriptor 'struct-size)
                     +bundle-v1-descriptor-size+)
@@ -302,10 +317,11 @@
     (write-region! target 152 (.ref descriptor 'evidence-obligations))
     (write-region! target 176 (.ref descriptor 'metadata-bytes))
     (write-reserved! target 200 (.ref descriptor 'reserved)))
-  target)
+  target))
 
-(def (write-arena! (target : :u8vector) (descriptor :~ object?))
-  (let ((symbols (.ref descriptor 'symbols))
+(def (write-arena! target descriptor)
+  (using ((target : :u8vector) (descriptor :~ object?))
+    (let ((symbols (.ref descriptor 'symbols))
         (metadata (.ref descriptor 'metadata-bytes))
         (symbol-rows (.ref descriptor 'symbol-rows))
         (metadata-image (.ref descriptor 'metadata-image))
@@ -329,12 +345,13 @@
     (write-row-table! target (.ref descriptor 'evidence-obligations)
                       evidence-rows +bundle-v1-evidence-row-size+ 8
                       write-evidence-row!))
-  target)
+  target))
 
-(def (rejected-image (reason : :symbol) detail)
-  (make-foreign-arena-image
+(def (rejected-image reason detail)
+  (using (reason : :symbol)
+    (make-foreign-arena-image
    'rejected #f #f (make-u8vector 0) (make-u8vector 0) 0
-   (list (make-foreign-arena-diagnostic reason detail))))
+   (list (make-foreign-arena-diagnostic reason detail)))))
 
 ;; : (-> PooFeatureBundleV1LoweringPlan PooFeatureBundleV1ForeignArenaImage)
 (def (feature-bundle-v1-write-foreign-arena lowering-plan)

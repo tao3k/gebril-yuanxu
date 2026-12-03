@@ -160,8 +160,9 @@
           (write (list 'READER-COMPILED-LOAD label
                    (filter (lambda (row) (not (hash-key? before (car row)))) (list-modules))))
           (newline) (force-output)))))
-  (def (body-event (stage : :symbol) (context :~ module-context?))
-    (let (observer (current-module-source-observer))
+  (def (body-event stage context)
+    (using ((stage : :symbol) (context :~ module-context?))
+      (let (observer (current-module-source-observer))
       (when observer
         (observer stage 1)
         (when (eq? stage 'reader-body-expanded)
@@ -175,7 +176,7 @@
           (observer
             (list 'reader-declaration
               (cons 'bindings (hash-length (expander-context-table context)))
-              (cons 'imports (length (module-context-import context)))) 1)))))
+              (cons 'imports (length (module-context-import context)))) 1))))))
   (def (owned-body-origin context form)
     (and (module-context? context) (zero? (current-expander-phi))
          (eq? form (module-context-code context))

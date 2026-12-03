@@ -41,8 +41,9 @@
 ;; The public library creates and supplies this exact fresh checked receiver.
 ;; Only add lifetime enrollment; its validators, result identity, normalization,
 ;; shape checks and final obligations remain the original public protocol.
-(def (prepare-role-validation (validation-fields : :procedure)) => :procedure
-  (lambda (candidate)
+(def (prepare-role-validation validation-fields)
+  (using (validation-fields : :procedure)
+    (lambda (candidate)
     (let (checks
         (map (lambda (entry)
                (cons (car entry)
@@ -50,7 +51,7 @@
                    (owned-read-derived! checked)
                    ((cdr entry) original checked))))
              (validation-fields candidate)))
-      (rebind-validation candidate checks))))
+      (rebind-validation candidate checks)))))
 (define-type (ModuleSourceRoleValueContract @ ObjectContract. .validation-fields)
   identity: 'module-source-role-value
   extra-fields: 'delegate

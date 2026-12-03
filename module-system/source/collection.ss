@@ -93,9 +93,9 @@
       modules-directory
       (path-expand modules-directory source-root))))
 
-(def (yuanxu-module-source-entrypoint (collection :~ object?) (module-key : :pair) (module-root : :string)
-                                         (entrypoint-role : :symbol))
-  (let* ((module-root (path-normalize module-root))
+(def (yuanxu-module-source-entrypoint collection module-key module-root entrypoint-role)
+  (using ((collection :~ object?) (module-key : :pair) (module-root : :string) (entrypoint-role : :symbol))
+    (let* ((module-root (path-normalize module-root))
          (entrypoint
           (path-expand (string-append (symbol->string entrypoint-role) ".ss")
                        module-root)))
@@ -114,7 +114,7 @@
            (cons 'required-roles yuanxu-module-required-role-files)
            (cons 'module-tree-root module-root)
            (cons 'entrypoint entrypoint)
-           (cons 'entrypoint-role entrypoint-role)))))
+           (cons 'entrypoint-role entrypoint-role))))))
 
 ;;; Categories stay in module identity. Directory collections use the
 ;;; flat <modules-root>/<module-name> repository convention.
@@ -123,9 +123,9 @@
                (module-source-name? (symbol->string (car module-key)))
                (module-source-name? (symbol->string (cdr module-key))))
     (error "invalid source collection module key" module-key)))
-(def (yuanxu-module-source-collection-default-locate (collection :~ object?) module-key
-                                                       (entrypoint-roles : :list))
-  (module-source-key-valid! module-key)
+(def (yuanxu-module-source-collection-default-locate collection module-key entrypoint-roles)
+  (using ((collection :~ object?) (entrypoint-roles : :list))
+    (module-source-key-valid! module-key)
   (let (module-name (cdr module-key))
     (if (eq? module-name
              (yuanxu-module-source-collection-identity collection))
@@ -145,10 +145,11 @@
                  (yuanxu-module-source-entrypoint
                   collection module-key module-root entrypoint-role))
                entrypoint-roles))
-          '())))))
+          '()))))))
 
-(def (yuanxu-module-source-collection-directory-names (collection :~ object?))
-  (let (modules-root
+(def (yuanxu-module-source-collection-directory-names collection)
+  (using (collection :~ object?)
+    (let (modules-root
         (yuanxu-module-source-collection-modules-root collection))
     ;; Enumeration is a demand on this declared directory, not an optional
     ;; search probe. Runtime directory-files rejects missing/non-directory roots.
@@ -158,11 +159,11 @@
              (and (not (member name (.ref collection 'excluded-directories)))
                   (eq? (module-source-type (path-expand name modules-root)) 'directory)))
            (list-sort string<? (directory-files modules-root))))
-      module-names)))
+      module-names))))
 
-(def (yuanxu-module-source-collection-validate-directory-names!
-      (collection :~ object?) (module-names : :list))
-  (let (modules-root
+(def (yuanxu-module-source-collection-validate-directory-names! collection module-names)
+  (using ((collection :~ object?) (module-names : :list))
+    (let (modules-root
         (yuanxu-module-source-collection-modules-root collection))
     (for-each
      (lambda (module-name)
@@ -170,7 +171,7 @@
          ((.ref (.ref collection 'style-policy) 'validate)
           (.ref collection 'style-policy) module-name module-root module-source-read)))
      module-names))
-  collection)
+  collection))
 
 (def (yuanxu-module-entrypoint-role-valid! entrypoint-role)
   (unless (memq entrypoint-role yuanxu-module-allowed-entrypoint-roles)
@@ -237,8 +238,9 @@
 ;;; A contribution root is an on-demand projection over checked-out package
 ;;; directories.  The selected module identity chooses packages/<identity>;
 ;;; no contributor name, URL, or revision is registered in Scheme.
-(def (yuanxu-contribution-root-locate (collection :~ object?) module-key (entrypoint-roles : :list))
-  (module-source-key-valid! module-key)
+(def (yuanxu-contribution-root-locate collection module-key entrypoint-roles)
+  (using ((collection :~ object?) (entrypoint-roles : :list))
+    (module-source-key-valid! module-key)
   (let* ((identity (cdr module-key))
          (source-root
           (path-expand
@@ -262,7 +264,7 @@
       ;; Only absence of the candidate package is an optional search miss.
       ;; A found package owns this lookup; malformed/empty contents must not
       ;; fall through to another collection carrying the same identity.
-      '())))
+      '()))))
 
 (def (make-yuanxu-contribution-root-module-source identity-value
                                                      source-root-value

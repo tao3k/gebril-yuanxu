@@ -68,8 +68,9 @@
                          (vector before now until (string-copy id) (string-copy identity-value)))
               receipt))
           #f)))
-    (def (entry-valid? receipt (entry :? :vector) (now : :integer)) => :boolean
-      (if (and entry (<= (vector-ref entry 1) now) (< now (vector-ref entry 2))
+    (def (entry-valid? receipt (entry :? :vector) now)
+      (using (now : :integer)
+        (if (and entry (<= (vector-ref entry 1) now) (< now (vector-ref entry 2))
                (object? receipt)
                (.slot? receipt 'identity) (.slot? receipt 'issuer)
                (.slot? receipt 'issued-at) (.slot? receipt 'expires-at)
@@ -77,7 +78,7 @@
                (equal? (.ref receipt 'issuer) (vector-ref entry 4))
                (equal? (.ref receipt 'issued-at) (vector-ref entry 1))
                (equal? (.ref receipt 'expires-at) (vector-ref entry 2)))
-        #t #f))
+        #t #f)))
     (def (valid? receipt value now) => :boolean
       (if (and (instant? now)
                (let (entry (hash-get issued receipt))

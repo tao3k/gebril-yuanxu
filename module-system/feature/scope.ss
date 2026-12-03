@@ -8,11 +8,12 @@
                  ModuleFeatureRefinementContract admit-module-value!))
 (export refine-module-scope compose-module-features module-feature-scope-contract)
 
-(def (call-with-scope-protection (candidate :~ object?) (ancestor :~ object?) (action : :procedure))
-  (instantiate-object! candidate)
+(def (call-with-scope-protection candidate ancestor action)
+  (using ((candidate :~ object?) (ancestor :~ object?) (action : :procedure))
+    (instantiate-object! candidate)
   (parameterize ((active-object-constructions
                    (cons candidate (cons ancestor (active-object-constructions)))))
-    (action)))
+    (action))))
 
 (def (refine-module-scope (candidate :~ object?) (ancestor :~ object?) (refine : :procedure))
   (call-with-scope-protection candidate ancestor (lambda () (refine candidate))))
@@ -45,8 +46,9 @@
 ;; Feature Contracts are additional obligations on the SAME Core-normalized
 ;; receiver. A Feature supplies defaults/transformations through REFINE, not a
 ;; discarded normalization output. All native validation obligations still run.
-(def (check-module-feature-contracts! (scope :~ object?) (core :~ object?) (contracts : :list) context (stage : :procedure) owner)
-  (for-each
+(def (check-module-feature-contracts! scope core contracts context stage owner)
+  (using ((scope :~ object?) (core :~ object?) (contracts : :list) (stage : :procedure))
+    (for-each
     (lambda (entry)
       (stage 'feature-admission (car entry)
         (lambda ()
@@ -65,7 +67,7 @@
         (call-with-scope-protection scope scope
           (lambda ()
             (unless (element? core scope)
-              (error "Module Feature invalidated its Core Contract" (.ref core 'identity)))))))))
+              (error "Module Feature invalidated its Core Contract" (.ref core 'identity))))))))))
 
 ;; Retain the native Type on the linked record: a consumer's later dependency
 ;; refinement must satisfy the same Feature obligations, not just Core's shape.

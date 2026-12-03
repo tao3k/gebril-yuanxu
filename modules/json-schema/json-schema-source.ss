@@ -19,9 +19,10 @@
         yuanxu-json-schema-read-file
         yuanxu-json-schema-read-port)
 
-(def (yuanxu-json-schema-source-row->json-like (row : :pair))
-  (cons (car row)
-        (yuanxu-json-schema-source->json-like (cdr row))))
+(def (yuanxu-json-schema-source-row->json-like row)
+  (using (row : :pair)
+    (cons (car row)
+        (yuanxu-json-schema-source->json-like (cdr row)))))
 
 ;; : (-> JsonRuntimeDatum JsonLikeDatum)
 (def (yuanxu-json-schema-source->json-like value)

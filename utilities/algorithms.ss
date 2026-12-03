@@ -48,8 +48,9 @@
 ;;; One deterministic tree walk shared by source observability, build
 ;;; projection, and User Interface discovery. The tail accumulator avoids
 ;;; repeatedly appending complete child result lists on broad directory trees.
-(def (yuanxu-directory-files-recursive/into (path : :string) (tail : :list))
-  (let (info (file-info path))
+(def (yuanxu-directory-files-recursive/into path tail)
+  (using ((path : :string) (tail : :list))
+    (let (info (file-info path))
     (cond
      ((eq? (file-info-type info) 'regular) (cons path tail))
      ((eq? (file-info-type info) 'directory)
@@ -59,7 +60,7 @@
                 rest))
              tail
              (list-sort string<? (directory-files path))))
-     (else tail))))
+     (else tail)))))
 
 (def (yuanxu-directory-files-recursive (path : :string))
   (yuanxu-directory-files-recursive/into path '()))
@@ -121,20 +122,22 @@
           (loop (cdr rest)
                 (if (null? dependencies) (cons id ready-rev) ready-rev)))))))
 
-(def (yuanxu-frontier-insert id (ids : :list) (ordinals :~ hash-table?))
-  (cond
+(def (yuanxu-frontier-insert id ids ordinals)
+  (using ((ids : :list) (ordinals :~ hash-table?))
+    (cond
    ((null? ids) (list id))
    ((< (hash-get ordinals id) (hash-get ordinals (car ids)))
     (cons id ids))
    (else
     (cons (car ids)
-          (yuanxu-frontier-insert id (cdr ids) ordinals)))))
+          (yuanxu-frontier-insert id (cdr ids) ordinals))))))
 
-(def (yuanxu-frontier-remove id (ids : :list))
-  (cond
+(def (yuanxu-frontier-remove id ids)
+  (using (ids : :list)
+    (cond
    ((null? ids) '())
    ((equal? id (car ids)) (cdr ids))
-   (else (cons (car ids) (yuanxu-frontier-remove id (cdr ids))))))
+   (else (cons (car ids) (yuanxu-frontier-remove id (cdr ids)))))))
 
 (def (yuanxu-frontier-state-complete! state completed-id)
   (let (remaining (yuanxu-frontier-state-remaining state))

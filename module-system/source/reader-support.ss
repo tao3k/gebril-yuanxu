@@ -23,10 +23,11 @@
   (make-source-preparation value checker
     state (path-normalize path) #f #f ready?))
 (def (source-preparation-current? (origin : source-preparation)) => :boolean
-  (def (open (reason : :symbol)) => :boolean
-    (module-source-measure-operation
+  (def (open reason)
+    (using (reason : :symbol)
+      (module-source-measure-operation
       (list 'compiler-source-open reason (source-preparation-path origin)) void)
-    #f)
+    #f))
   (if (and (or (source-preparation-checker origin) (open 'context))
            (or (if (source-preparation-value origin)
                  (and (source-preparation-metadata origin) ((source-preparation-metadata origin)))

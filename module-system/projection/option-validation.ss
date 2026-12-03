@@ -38,8 +38,9 @@
 (def (yuanxu-module-option-schema-validation-receipt (schema :~ object?) (config :~ object?))
   (validate-option schema config (.ref config 'id) (.ref config 'source-module)))
 
-(def (validate-option (schema :~ object?) (config :~ object?) (option-id : :string) contributor)
-  (def issues
+(def (validate-option schema config option-id contributor)
+  (using ((schema :~ object?) (config :~ object?) (option-id : :string))
+    (def issues
     (checked-issues
       (diagnose-value
         (yuanxu-module-option-schema-contract schema)
@@ -54,7 +55,7 @@
       valid?: (null? issues)
       code: (if (null? issues) 'ok (.ref (car issues) 'kind))
       messages: issues
-      metadata: annotations))
+      metadata: annotations)))
 
 ;; Preserve input order while traversing only once; schema-ref is supplied by
 ;; the owner of the concrete Module Interface or descriptor.

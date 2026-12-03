@@ -3,8 +3,9 @@
         (only-in :yuanxu/scenarios/funflow/scope Funflow)
         (only-in :clan/poo/object .get .+ .slot?))
 (.def ProjectCI funflow: (use-module Funflow as ff (.o (:: @ ff))))
-(def (with-release-manifest (inherited-artifacts : :list))
-  (append inherited-artifacts '(release-manifest)))
+(def (with-release-manifest inherited-artifacts)
+  (using (inherited-artifacts : :list)
+    (append inherited-artifacts '(release-manifest))))
 (.def (ManifestCI @ ProjectCI)
   funflow.profiles.gerbil-scheme.build: =>.+
   {artifact-outputs: => with-release-manifest})

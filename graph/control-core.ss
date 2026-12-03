@@ -151,31 +151,33 @@
                              unexpected-cycle-path)))
 
 ;;; Boundary: optional caller-provided entry ids are normalized before the receipt is built.
-(def (yuanxu-graph-control-entry-ids (graph-value :~ yuanxu-graph?) root-ids (maybe-entry+finish : :list))
-  (if (null? maybe-entry+finish)
+(def (yuanxu-graph-control-entry-ids graph-value root-ids maybe-entry+finish)
+  (using ((graph-value :~ yuanxu-graph?) (maybe-entry+finish : :list))
+    (if (null? maybe-entry+finish)
     (graph-entry-ids graph-value root-ids)
-    (car maybe-entry+finish)))
+    (car maybe-entry+finish))))
 
 ;;; Boundary: optional caller-provided finish ids share the same rest-argument protocol as entry ids.
-(def (yuanxu-graph-control-finish-ids (graph-value :~ yuanxu-graph?)
-                                       terminal-ids
-                                       (maybe-entry+finish : :list))
-  (if (or (null? maybe-entry+finish)
+(def (yuanxu-graph-control-finish-ids graph-value terminal-ids maybe-entry+finish)
+  (using ((graph-value :~ yuanxu-graph?) (maybe-entry+finish : :list))
+    (if (or (null? maybe-entry+finish)
           (null? (cdr maybe-entry+finish)))
     (graph-finish-ids graph-value terminal-ids)
-    (cadr maybe-entry+finish)))
+    (cadr maybe-entry+finish))))
 
 ;;; Invariant: cyclic graphs do not expose a topological order in the analysis receipt.
-(def (yuanxu-graph-control-topological-order (graph-value :~ yuanxu-graph?) cycle-path)
-  (if cycle-path
+(def (yuanxu-graph-control-topological-order graph-value cycle-path)
+  (using (graph-value :~ yuanxu-graph?)
+    (if cycle-path
     #f
-    (yuanxu-graph-topological-order/acyclic graph-value)))
+    (yuanxu-graph-topological-order/acyclic graph-value))))
 
 ;;; Boundary: cycle diagnostics are unexpected only when no explicit loop edge explains the cycle.
-(def (yuanxu-graph-control-unexpected-cycle-path cycle-path (loop-edge-pairs : :list))
-  (if (and cycle-path (null? loop-edge-pairs))
+(def (yuanxu-graph-control-unexpected-cycle-path cycle-path loop-edge-pairs)
+  (using (loop-edge-pairs : :list)
+    (if (and cycle-path (null? loop-edge-pairs))
     cycle-path
-    #f))
+    #f)))
 
 ;;; Boundary: this receipt projects graph traversal facts without executing any runtime work.
 (def (yuanxu-graph-control-analysis-receipt (graph-value :~ yuanxu-graph?)

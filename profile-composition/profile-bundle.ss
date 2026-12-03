@@ -60,11 +60,12 @@
           status: 'declared)
       (.o source-path: #f source-line: #f status: 'undeclared))))
 
-(def (yuanxu-profile-conflict-source-label (source :~ object?))
-  (if (eq? (.ref source 'status) 'declared)
+(def (yuanxu-profile-conflict-source-label source)
+  (using (source :~ object?)
+    (if (eq? (.ref source 'status) 'declared)
     (string-append (.ref source 'source-path) ":"
                    (number->string (.ref source 'source-line)))
-    "source undeclared"))
+    "source undeclared")))
 
 (def (yuanxu-profile-composition-conflict-presentation failure (level 'default))
   (unless (YuanxuProfileCompositionConflict? failure)
@@ -85,10 +86,9 @@
           previous-value: (.ref receipt 'previous-value)
           candidate-value: (.ref receipt 'candidate-value)))))
 
-(def (yuanxu-raise-profile-composition-conflict
-      (identity-value : :symbol) (reason-value : :symbol) constraint-value
-      prior-profile candidate-profile)
-  (let* ((previous-source-value
+(def (yuanxu-raise-profile-composition-conflict identity-value reason-value constraint-value prior-profile candidate-profile)
+  (using ((identity-value : :symbol) (reason-value : :symbol))
+    (let* ((previous-source-value
           (yuanxu-profile-conflict-source prior-profile))
          (candidate-source-value
           (yuanxu-profile-conflict-source candidate-profile))
@@ -111,7 +111,7 @@
             ")")
            irritants: '())))
     (set! (YuanxuProfileCompositionConflict-receipt failure) receipt-value)
-    (raise failure)))
+    (raise failure))))
 
 (def +yuanxu-profile-export-kind+ 'yuanxu.profile-export.v1)
 (def +yuanxu-profile-selection-proof-kind+
@@ -120,11 +120,12 @@
 (def +yuanxu-profile-composition-strategy-kind+
   'yuanxu.profile-composition-strategy.v1)
 
-(def (yuanxu-object-shape? value (kind : :symbol) (slots : :list)) => :boolean
-  (if (and (object? value)
+(def (yuanxu-object-shape? value kind slots)
+  (using ((kind : :symbol) (slots : :list))
+    (if (and (object? value)
            (every (cut .slot? value <>) slots)
            (eq? (.ref value 'kind) kind))
-    #t #f))
+    #t #f)))
 
 ;;; A Stage space is the progressive-disclosure boundary: the space is always
 ;;; a POO object so named stages inherit and override runtimely, while each slot
@@ -260,9 +261,9 @@
         contributions: export-values
         export-index: index)))
 
-(def (yuanxu-profile-selection-proof
-      module-definition-value module-instance-value (export-value :~ object?))
-  (validate
+(def (yuanxu-profile-selection-proof module-definition-value module-instance-value export-value)
+  (using (export-value :~ object?)
+    (validate
    YuanxuProfileSelectionProof
    (.o kind: +yuanxu-profile-selection-proof-kind+
        module-definition: module-definition-value
@@ -273,7 +274,7 @@
        generation: (.ref export-value 'generation)
        accepted?: #t
        diagnostics: '()
-       runtime-executed?: #f)))
+       runtime-executed?: #f))))
 
 (def (yuanxu-profile-bundle
       module-bindings-value profile-values profile-identity-values
@@ -296,8 +297,9 @@
 (def (yuanxu-profile-bundle? value) => :boolean
   (if (element? YuanxuProfileBundle value) #t #f))
 
-(def (yuanxu-profile-ref/default (profile :~ object?) (slot : :symbol) default)
-  (if (.slot? profile slot) (.ref profile slot) default))
+(def (yuanxu-profile-ref/default profile slot default)
+  (using ((profile :~ object?) (slot : :symbol))
+    (if (.slot? profile slot) (.ref profile slot) default)))
 
 ;;; Stage spaces are POO objects whose slot names are Scenario stage names.
 ;;; Earlier operands retain normal composition precedence; a derived Profile
@@ -305,8 +307,9 @@
 ;;; Empty Stage spaces carry no semantics, so discard them before asking the
 ;;; POO engine for one flat precedence list.  This avoids manufacturing
 ;;; one empty object and one prototype layer per selected Profile.
-(def (yuanxu-compose-stage-spaces (stage-spaces : :list))
-  (let (effective-stage-spaces
+(def (yuanxu-compose-stage-spaces stage-spaces)
+  (using (stage-spaces : :list)
+    (let (effective-stage-spaces
         (filter-map
          (lambda (stage-space)
            (unless (object? stage-space)
@@ -315,17 +318,18 @@
          stage-spaces))
     (if (null? effective-stage-spaces)
       (.o)
-      (apply .mix effective-stage-spaces))))
+      (apply .mix effective-stage-spaces)))))
 
-(def (yuanxu-profile-export-ref profiles-value (profile-identity : :symbol))
-  (unless (and (object? profiles-value)
+(def (yuanxu-profile-export-ref profiles-value profile-identity)
+  (using (profile-identity : :symbol)
+    (unless (and (object? profiles-value)
                (.slot? profiles-value 'export-index))
     (error "Module does not publish an indexed Profile export surface"
            profiles-value))
   (let (index (.ref profiles-value 'export-index))
     (unless (hash-key? index profile-identity)
       (error "Profile is not exported by Module" profile-identity))
-    (hash-get index profile-identity)))
+    (hash-get index profile-identity))))
 
 ;;; Selection is intentionally shallow: dependency closure and cycle handling
 ;;; remain owned by selected Graph admission after the root is admitted.
@@ -372,8 +376,9 @@
           selected-profile-identities)
      (map (cut .ref <> 'provenance) exports))))
 
-(def (yuanxu-profile-identity (profile :~ object?))
-  (let* ((identity-value
+(def (yuanxu-profile-identity profile)
+  (using (profile :~ object?)
+    (let* ((identity-value
           (and (.slot? profile 'identity) (.ref profile 'identity)))
          (name-value
           (and (.slot? profile 'name) (.ref profile 'name))))
@@ -384,7 +389,7 @@
      ((symbol? name-value) name-value)
      (else
       (error "Profile operand requires a symbolic or string identity"
-             identity-value name-value)))))
+             identity-value name-value))))))
 
 (def (yuanxu-direct-profile-bundle profile)
   (unless (object? profile)
@@ -402,13 +407,14 @@
      '()
      (list (yuanxu-profile-ref/default profile 'provenance 'declared)))))
 
-(def (yuanxu-profile-bundle-selection-keys (bundle :~ object?))
-  (if (pair? (.ref bundle 'selection-proofs))
+(def (yuanxu-profile-bundle-selection-keys bundle)
+  (using (bundle :~ object?)
+    (if (pair? (.ref bundle 'selection-proofs))
     (map (lambda (proof)
            (list (.ref proof 'module-instance)
                  (.ref proof 'profile-identity)))
          (.ref bundle 'selection-proofs))
-    (map (cut list 'direct <>) (.ref bundle 'profile-identities))))
+    (map (cut list 'direct <>) (.ref bundle 'profile-identities)))))
 
 ;;; Fuse operands in source order while using one hash index for idempotence.
 ;;; The first admitted selection owns its stable position and evidence.

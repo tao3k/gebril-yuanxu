@@ -21,35 +21,37 @@
         yuanxu-graph-apply-contributions
         yuanxu-graph-resolve)
 
-(def (yuanxu-graph-operation-state/fold (operations : :list) (state : :list))
-  (foldl (lambda (operation current)
+(def (yuanxu-graph-operation-state/fold operations state)
+  (using ((operations : :list) (state : :list))
+    (foldl (lambda (operation current)
            (yuanxu-graph-operation-state operation current))
          state
-         operations))
+         operations)))
 
-(def (yuanxu-graph-node-extend-operations? (operations : :list)) => :boolean
-  (if (andmap yuanxu-graph-node-extend-operation? operations) #t #f))
+(def (yuanxu-graph-node-extend-operations? operations)
+  (using (operations : :list)
+    (if (andmap yuanxu-graph-node-extend-operation? operations) #t #f)))
 
-(def (yuanxu-graph-child-ids/rev (children : :list) (ids : :list))
-  (foldl (lambda (child current)
+(def (yuanxu-graph-child-ids/rev children ids)
+  (using ((children : :list) (ids : :list))
+    (foldl (lambda (child current)
            (cons (yuanxu-graph-root-id child)
                  current))
          ids
-         children))
+         children)))
 
-(def (yuanxu-graph-index-existing-children! (children : :list) (index :~ hash-table?) (seen :~ hash-table?))
-  (for-each
+(def (yuanxu-graph-index-existing-children! children index seen)
+  (using ((children : :list) (index :~ hash-table?) (seen :~ hash-table?))
+    (for-each
    (lambda (child)
      (let (identity (yuanxu-graph-root-id child))
       (hash-put! index identity child)
       (hash-put! seen identity #t)))
-   children))
+   children)))
 
-(def (yuanxu-graph-index-node-extends! (operations : :list)
-                                                     (index :~ hash-table?)
-                                                     (seen :~ hash-table?)
-                                                     (new-ids : :list))
-  (foldl
+(def (yuanxu-graph-index-node-extends! operations index seen new-ids)
+  (using ((operations : :list) (index :~ hash-table?) (seen :~ hash-table?) (new-ids : :list))
+    (foldl
    (lambda (operation ids)
      (let* ((node (yuanxu-graph-operation-node operation))
             (identity (yuanxu-graph-root-id node))
@@ -64,30 +66,33 @@
            (hash-put! seen identity #t)
            (cons identity ids)))))
    new-ids
-   operations))
+   operations)))
 
-(def (yuanxu-graph-ids->children/rev (ids : :list) (index :~ hash-table?) (children : :list))
-  (foldl (lambda (identity current)
+(def (yuanxu-graph-ids->children/rev ids index children)
+  (using ((ids : :list) (index :~ hash-table?) (children : :list))
+    (foldl (lambda (identity current)
            (cons (hash-get index identity) current))
          children
-         ids))
+         ids)))
 
 ;; Fast single-pass leaf node-extend merge: when `node`'s existing children and
 ;; every incoming `node-extend` operation are single-node leaves, merge slot
 ;; payloads directly in a local table and materialize final rebased nodes/edges
 ;; once instead of creating throwaway intermediate `yuanxu-graph` objects.
-(def (yuanxu-graph-leaf-child-node (g :~ yuanxu-graph?))
-  (let ((edges (yuanxu-graph-edges g)))
+(def (yuanxu-graph-leaf-child-node g)
+  (using (g :~ yuanxu-graph?)
+    (let ((edges (yuanxu-graph-edges g)))
     (and (null? edges)
          (let ((nodes (yuanxu-graph-nodes g)))
            (and (pair? nodes)
                 (null? (cdr nodes))
                 (let ((n (car nodes)))
                   (and (equal? (yuanxu-graph-node-id n) (yuanxu-graph-id g))
-                       n)))))))
+                       n))))))))
 
-(def (yuanxu-graph-apply-node-extends/flat-leaves (node :~ yuanxu-graph?) (operations : :list))
-  (let* ((root (yuanxu-graph-id node))
+(def (yuanxu-graph-apply-node-extends/flat-leaves node operations)
+  (using ((node :~ yuanxu-graph?) (operations : :list))
+    (let* ((root (yuanxu-graph-id node))
          (all-nodes (yuanxu-graph-nodes node))
          (all-edges (yuanxu-graph-edges node))
          (root-node #f)
@@ -198,7 +203,7 @@
                (yuanxu-graph/checked root
                                      (reverse nodes-rev)
                                      (reverse edges-rev)
-                                     (yuanxu-graph-metadata node))))))))
+                                     (yuanxu-graph-metadata node)))))))))
 
 ;; yuanxu-graph-apply-node-extends
 ;; | doc m%
@@ -208,8 +213,9 @@
 ;;   (yuanxu-graph-apply-node-extends node operations)
 ;;   ;; => node with child extensions merged by identity
 ;;   ```
-(def (yuanxu-graph-apply-node-extends (node :~ yuanxu-graph?) (operations : :list))
-  (or (yuanxu-graph-apply-node-extends/flat-leaves node operations)
+(def (yuanxu-graph-apply-node-extends node operations)
+  (using ((node :~ yuanxu-graph?) (operations : :list))
+    (or (yuanxu-graph-apply-node-extends/flat-leaves node operations)
       (let* ((children (yuanxu-graph-root-children node))
              (index (make-hash-table))
              (seen (make-hash-table)))
@@ -232,7 +238,7 @@
             (yuanxu-graph-ids->children/rev
              merged-ids
              index
-             '())))))))
+             '()))))))))
 
 ;; yuanxu-graph-apply-operations
 ;;   | doc m%
@@ -287,8 +293,9 @@
 
 ;;; Contribution coalescing keeps adjacent same-target local operations in one
 ;;; batch and flushes as soon as the target or operation scope changes.
-(def (yuanxu-graph-coalesce-contribution-state (state : :list) (contribution :~ yuanxu-graph-contribution?))
-  (match state
+(def (yuanxu-graph-coalesce-contribution-state state contribution)
+  (using ((state : :list) (contribution :~ yuanxu-graph-contribution?))
+    (match state
     ([pending? pending-target pending-operations output]
      (let ((target
             (yuanxu-graph-contribution-target contribution))
@@ -316,18 +323,19 @@
                  pending?
                  pending-target
                  pending-operations
-                 output))])))))
+                 output))]))))))
 
 ;;; Output materialization is the only place the reversed coalescing accumulator
 ;;; is exposed, keeping the state tuple append-free during the fold.
-(def (yuanxu-graph-coalesce-state-output (state : :list))
-  (match state
+(def (yuanxu-graph-coalesce-state-output state)
+  (using (state : :list)
+    (match state
     ([pending? pending-target pending-operations output]
      (reverse
       (yuanxu-graph-flush-coalesced pending?
                                                  pending-target
                                                  pending-operations
-                                                 output)))))
+                                                 output))))))
 
 ;; yuanxu-graph-coalesce-local-contributions
 ;;   | doc m%
@@ -349,15 +357,14 @@
 ;;       ;; => ((root (slot-override slot-append)))
 ;;       ```
 ;;     %
-(def (yuanxu-graph-coalesce-local-contributions/fold
-      (contributions : :list)
-      (state : :list))
-  (foldl (lambda (contribution current)
+(def (yuanxu-graph-coalesce-local-contributions/fold contributions state)
+  (using ((contributions : :list) (state : :list))
+    (foldl (lambda (contribution current)
            (yuanxu-graph-coalesce-contribution-state
             current
             contribution))
          state
-         contributions))
+         contributions)))
 
 (def (yuanxu-graph-coalesce-local-contributions (contributions : :list))
   (yuanxu-graph-coalesce-state-output
@@ -378,13 +385,12 @@
 
 ;;; The coalesced path assumes contribution order is already compacted, so it
 ;;; can fold directly over graph updates without another normalization pass.
-(def (yuanxu-graph-apply-contributions/coalesced-loop
-      (current :~ yuanxu-graph?)
-      (contributions : :list))
-  (foldl (lambda (contribution node)
+(def (yuanxu-graph-apply-contributions/coalesced-loop current contributions)
+  (using ((current :~ yuanxu-graph?) (contributions : :list))
+    (foldl (lambda (contribution node)
            (yuanxu-graph-apply-contribution node contribution))
          current
-         contributions))
+         contributions)))
 
 (def (yuanxu-graph-apply-contributions/coalesced (node :~ yuanxu-graph?) (contributions : :list))
   (yuanxu-graph-apply-contributions/coalesced-loop node
@@ -397,21 +403,20 @@
 
 ;;; Root slot append fast path is valid only for the current root identity and
 ;;; pure slot append payloads, avoiding child traversal.
-(def (yuanxu-graph-root-slot-append-contribution? node-identity
-                                                              (contribution :~ yuanxu-graph-contribution?)) => :boolean
-  (if (and (equal? (yuanxu-graph-contribution-target contribution)
+(def (yuanxu-graph-root-slot-append-contribution? node-identity contribution)
+  (using (contribution :~ yuanxu-graph-contribution?)
+    (if (and (equal? (yuanxu-graph-contribution-target contribution)
                    node-identity)
            (andmap yuanxu-graph-slot-append-operation?
                    (yuanxu-graph-contribution-operations
                     contribution)))
-    #t #f))
+    #t #f)))
 
 ;;; All root append contributions must satisfy the same identity guard before
 ;;; the batch can bypass general contribution graph traversal.
-(def (yuanxu-graph-root-slot-append-contributions?/loop
-      node-identity
-      (contributions : :list)) => :boolean
-  (cond
+(def (yuanxu-graph-root-slot-append-contributions?/loop node-identity contributions)
+  (using (contributions : :list)
+    (cond
    ((null? contributions) #t)
    ((yuanxu-graph-root-slot-append-contribution?
      node-identity
@@ -419,13 +424,13 @@
     (yuanxu-graph-root-slot-append-contributions?/loop
      node-identity
      (cdr contributions)))
-   (else #f)))
+   (else #f))))
 
-(def (yuanxu-graph-root-slot-append-contributions? node-identity
-                                                                (contributions : :list)) => :boolean
-  (yuanxu-graph-root-slot-append-contributions?/loop
+(def (yuanxu-graph-root-slot-append-contributions? node-identity contributions)
+  (using (contributions : :list)
+    (yuanxu-graph-root-slot-append-contributions?/loop
    node-identity
-   contributions))
+   contributions)))
 
 ;; yuanxu-graph-fast-slot-append-slots
 ;;   | doc m%
@@ -439,8 +444,9 @@
 ;;       ;; => pair of updated slots and changed? flag
 ;;       ```
 ;;     %
-(def (yuanxu-graph-fast-slot-append-slots (slots : :list) (contributions : :list))
-  (let ((base-seen (make-hash-table))
+(def (yuanxu-graph-fast-slot-append-slots slots contributions)
+  (using ((slots : :list) (contributions : :list))
+    (let ((base-seen (make-hash-table))
         (new-seen (make-hash-table))
         (active (make-hash-table))
         (bases (make-hash-table))
@@ -564,12 +570,13 @@
                (if operation-new-slot?
                  (cons key next-new-order)
                  next-new-order)
-               (or next-changed? operation-changed?)))))))))
+               (or next-changed? operation-changed?))))))))))
 
 ;;; This root-only shortcut converts the slot append pair into an application receipt
 ;;; without walking children, preserving the changed-pass receipt.
-(def (yuanxu-graph-fast-root-slot-append-result (base :~ yuanxu-graph?) (contributions : :list))
-  (let ((node-identity (yuanxu-graph-root-id base))
+(def (yuanxu-graph-fast-root-slot-append-result base contributions)
+  (using ((base :~ yuanxu-graph?) (contributions : :list))
+    (let ((node-identity (yuanxu-graph-root-id base))
         (children (yuanxu-graph-root-children base)))
     (and (null? children)
          (yuanxu-graph-root-slot-append-contributions?
@@ -584,7 +591,7 @@
                                                     (car state)
                                                     children)
             (if (cdr state) 1 0)
-            #t)))))
+            #t))))))
 
 ;; yuanxu-graph-resolve
 ;;   | doc m%

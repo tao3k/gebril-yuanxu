@@ -14,8 +14,9 @@ prelude: :gerbil/core
 
 (defstruct hook-entry (depth index events condition handler) final: #t)
 
-(def (admit-hook name hook (index : :fixnum)) => hook-entry
-  (unless (and (object? hook) (andmap (cut .slot? hook <>) '(on depth .when .run))
+(def (admit-hook name hook index)
+  (using (index : :fixnum)
+    (unless (and (object? hook) (andmap (cut .slot? hook <>) '(on depth .when .run))
                (pair? (.get hook on)) (list? (.get hook on))
                (andmap symbol? (.get hook on))
                (exact-integer? (.get hook depth))
@@ -23,7 +24,7 @@ prelude: :gerbil/core
     (error "invalid module hook" name))
   ;; Snapshot the declaration so later POO edits require a new plan.
   (make-hook-entry (.get hook depth) index (append (.get hook on) '())
-                   (.get hook .when) (.get hook .run)))
+                   (.get hook .when) (.get hook .run))))
 
 (def (hook-before? left right) => :boolean
   (using ((left :- hook-entry)

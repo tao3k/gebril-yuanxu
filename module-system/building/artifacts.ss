@@ -36,19 +36,21 @@
 ;; Execution-local diagnostic totals, never approval or currentness results.
 ;; No callback runs inside a guard; disabled instrumentation allocates no table.
 (def current-build-phase-times (make-parameter #f))
-(def (measure-build-phase (name : :symbol) (action : :procedure))
-  (let (times (current-build-phase-times))
+(def (measure-build-phase name action)
+  (using ((name : :symbol) (action : :procedure))
+    (let (times (current-build-phase-times))
     (if (not times) (action)
       (let (started (real-time))
         (dynamic-wind void action
           (lambda ()
-            (hash-update! times name (cut + <> (- (real-time) started)) 0)))))))
+            (hash-update! times name (cut + <> (- (real-time) started)) 0))))))))
 
 ;; The installed package library is already a trusted import source. Retain
 ;; approved handoffs THERE, separately from test products. No candidate output
 ;; or sidecar can choose the approval root, packet, or expected hashes.
-(def (canonical-build-inputs (inputs : :list))
-  (list-sort (lambda (left right) (string<? (car left) (car right))) inputs))
+(def (canonical-build-inputs inputs)
+  (using (inputs : :list)
+    (list-sort (lambda (left right) (string<? (car left) (car right))) inputs)))
 (def (test-build-publication (projection :~ object?))
   ;; The Gerbil accepts directory aliases in GERBIL_PATH. Derive both the key and
   ;; the signed output location from one canonical prefix; old alias-spelled
@@ -71,10 +73,11 @@
   (def approved-digest #f)
   (def approved-record #f)
   (def approved-record-digest #f)
-  (def (regular-or-absent! (path : :string) (kind : :symbol))
-    (let (actual (module-source-type path))
+  (def (regular-or-absent! path kind)
+    (using ((path : :string) (kind : :symbol))
+      (let (actual (module-source-type path))
       (when (and actual (not (eq? actual kind)))
-        (error "test publication path is not owned regular storage" path))))
+        (error "test publication path is not owned regular storage" path)))))
   (def (storage-current!)
     (regular-or-absent! approval-root 'directory)
     (regular-or-absent! approval-directory 'directory)
@@ -150,8 +153,9 @@
       (lambda (_) focus)) #f #f 2))
 (def (completion-value head)
   (closed-raw (group-closed (graph-cache-ref head 'completion))))
-(def (issued-state (graph :~ object?))
-  (let (times (current-build-phase-times))
+(def (issued-state graph)
+  (using (graph :~ object?)
+    (let (times (current-build-phase-times))
     (if (not times)
       (let (owner (hash-get issued graph))
         (and owner (completion-value (publication.current owner))))
@@ -159,9 +163,10 @@
         (lambda ()
           (hash-update! times 'publication-lookups (cut + <> 1) 0)
           (let (owner (hash-get issued graph))
-            (and owner (completion-value (publication.current owner)))))))))
-(def (issuance-owner (graph :~ object?))
-  (or (hash-get issued graph)
+            (and owner (completion-value (publication.current owner))))))))))
+(def (issuance-owner graph)
+  (using (graph :~ object?)
+    (or (hash-get issued graph)
       (let-values (((initial failure)
                     (publish-feedback-graph #f
                       (runtime-graph.declaration '(completion) '()
@@ -170,9 +175,10 @@
         (when failure (raise failure))
         (let (owner (publication.publication initial))
           (hash-put! issued graph owner)
-          owner))))
-(def (retain-issued-state! (graph :~ object?) state (expected #f))
-  (def owner (issuance-owner graph))
+          owner)))))
+(def (retain-issued-state! graph state (expected #f))
+  (using (graph :~ object?)
+    (def owner (issuance-owner graph))
   ;; A compiler callback is outside the runtime transaction. Bind its result to
   ;; the head it started from before staging; submit! closes stage/install races.
   (when (and expected (not (eq? expected (publication.current owner))))
@@ -189,7 +195,7 @@
       guards: (list (lens-check (.lens) (list graph) sources: (list graph)))))
   (defvalues (head failure) (publication.submit! owner request))
   (when failure (raise failure))
-  head)
+  head))
 (def restoring (make-parameter '()))
 ;; Runtime make consumes an output DIRECTORY, not an asserted trust flag. Fresh
 ;; ownership makes missing outputs trigger the installed compiler naturally.
@@ -236,20 +242,24 @@
                 (raise cause))))
           (lambda () (set-load-path! paths)))))))
 
-(def (digest-file (path : :string))
-  (unless (eq? (module-source-type path) 'regular)
+(def (digest-file path)
+  (using (path : :string)
+    (unless (eq? (module-source-type path) 'regular)
     (error "compiled artifact is missing, non-regular or a symlink" path))
-  (hex-encode (sha256 (call-with-input-file path read-all-as-u8vector))))
-(def (observed-files (identities : :list) (libdir : :string) (programs : :list))
-  (map (lambda (path) (cons path (digest-file path))) (artifact-files identities libdir #t programs)))
+  (hex-encode (sha256 (call-with-input-file path read-all-as-u8vector)))))
+(def (observed-files identities libdir programs)
+  (using ((identities : :list) (libdir : :string) (programs : :list))
+    (map (lambda (path) (cons path (digest-file path))) (artifact-files identities libdir #t programs))))
 (def (invalidate-build-artifacts! (graph :~ object?))
   (retain-issued-state! graph 'build-required))
-(def (retain-inputs (inputs : :list))
-  (map (lambda (entry)
-    (cons (string-copy (car entry)) (and (cdr entry) (string-copy (cdr entry))))) inputs))
-(def (ordinary-object-generation? (path : :string)) => :boolean
-  (let (extension (path-extension path))
-    (if (or (not (string-prefix? ".o" extension)) (equal? extension ".o1")) #t #f)))
+(def (retain-inputs inputs)
+  (using (inputs : :list)
+    (map (lambda (entry)
+    (cons (string-copy (car entry)) (and (cdr entry) (string-copy (cdr entry))))) inputs)))
+(def (ordinary-object-generation? path)
+  (using (path : :string)
+    (let (extension (path-extension path))
+    (if (or (not (string-prefix? ".o" extension)) (equal? extension ".o1")) #t #f))))
 (def (admit-build-artifacts! (graph :~ object?))
   ;; Only an explicitly selected upstream publication can recover this receiver.
   ;; Normal source-only graphs have no recovery effect. Recursive recovery is
@@ -274,8 +284,9 @@
   (unless (issued-build? (issued-state graph))
     (error "build-required: compiled test support has no issuance")))
 
-(def (admit-issued-build! (graph :~ object?) state)
-  (measure-build-phase 'currentness
+(def (admit-issued-build! graph state)
+  (using (graph :~ object?)
+    (measure-build-phase 'currentness
    (lambda ()
     ;; No issued build means ordinary source publication. Runtime loader cache
     ;; state does not grant Core publication authority and is not inspected.
@@ -295,7 +306,7 @@
           (error "Core compiled artifacts changed"))
         (module-source-admit-current! (issued-build-inputs state) "Core compiled source changed")
         ((.get graph compiler-current))
-        ((issued-build-approval-current state)))))))
+        ((issued-build-approval-current state))))))))
 
 ;; Effectful package checks belong to root publication boundaries, never to
 ;; the source-read cache used by nested Contract analysis.
@@ -365,8 +376,9 @@
 (def (accept-build-artifact-handoff! (projection :~ object?) (libdir : :string) (approval-current! : :procedure := void) (package-current! : :procedure := void))
   (accept-build-artifact-handoff/read! projection libdir
     read-build-artifact-handoff approval-current! package-current!))
-(def (accept-build-artifact-handoff/read! (projection :~ object?) (libdir : :string) (read-packet : :procedure) (approval-current! : :procedure) (package-current! : :procedure))
-  (def graph (.get projection build-graph))
+(def (accept-build-artifact-handoff/read! projection libdir read-packet approval-current! package-current!)
+  (using ((projection :~ object?) (libdir : :string) (read-packet : :procedure) (approval-current! : :procedure) (package-current! : :procedure))
+    (def graph (.get projection build-graph))
   (when (issued-state graph)
     (error "build handoff cannot replace an existing graph issuance"))
   ;; Refusal must not turn the same graph back into source-only publication.
@@ -390,14 +402,15 @@
     (lambda (failure) (invalidate-build-artifacts! graph) (raise failure))
     (lambda ()
       (admit-build-artifacts! graph)
-      ((.get projection admit-current)))))
+      ((.get projection admit-current))))))
 (def (call-with-build-artifact-issuance (projection :~ object?) (libdir : :string) (action : :procedure))
   (def graph (.get projection build-graph))
   (def source (and (.slot? graph 'build-publication) (.get graph build-publication)))
   (def (compile!) (call-with-build-artifact-issuance/locked projection libdir action source))
   (if (and source (.slot? source '.with-lock)) (.call source .with-lock compile!) (compile!)))
-(def (call-with-build-artifact-issuance/locked (projection :~ object?) (libdir : :string) (action : :procedure) source)
-  (def graph (.get projection build-graph))
+(def (call-with-build-artifact-issuance/locked projection libdir action source)
+  (using ((projection :~ object?) (libdir : :string) (action : :procedure))
+    (def graph (.get projection build-graph))
   ((.get projection admit-current))
   (when (and source (not (issued-state graph)))
     (measure-build-phase 'recovery (cut admit-build-artifacts! graph)))
@@ -453,7 +466,7 @@
       (when (and source (.slot? source '.retain-build))
         (.call source .retain-build graph)
         (admit-build-artifact-publication! graph))
-      (apply values results)))))
+      (apply values results))))))
 
 ;; Attach the existing issuer to an observed, nonempty runtime test spec.
 ;; Source discovery owns the values; this owner retains signing and execution.

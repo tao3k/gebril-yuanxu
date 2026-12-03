@@ -22,8 +22,9 @@
       (error "module scope admission refused" (.ref contract 'identity) evidence))
     evidence))
 
-(def (has-slots? value (names : :list)) => :boolean
-  (if (and (object? value) (andmap (cut .slot? value <>) names)) #t #f))
+(def (has-slots? value names)
+  (using (names : :list)
+    (if (and (object? value) (andmap (cut .slot? value <>) names)) #t #f)))
 (define-type (Callable @ Type.) .element?: procedure?)
 (def ScopeTypeShape
   (Record identity: [Symbol] .element?: [Callable] .validate: [Callable]))

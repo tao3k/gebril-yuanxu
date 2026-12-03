@@ -156,11 +156,12 @@
   (feature-bundle-v1-lowering-plan status accepted? descriptor diagnostics)
   +feature-bundle-v1-lowering-plan-kind+)
 
-(def (poo-kind? value (expected-kind : :symbol)) => :boolean
-  (if (and (object? value)
+(def (poo-kind? value expected-kind)
+  (using (expected-kind : :symbol)
+    (if (and (object? value)
            (.slot? value 'kind)
            (eq? (.ref value 'kind) expected-kind))
-    #t #f))
+    #t #f)))
 
 (def (feature-bundle-v1-compact-id? value) => :boolean
   (poo-kind? value +feature-bundle-v1-compact-id-kind+))
@@ -224,13 +225,14 @@
     (string-append "integer:" (number->string value)))
    (else (error "Bundle v1 semantic identity expected" value))))
 
-(def (digest-segment->uint64 (digest : :u8vector) (start : :integer))
-  (fold
+(def (digest-segment->uint64 digest start)
+  (using ((digest : :u8vector) (start : :integer))
+    (fold
    (lambda (byte accumulator)
      (modulo (+ (* accumulator 256) byte)
              +feature-bundle-v1-uint64-modulus+))
    0
-   (u8vector->list (subu8vector digest start (+ start 8)))))
+   (u8vector->list (subu8vector digest start (+ start 8))))))
 
 ;; : (-> Symbol Object PooFeatureBundleV1CompactId)
 (def (feature-bundle-v1-lower-compact-id domain source)
@@ -248,16 +250,18 @@
      (digest-segment->uint64 digest 0)
      (digest-segment->uint64 digest 8))))
 
-(def (feature-bundle-v1-compact-id=? (left :~ object?) (right :~ object?)) => :boolean
-  (if (and (= (.ref left 'high) (.ref right 'high))
+(def (feature-bundle-v1-compact-id=? left right)
+  (using ((left :~ object?) (right :~ object?))
+    (if (and (= (.ref left 'high) (.ref right 'high))
            (= (.ref left 'low) (.ref right 'low)))
-    #t #f))
+    #t #f)))
 
-(def (feature-bundle-v1-compact-id<? (left :~ object?) (right :~ object?)) => :boolean
-  (if (or (< (.ref left 'high) (.ref right 'high))
+(def (feature-bundle-v1-compact-id<? left right)
+  (using ((left :~ object?) (right :~ object?))
+    (if (or (< (.ref left 'high) (.ref right 'high))
           (and (= (.ref left 'high) (.ref right 'high))
                (< (.ref left 'low) (.ref right 'low))))
-    #t #f))
+    #t #f)))
 
 (def (valid-composition-order? value) => :boolean
   (valid-uint64? value))
@@ -269,13 +273,14 @@
            (< value +feature-bundle-v1-uint16-modulus+))
     #t #f))
 
-(def (object-has-valid-ids? (value :~ object?) (slots : :list)) => :boolean
-  (if (yuanxu-all?
+(def (object-has-valid-ids? value slots)
+  (using ((value :~ object?) (slots : :list))
+    (if (yuanxu-all?
        (lambda (slot)
          (and (.slot? value slot)
               (valid-semantic-id? (.ref value slot))))
        slots)
-    #t #f))
+    #t #f)))
 
 (def (valid-component? value) => :boolean
   (if (and (feature-bundle-v1-component? value)
@@ -318,8 +323,9 @@
            (valid-composition-order? (.ref value 'composition-order)))
     #t #f))
 
-(def (lower-component (value :~ object?))
-  (feature-bundle-v1-runtime-component
+(def (lower-component value)
+  (using (value :~ object?)
+    (feature-bundle-v1-runtime-component
    (feature-bundle-v1-lower-compact-id 'case (.ref value 'case-id))
    (feature-bundle-v1-lower-compact-id 'component (.ref value 'component-id))
    (feature-bundle-v1-lower-compact-id 'object (.ref value 'object-id))
@@ -336,10 +342,11 @@
    (.ref value 'composition-order)
    +feature-bundle-v1-component-enabled-flag+
    0
-   0))
+   0)))
 
-(def (lower-symbol (value :~ object?))
-  (let (value-bytes (string->utf8 (.ref value 'value)))
+(def (lower-symbol value)
+  (using (value :~ object?)
+    (let (value-bytes (string->utf8 (.ref value 'value)))
     (feature-bundle-v1-runtime-symbol
      (feature-bundle-v1-lower-compact-id
       (.ref value 'domain)
@@ -348,19 +355,21 @@
      (u8vector-length value-bytes)
      (.ref value 'symbol-kind)
      0
-     value-bytes)))
+     value-bytes))))
 
-(def (symbol-with-offset (value :~ object?) (byte-offset : :integer))
-  (feature-bundle-v1-runtime-symbol
+(def (symbol-with-offset value byte-offset)
+  (using ((value :~ object?) (byte-offset : :integer))
+    (feature-bundle-v1-runtime-symbol
    (.ref value 'id)
    byte-offset
    (.ref value 'byte-length)
    (.ref value 'symbol-kind)
    (.ref value 'flags)
-   (.ref value 'value-bytes)))
+   (.ref value 'value-bytes))))
 
-(def (assign-symbol-offsets (items : :list))
-  (let (state
+(def (assign-symbol-offsets items)
+  (using (items : :list)
+    (let (state
         (fold
          (lambda (value state)
            (let ((byte-offset (car state))
@@ -369,10 +378,11 @@
                    (cons (symbol-with-offset value byte-offset) out))))
          (cons 0 '())
          items))
-    (reverse (cdr state))))
+    (reverse (cdr state)))))
 
-(def (lower-edge (value :~ object?))
-  (feature-bundle-v1-runtime-edge
+(def (lower-edge value)
+  (using (value :~ object?)
+    (feature-bundle-v1-runtime-edge
    (feature-bundle-v1-lower-compact-id 'case (.ref value 'case-id))
    (feature-bundle-v1-lower-compact-id
     'component (.ref value 'source-component-id))
@@ -381,10 +391,11 @@
    (feature-bundle-v1-lower-compact-id 'relation (.ref value 'relation-id))
    (.ref value 'composition-order)
    0
-   0))
+   0)))
 
-(def (lower-evidence (value :~ object?))
-  (feature-bundle-v1-runtime-evidence
+(def (lower-evidence value)
+  (using (value :~ object?)
+    (feature-bundle-v1-runtime-evidence
    (feature-bundle-v1-lower-compact-id 'case (.ref value 'case-id))
    (feature-bundle-v1-lower-compact-id
     'obligation (.ref value 'obligation-id))
@@ -395,4 +406,4 @@
     'proof-system (.ref value 'proof-system-id))
    (.ref value 'composition-order)
    0
-   0))
+   0)))

@@ -32,8 +32,9 @@
     (yuanxu-module-slot-append-distinct/indexed
      base extra (yuanxu-module-slot-value-index base))))
 
-(def (yuanxu-module-slot-append-distinct-added/rev (extra : :list) (seen :~ hash-table?) (added-rev : :list))
-  (append
+(def (yuanxu-module-slot-append-distinct-added/rev extra seen added-rev)
+  (using ((extra : :list) (seen :~ hash-table?) (added-rev : :list))
+    (append
    (reverse
     (filter-map
      (lambda (value)
@@ -42,7 +43,7 @@
               (hash-put! seen value #t)
               value)))
      extra))
-   added-rev))
+   added-rev)))
 
 (def (yuanxu-module-slot-append-distinct/indexed (base : :list) (extra : :list) (seen :~ hash-table?))
   (let (added

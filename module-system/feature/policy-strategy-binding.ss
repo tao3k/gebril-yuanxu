@@ -28,16 +28,18 @@
 (def +feature-strategy-contribution-kind+
   'yuanxu.feature-strategy-contribution.v1)
 
-(def (feature-algebra-contribution (kind : :symbol) contribution-id algebra-id prototype)
-  (object<-alist
+(def (feature-algebra-contribution kind contribution-id algebra-id prototype)
+  (using (kind : :symbol)
+    (object<-alist
    `((kind . ,kind)
      (schema-version . 1)
      (contribution-id . ,contribution-id)
      (algebra-id . ,algebra-id)
-     (prototype . ,prototype))))
+     (prototype . ,prototype)))))
 
-(def (feature-algebra-contribution? value (expected-kind : :symbol)) => :boolean
-  (if (with-catch
+(def (feature-algebra-contribution? value expected-kind)
+  (using (expected-kind : :symbol)
+    (if (with-catch
        (lambda (_failure) #f)
        (lambda ()
          (and (eq? (.ref value 'kind) expected-kind)
@@ -45,7 +47,7 @@
               (.ref value 'algebra-id)
               (object? (.ref value 'prototype))
               #t)))
-    #t #f))
+    #t #f)))
 
 ;; define-feature-algebra-contribution-family
 ;;   : (-> Syntax Syntax)
@@ -78,15 +80,17 @@
   feature-strategy-contribution
   feature-strategy-contribution?)
 
-(def (feature-binding-diagnostic (code : :symbol) (channel : :symbol) observed)
-  (object<-alist
+(def (feature-binding-diagnostic code channel observed)
+  (using ((code : :symbol) (channel : :symbol))
+    (object<-alist
    `((kind . yuanxu.feature-policy-strategy-binding-diagnostic.v1)
      (code . ,code)
      (channel . ,channel)
-     (observed . ,observed))))
+     (observed . ,observed)))))
 
-(def (feature-binding-code (channel : :symbol) (suffix : :symbol))
-  (case channel
+(def (feature-binding-code channel suffix)
+  (using ((channel : :symbol) (suffix : :symbol))
+    (case channel
     ((policy)
      (case suffix
        ((invalid) 'invalid-policy-contribution)
@@ -100,27 +104,29 @@
        ((duplicate) 'duplicate-strategy-contribution-id)
        ((missing-algebra) 'missing-strategy-algebra)
        ((mismatch) 'strategy-algebra-mismatch)
-       ((composition) 'strategy-role-composition-failed)))))
+       ((composition) 'strategy-role-composition-failed))))))
 
-(def (feature-valid-contributions (contribution? : :procedure) (contributions : :list))
-  (filter-map
+(def (feature-valid-contributions contribution? contributions)
+  (using ((contribution? : :procedure) (contributions : :list))
+    (filter-map
    (lambda (contribution)
      (and (contribution? contribution) contribution))
-   contributions))
+   contributions)))
 
-(def (feature-invalid-contribution-diagnostics
-      (channel : :symbol) (contribution? : :procedure) (contributions : :list))
-  (filter-map
+(def (feature-invalid-contribution-diagnostics channel contribution? contributions)
+  (using ((channel : :symbol) (contribution? : :procedure) (contributions : :list))
+    (filter-map
    (lambda (contribution)
      (and (not (contribution? contribution))
           (feature-binding-diagnostic
            (feature-binding-code channel 'invalid)
            channel
            contribution)))
-   contributions))
+   contributions)))
 
-(def (feature-duplicate-contribution-diagnostics (channel : :symbol) (contributions : :list))
-  (let ((seen (make-hash-table))
+(def (feature-duplicate-contribution-diagnostics channel contributions)
+  (using ((channel : :symbol) (contributions : :list))
+    (let ((seen (make-hash-table))
         (duplicates (make-hash-table)))
     (reverse
      (fold
@@ -140,11 +146,11 @@
             (hash-put! seen contribution-id #t)
             diagnostics))))
       '()
-      contributions))))
+      contributions)))))
 
-(def (feature-algebra-mismatch-diagnostics
-      (channel : :symbol) algebra-id (contributions : :list))
-  (if algebra-id
+(def (feature-algebra-mismatch-diagnostics channel algebra-id contributions)
+  (using ((channel : :symbol) (contributions : :list))
+    (if algebra-id
     (filter-map
      (lambda (contribution)
        (let (observed-algebra-id (.ref contribution 'algebra-id))
@@ -157,10 +163,11 @@
                  (contribution-id
                   . ,(.ref contribution 'contribution-id)))))))
      contributions)
-    '()))
+    '())))
 
-(def (feature-compose-contribution-prototypes (channel : :symbol) (contributions : :list))
-  (if (null? contributions)
+(def (feature-compose-contribution-prototypes channel contributions)
+  (using ((channel : :symbol) (contributions : :list))
+    (if (null? contributions)
     (list #t #f '())
     (with-catch
      (lambda (failure)
@@ -180,11 +187,11 @@
                 (map
                  (lambda (contribution) (.ref contribution 'prototype))
                  contributions)))
-        '())))))
+        '()))))))
 
-(def (feature-one-algebra-binding
-      (channel : :symbol) (kind : :symbol) (contribution? : :procedure) algebra-id (contributions : :list))
-  (let* ((valid-contributions
+(def (feature-one-algebra-binding channel kind contribution? algebra-id contributions)
+  (using ((channel : :symbol) (kind : :symbol) (contribution? : :procedure) (contributions : :list))
+    (let* ((valid-contributions
           (feature-valid-contributions contribution? contributions))
          (diagnostics
           (append
@@ -222,7 +229,7 @@
        (prototype . ,(cadr composition))
        (accepted? . ,accepted?)
        (status . ,(if accepted? 'ready 'rejected))
-       (diagnostics . ,all-diagnostics)))))
+       (diagnostics . ,all-diagnostics))))))
 
 ;; : (-> Object List)
 (def (feature-domain-case-assembly-state assembly)

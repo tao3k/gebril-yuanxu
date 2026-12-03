@@ -127,8 +127,9 @@ prelude: :gerbil/core
                               object-as-hash: #t array-as-vector: #t)))
              (call-with-input-string
                (substring line (string-length prefix) (string-length line)) read-json))))))
-(def (field record (name : :symbol))
-  (and (hash-table? record) (hash-get record name)))
+(def (field record name)
+  (using (name : :symbol)
+    (and (hash-table? record) (hash-get record name))))
 (def (make-test-progress-reader . readers)
   (lambda (line)
     (for-each (lambda (reader) (reader line)) readers)

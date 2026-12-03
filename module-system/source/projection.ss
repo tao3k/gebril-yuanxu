@@ -12,12 +12,9 @@
         yuanxu-module-auto-imports-resolve
         yuanxu-module-auto-imports-result-source-refs)
 
-(def (yuanxu-module-source-refs->lazy-load-plans/rev
-      (backends : :list)
-      (source-refs : :list)
-      (metadata : :list)
-      (plans-rev : :list))
-  (if (null? source-refs)
+(def (yuanxu-module-source-refs->lazy-load-plans/rev backends source-refs metadata plans-rev)
+  (using ((backends : :list) (source-refs : :list) (metadata : :list) (plans-rev : :list))
+    (if (null? source-refs)
     plans-rev
     (yuanxu-module-source-refs->lazy-load-plans/rev
      backends
@@ -26,7 +23,7 @@
      (cons (yuanxu-make-lazy-load-plan backends
                                           (car source-refs)
                                           metadata)
-           plans-rev))))
+           plans-rev)))))
 
 (def (yuanxu-module-source-refs->lazy-load-plans (backends : :list) (source-refs : :list) (metadata : :list))
   (reverse
@@ -44,9 +41,10 @@
 ;;; Boundary: loader alist ref default is the policy-visible edge for module-
 ;;; system behavior, keeping validation, lookup, or projection responsibilities
 ;;; centralized for callers.
-(def (yuanxu-loader-alist-ref/default (entries : :list) (key : :symbol) default-value)
-  (let (entry (assoc key entries))
-    (if entry (cdr entry) default-value)))
+(def (yuanxu-loader-alist-ref/default entries key default-value)
+  (using ((entries : :list) (key : :symbol))
+    (let (entry (assoc key entries))
+    (if entry (cdr entry) default-value))))
 
 ;;; Boundary: each source ref is an importable entrypoint node.
 (def (yuanxu-module-auto-import-entry-node (source-ref :~ yuanxu-module-source-ref?))
@@ -86,11 +84,12 @@
    (yuanxu-module-auto-imports-node source-refs)
    contributions))
 
-(def (yuanxu-module-auto-import-entry-source-ref (entry-node :~ yuanxu-graph?))
-  (yuanxu-loader-alist-ref/default
+(def (yuanxu-module-auto-import-entry-source-ref entry-node)
+  (using (entry-node :~ yuanxu-graph?)
+    (yuanxu-loader-alist-ref/default
    (yuanxu-graph-root-payload entry-node)
    'source-ref
-   #f))
+   #f)))
 
 ;;; Boundary: resolved source refs are read after POO removals/extensions apply.
 (def (yuanxu-module-auto-imports-result-source-refs (result :~ yuanxu-graph-result?))

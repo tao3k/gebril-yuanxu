@@ -66,27 +66,30 @@
      (.all-slots candidate)))
    (else '())))
 
-(def (yuanxu-json-schema-row-value (row : :pair))
-  (let (tail (cdr row))
+(def (yuanxu-json-schema-row-value row)
+  (using (row : :pair)
+    (let (tail (cdr row))
     (if (and (pair? tail)
              (null? (cdr tail))
              (not (yuanxu-contract-json-object? tail))
              (yuanxu-contract-json-object? (car tail)))
       (car tail)
-      tail)))
+      tail))))
 
 ;; Normalize a candidate object once per recursive object validation. Reversing
 ;; the rows before the runtime constructor preserves leftmost JSON-key binding.
-(def (yuanxu-json-schema-candidate-row-index (rows : :list))
-  (list->hash-table-eq
+(def (yuanxu-json-schema-candidate-row-index rows)
+  (using (rows : :list)
+    (list->hash-table-eq
    (reverse
     (map (lambda (row)
            (cons (yuanxu-contract-key->symbol (car row))
                  (yuanxu-json-schema-row-value row)))
-         rows))))
+         rows)))))
 
-(def (yuanxu-json-schema-candidate-index-slot (index :~ hash-table?) slot)
-  (let* ((string-slot (and (symbol? slot) (symbol->string slot)))
+(def (yuanxu-json-schema-candidate-index-slot index slot)
+  (using (index :~ hash-table?)
+    (let* ((string-slot (and (symbol? slot) (symbol->string slot)))
          (string-value
           (if string-slot
             (hash-ref index
@@ -95,7 +98,7 @@
             +yuanxu-json-schema-validation-missing+)))
     (if (eq? string-value +yuanxu-json-schema-validation-missing+)
       (hash-ref index slot +yuanxu-json-schema-validation-missing+)
-      string-value)))
+      string-value))))
 
 (def (yuanxu-json-schema-schema-guided-array? value) => :boolean
   (if (or (list? value)
@@ -115,32 +118,36 @@
           (object? value))
     #t #f))
 
-(def (yuanxu-json-schema-validation-node-constraints (node :~ yuanxu-json-schema-node?))
-  (yuanxu-contract-object-ref
+(def (yuanxu-json-schema-validation-node-constraints node)
+  (using (node :~ yuanxu-json-schema-node?)
+    (yuanxu-contract-object-ref
    (yuanxu-json-schema-node-metadata node)
    'constraints
-   '()))
+   '())))
 
-(def (yuanxu-json-schema-object-constraint-valid? (constraint : :pair) (size : :integer)) => :boolean
-  (let ((key (car constraint))
+(def (yuanxu-json-schema-object-constraint-valid? constraint size)
+  (using ((constraint : :pair) (size : :integer))
+    (let ((key (car constraint))
         (bound (cdr constraint)))
     (if (cond
          ((eq? key 'minProperties) (>= size bound))
          ((eq? key 'maxProperties) (<= size bound))
          (else #t))
-      #t #f)))
+      #t #f))))
 
-(def (yuanxu-json-schema-array-constraint-valid? (constraint : :pair) (size : :integer)) => :boolean
-  (let ((key (car constraint))
+(def (yuanxu-json-schema-array-constraint-valid? constraint size)
+  (using ((constraint : :pair) (size : :integer))
+    (let ((key (car constraint))
         (bound (cdr constraint)))
     (if (cond
          ((eq? key 'minItems) (>= size bound))
          ((eq? key 'maxItems) (<= size bound))
          (else #t))
-      #t #f)))
+      #t #f))))
 
-(def (yuanxu-json-schema-array-node-shape-valid? (node :~ yuanxu-json-schema-node?) value) => :boolean
-  (if (and (yuanxu-json-schema-schema-guided-array? value)
+(def (yuanxu-json-schema-array-node-shape-valid? node value)
+  (using (node :~ yuanxu-json-schema-node?)
+    (if (and (yuanxu-json-schema-schema-guided-array? value)
            (or (not (yuanxu-contract-object-ref
                      (yuanxu-json-schema-validation-node-constraints node)
                      'uniqueItems #f))
@@ -160,10 +167,11 @@
                        constraint
                        size)))
                    constraints))))))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-object-node-rows-shape-valid? (node :~ yuanxu-json-schema-node?) (rows : :list)) => :boolean
-  (let (constraints
+(def (yuanxu-json-schema-object-node-rows-shape-valid? node rows)
+  (using ((node :~ yuanxu-json-schema-node?) (rows : :list))
+    (let (constraints
         (yuanxu-json-schema-validation-node-constraints node))
     (if (null? constraints)
       #t
@@ -176,22 +184,25 @@
                   constraint
                   size)))
               constraints))
-          #t #f)))))
+          #t #f))))))
 
-(def (yuanxu-json-schema-row-key-symbol (row : :pair))
-  (yuanxu-contract-key->symbol (car row)))
+(def (yuanxu-json-schema-row-key-symbol row)
+  (using (row : :pair)
+    (yuanxu-contract-key->symbol (car row))))
 
-(def (yuanxu-json-schema-row-key-string (row : :pair))
-  (or (yuanxu-contract-key->string (car row))
-      (symbol->string (yuanxu-json-schema-row-key-symbol row))))
+(def (yuanxu-json-schema-row-key-string row)
+  (using (row : :pair)
+    (or (yuanxu-contract-key->string (car row))
+      (symbol->string (yuanxu-json-schema-row-key-symbol row)))))
 
-(def (yuanxu-json-schema-pattern-property-matches? (pattern-property :~ yuanxu-json-schema-pattern-property?) (key : :string)) => :boolean
-  (let (compiled-pattern
+(def (yuanxu-json-schema-pattern-property-matches? pattern-property key)
+  (using ((pattern-property :~ yuanxu-json-schema-pattern-property?) (key : :string))
+    (let (compiled-pattern
        (or (yuanxu-json-schema-pattern-property-compiled pattern-property)
            #f))
     (if (and compiled-pattern
              (pregexp-match compiled-pattern key))
-      #t #f)))
+      #t #f))))
 
 ;; : (-> RegexSource CompiledPattern)
 (def (yuanxu-json-schema-compiled-pattern pattern)
@@ -225,13 +236,15 @@
           (yuanxu-json-schema-node-shallow-valid? node value)))
       #t #f)))
 
-(def (yuanxu-json-schema-node-shallow-valid? (node :~ yuanxu-json-schema-node?) value) => :boolean
-  (if (and (yuanxu-json-schema-node-kind-valid? node value)
+(def (yuanxu-json-schema-node-shallow-valid? node value)
+  (using (node :~ yuanxu-json-schema-node?)
+    (if (and (yuanxu-json-schema-node-kind-valid? node value)
            (yuanxu-json-schema-node-constraints-valid? node value))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-node-kind-valid? (node :~ yuanxu-json-schema-node?) value) => :boolean
-  (let (kind (yuanxu-json-schema-node-kind node))
+(def (yuanxu-json-schema-node-kind-valid? node value)
+  (using (node :~ yuanxu-json-schema-node?)
+    (let (kind (yuanxu-json-schema-node-kind node))
     (if (cond
          ((eq? kind 'boolean-schema) (yuanxu-json-schema-node-value node))
          ((eq? kind 'always) #t)
@@ -267,10 +280,11 @@
               (yuanxu-json-schema-node-value node))
              1))
          (else #t))
-      #t #f)))
+      #t #f))))
 
-(def (yuanxu-json-schema-node-constraints-valid? (node :~ yuanxu-json-schema-node?) value) => :boolean
-  (if (not
+(def (yuanxu-json-schema-node-constraints-valid? node value)
+  (using (node :~ yuanxu-json-schema-node?)
+    (if (not
        (yuanxu-contract-any?
         (lambda (constraint)
           (not
@@ -278,10 +292,11 @@
             constraint
             value)))
         (yuanxu-json-schema-validation-node-constraints node)))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-node-constraint-valid? (constraint : :pair) value) => :boolean
-  (let ((key (car constraint))
+(def (yuanxu-json-schema-node-constraint-valid? constraint value)
+  (using (constraint : :pair)
+    (let ((key (car constraint))
         (bound (cdr constraint)))
     (if (cond
          ((eq? key 'minLength)
@@ -305,51 +320,59 @@
          ((eq? key 'pattern)
           (yuanxu-json-schema-pattern-constraint-valid? bound value))
          (else #t))
-      #t #f)))
+      #t #f))))
 
-(def (yuanxu-json-schema-min-length-valid? (bound : :integer) value) => :boolean
-  (if (or (not (string? value))
+(def (yuanxu-json-schema-min-length-valid? bound value)
+  (using (bound : :integer)
+    (if (or (not (string? value))
           (>= (string-length value) bound))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-max-length-valid? (bound : :integer) value) => :boolean
-  (if (or (not (string? value))
+(def (yuanxu-json-schema-max-length-valid? bound value)
+  (using (bound : :integer)
+    (if (or (not (string? value))
           (<= (string-length value) bound))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-minimum-valid? (bound : :number) value) => :boolean
-  (if (or (not (number? value))
+(def (yuanxu-json-schema-minimum-valid? bound value)
+  (using (bound : :number)
+    (if (or (not (number? value))
           (>= value bound))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-maximum-valid? (bound : :number) value) => :boolean
-  (if (or (not (number? value))
+(def (yuanxu-json-schema-maximum-valid? bound value)
+  (using (bound : :number)
+    (if (or (not (number? value))
           (<= value bound))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-exclusive-minimum-valid? (bound : :number) value) => :boolean
-  (if (or (not (number? value))
+(def (yuanxu-json-schema-exclusive-minimum-valid? bound value)
+  (using (bound : :number)
+    (if (or (not (number? value))
           (> value bound))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-exclusive-maximum-valid? (bound : :number) value) => :boolean
-  (if (or (not (number? value))
+(def (yuanxu-json-schema-exclusive-maximum-valid? bound value)
+  (using (bound : :number)
+    (if (or (not (number? value))
           (< value bound))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-array-value-constraint-valid? (constraint : :pair) value) => :boolean
-  (if (or (not (yuanxu-json-schema-schema-guided-array? value))
+(def (yuanxu-json-schema-array-value-constraint-valid? constraint value)
+  (using (constraint : :pair)
+    (if (or (not (yuanxu-json-schema-schema-guided-array? value))
           (yuanxu-json-schema-array-constraint-valid?
            constraint
            (length (yuanxu-json-schema-schema-guided-array-values value))))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-object-value-constraint-valid? (constraint : :pair) value) => :boolean
-  (if (or (not (yuanxu-json-schema-schema-guided-object? value))
+(def (yuanxu-json-schema-object-value-constraint-valid? constraint value)
+  (using (constraint : :pair)
+    (if (or (not (yuanxu-json-schema-schema-guided-object? value))
           (yuanxu-json-schema-object-constraint-valid?
            constraint
            (length (yuanxu-json-schema-candidate-rows value))))
-    #t #f))
+    #t #f)))
 
 (def (yuanxu-json-schema-pattern-constraint-valid? bound value) => :boolean
   (if (or (not (string? value))
@@ -359,8 +382,9 @@
                  (pregexp-match compiled-pattern value))))
     #t #f))
 
-(def (yuanxu-json-schema-array-node-valid? (node :~ yuanxu-json-schema-node?) value) => :boolean
-  (if (and (yuanxu-json-schema-array-node-shape-valid? node value)
+(def (yuanxu-json-schema-array-node-valid? node value)
+  (using (node :~ yuanxu-json-schema-node?)
+    (if (and (yuanxu-json-schema-array-node-shape-valid? node value)
            (let ((item-node (yuanxu-json-schema-node-value node))
                  (items (yuanxu-json-schema-schema-guided-array-values value)))
              (if (list? item-node)
@@ -371,10 +395,11 @@
                (yuanxu-contract-all?
                 (lambda (item) (yuanxu-json-schema-node-valid? item-node item))
                 items))))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-property-valid/index? (property :~ yuanxu-json-schema-property?) (candidate-index :~ hash-table?)) => :boolean
-  (let (value
+(def (yuanxu-json-schema-property-valid/index? property candidate-index)
+  (using ((property :~ yuanxu-json-schema-property?) (candidate-index :~ hash-table?))
+    (let (value
         (yuanxu-json-schema-candidate-index-slot
          candidate-index
          (yuanxu-json-schema-property-name property)))
@@ -382,15 +407,17 @@
       (if (yuanxu-json-schema-property-required? property) #f #t)
       (yuanxu-json-schema-node-valid?
        (yuanxu-json-schema-property-schema property)
-       value))))
+       value)))))
 
-(def (yuanxu-json-schema-pattern-row-valid? (pattern-property :~ yuanxu-json-schema-pattern-property?) (object-row : :pair)) => :boolean
-  (yuanxu-json-schema-node-valid?
+(def (yuanxu-json-schema-pattern-row-valid? pattern-property object-row)
+  (using ((pattern-property :~ yuanxu-json-schema-pattern-property?) (object-row : :pair))
+    (yuanxu-json-schema-node-valid?
    (yuanxu-json-schema-pattern-property-schema pattern-property)
-   (yuanxu-json-schema-row-value object-row)))
+   (yuanxu-json-schema-row-value object-row))))
 
-(def (yuanxu-json-schema-additional-property-valid? additional (object-row : :pair)) => :boolean
-  (if (cond
+(def (yuanxu-json-schema-additional-property-valid? additional object-row)
+  (using (object-row : :pair)
+    (if (cond
        ((eq? additional 'unspecified) #t)
        ((boolean? additional) additional)
        ((and (yuanxu-json-schema-node? additional)
@@ -401,10 +428,11 @@
          additional
          (yuanxu-json-schema-row-value object-row)))
        (else #f))
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-json-schema-object-row-valid? (object :~ yuanxu-json-schema-object?) (object-row : :pair) (declared-index :~ hash-table?)) => :boolean
-  (let* ((row-key
+(def (yuanxu-json-schema-object-row-valid? object object-row declared-index)
+  (using ((object :~ yuanxu-json-schema-object?) (object-row : :pair) (declared-index :~ hash-table?))
+    (let* ((row-key
           (yuanxu-json-schema-row-key-symbol object-row))
          (declared? (hash-key? declared-index row-key))
          (pattern-properties
@@ -426,10 +454,11 @@
                  (yuanxu-json-schema-additional-property-valid?
                   (yuanxu-json-schema-object-additional-properties object)
                   object-row)))))
-      #t #f)))
+      #t #f))))
 
-(def (yuanxu-json-schema-pattern-row-state (pattern-properties : :list) (key : :string) (object-row : :pair))
-  (fold
+(def (yuanxu-json-schema-pattern-row-state pattern-properties key object-row)
+  (using ((pattern-properties : :list) (key : :string) (object-row : :pair))
+    (fold
    (lambda (pattern-property state)
      (cond
       ((eq? state 'invalid) 'invalid)
@@ -443,10 +472,11 @@
          'invalid))
       (else state)))
    'unmatched
-   pattern-properties))
+   pattern-properties)))
 
-(def (yuanxu-json-schema-object-property-index (object :~ yuanxu-json-schema-object?))
-  (or (hash-get +yuanxu-json-schema-property-index-cache+ object)
+(def (yuanxu-json-schema-object-property-index object)
+  (using (object :~ yuanxu-json-schema-object?)
+    (or (hash-get +yuanxu-json-schema-property-index-cache+ object)
       (let (index (make-hash-table))
         (for-each
          (lambda (property)
@@ -455,10 +485,11 @@
                       #t))
          (yuanxu-json-schema-object-properties object))
         (hash-put! +yuanxu-json-schema-property-index-cache+ object index)
-        index)))
+        index))))
 
-(def (yuanxu-json-schema-object-node-valid? (node :~ yuanxu-json-schema-node?) candidate) => :boolean
-  (if (and (yuanxu-json-schema-schema-guided-object? candidate)
+(def (yuanxu-json-schema-object-node-valid? node candidate)
+  (using (node :~ yuanxu-json-schema-node?)
+    (if (and (yuanxu-json-schema-schema-guided-object? candidate)
            (let* ((object
                    (yuanxu-json-schema-node-value node))
                   (properties
@@ -505,4 +536,4 @@
                       row
                       declared-index))
                    rows)))))
-    #t #f))
+    #t #f)))

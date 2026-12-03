@@ -9,7 +9,7 @@
         (only-in :tao3k/yuanxu/module-system/building/program-publication project-program-init)
         (only-in :gerbil/expander core-import-module core-resolve-library-module-path
                  expander-context-id module-context-path import-module current-expander-compiling?)
-        (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module call-with-build-stage package-library-spec/source-context)
+        (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module call-with-build-stage package-library-spec/source-context call-with-source-closure-registry)
         (only-in :tao3k/yuanxu/module-system/building/products build-output-directory
                  current-build-source-directory call-with-selected-output-lock
                  selected-output-source-directory artifact-files)
@@ -46,11 +46,13 @@
   (module-entry-action 'tao3k/yuanxu/module-system/building/build-projection
     "tao3k/yuanxu/module-system/building/program"
     'tao3k/yuanxu/module-system/building/program#yuanxu-project-compiled-program))
-(def (collect-build-entries (selected : :list) (kept : :list) (retained : :list) (library-source? : :procedure))
-  (def sources (make-hash-table-eq))
+(def (collect-build-entries selected kept retained library-source?)
+  (using ((selected : :list) (kept : :list) (retained : :list) (library-source? : :procedure))
+    (def sources (make-hash-table-eq))
   (def libraries-seen (make-hash-table-eq))
-  (def (first? (entry :~ object?) (selected? #f)) => :boolean
-    (def id (.ref entry 'compiler-identity))
+  (def (first? entry (selected? #f))
+    (using (entry :~ object?)
+      (def id (.ref entry 'compiler-identity))
     (cond
      ((hash-get sources id)
       => (lambda (old)
@@ -72,13 +74,13 @@
             #f)
           (begin
             (hash-put! libraries-seen id entry)
-            #t)))))
+            #t))))))
   (def modules (filter (lambda (entry) (first? entry #t)) selected))
   (def libraries
     (filter-map
       (lambda (entry target) (and (first? entry) (cons entry target)))
       kept retained))
-  (values modules libraries))
+  (values modules libraries)))
 
 (def (yuanxu-project-source-spec source retained root entry-source demand: (demand #f))
   (if demand
@@ -96,16 +98,18 @@
   (def roots (and context (.slot? context 'imported-source-roots) (.ref context 'imported-source-roots)))
   ;; Retained libraries may reach a selected dependency before it has .ssi
   ;; files. Their native expansion uses the same admitted source roots.
-  (def (with-source-roots (action : :procedure))
-    (if roots (call-with-build-source-fallbacks roots action) (action)))
+  (def (with-source-roots action)
+    (using (action : :procedure)
+      (if roots (call-with-build-source-fallbacks roots action) (action))))
   (with-source-roots
     (lambda ()
       (parameterize ((current-module-build-selection
                        (and (.slot? view 'selected-graph) (.ref view 'selected-graph))))
         (project-build-view view retained root entry-source with-source-roots (if roots #t #f))))))
 
-(def (project-build-view (view :~ object?) retained (root : :string) (entry-source : :string) (with-source-roots : :procedure) (imported-sources? : :boolean))
-  (def entry-input
+(def (project-build-view view retained root entry-source with-source-roots imported-sources?)
+  (using ((view :~ object?) (root : :string) (entry-source : :string) (with-source-roots : :procedure) (imported-sources? : :boolean))
+    (def entry-input
     (module-source-measure-operation 'build-entry-header
       (lambda () (yuanxu-prepare-module-build-source entry-source void))))
   (def package-prefix
@@ -118,15 +122,17 @@
   (def owned-prelude
     (and language (not (string-prefix? identity-prefix (symbol->string language)))
          (path-normalize (path-expand "prelude.ss" root))))
-  (def (package-prelude-entry? (entry :~ object?)) => :boolean
-    (if (and owned-prelude (equal? (.ref entry 'path) owned-prelude)
+  (def (package-prelude-entry? entry)
+    (using (entry :~ object?)
+      (if (and owned-prelude (equal? (.ref entry 'path) owned-prelude)
              (eq? (.ref entry 'compiler-identity) language))
-      #t #f))
-  (def (local-entry? (entry :~ object?)) => :boolean
-    (if (or (package-prelude-entry? entry)
+      #t #f)))
+  (def (local-entry? entry)
+    (using (entry :~ object?)
+      (if (or (package-prelude-entry? entry)
             (string-prefix? identity-prefix
                             (symbol->string (.ref entry 'compiler-identity))))
-      #t #f))
+      #t #f)))
   (let* ((graph (module-source-measure-operation 'build-selected-graph
                   (lambda ()
                     (call-with-build-stage 'build-selected-graph
@@ -208,18 +214,21 @@
                   #t #f)))
             (def seen (and program? (make-hash-table-eq)))
             (def closure
-              (package-library-spec/source-context root (string->symbol package-prefix)
-                (map (lambda (name) (string-append name ".ss")) names)
-                void
-                (lambda (context)
-                  (if (local-source? context) context
-                      (begin
-                        (when program?
-                          (for-each-build-module context
-                            (lambda (dependency)
-                              (set! retained-contexts (cons dependency retained-contexts)))
-                            seen))
-                        #f)))))
+              (call-with-source-closure-registry
+                (lambda () (and program? #t))
+                (lambda ()
+                  (package-library-spec/source-context root (string->symbol package-prefix)
+                    (map (lambda (name) (string-append name ".ss")) names)
+                    void
+                    (lambda (context)
+                      (if (local-source? context) context
+                          (begin
+                            (when program?
+                              (for-each-build-module context
+                                (lambda (dependency)
+                                  (set! retained-contexts (cons dependency retained-contexts)))
+                                seen))
+                            #f)))))))
             (filter
               (lambda (name)
                 (and (not (member name names))
@@ -362,13 +371,14 @@
         (.o module-spec: module-value retained-spec: library-value spec: value))
       value)
     (def spec-site (make-slot-cache 'std-make-spec))
-    (def (with-admitted-spec (receiver :~ object?) (action : :procedure) (check-outputs! : :procedure := current!))
-      (parameterize ((current-module-build-selection (.ref graph 'selected-graph)))
+    (def (with-admitted-spec receiver action (check-outputs! current!))
+      (using ((receiver :~ object?) (action : :procedure) (check-outputs! : :procedure))
+        (parameterize ((current-module-build-selection (.ref graph 'selected-graph)))
         (current!)
         (admit-spec (.ref/inline receiver spec-site))
         (begin0 (action)
           (check-outputs!)
-          (admit-spec (.ref/inline receiver spec-site)))))
+          (admit-spec (.ref/inline receiver spec-site))))))
     (def (check-output-sources!)
       (if imported-sources?
         ;; Make can replace resolution from an authored .ss with its new .ssi.
@@ -472,11 +482,12 @@
               (with-admitted-spec projection
                 (lambda ()
                   (def products (artifact-files (.ref projection 'compiler-identities) libdir #f))
-                  (def (product-exists? (path : :string)) => :boolean
-                    (let (kind (module-source-type path))
+                  (def (product-exists? path)
+                    (using (path : :string)
+                      (let (kind (module-source-type path))
                       (when (and kind (not (eq? kind 'regular)))
                         (error "selected clean product is not a regular file" path))
-                      (if (eq? kind 'regular) #t #f)))
+                      (if (eq? kind 'regular) #t #f))))
                   (for-each product-exists? products)
                   ;; Unified Make targets need the same prefix-free directory.
                   (begin0
@@ -502,4 +513,4 @@
         .process: (lambda (libdir command)
                    (publication-current!)
                    (process-build-artifacts (list projection libdir command)))
-        source-root: root unified-source?: foreign? std-make-spec: build-value admit-current: current!)))
+        source-root: root unified-source?: foreign? std-make-spec: build-value admit-current: current!))))

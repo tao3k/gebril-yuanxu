@@ -16,16 +16,18 @@
 ;; Accumulators are kept in reverse order so every contribution is visited once
 ;; without append-driven quadratic growth.  The final reverse restores the
 ;; resolver-defined feature order and each feature's declaration order.
-(def (feature-composition-accumulate (items : :list) (accumulator : :list))
-  (let loop ((items items)
+(def (feature-composition-accumulate items accumulator)
+  (using ((items : :list) (accumulator : :list))
+    (let loop ((items items)
              (accumulator accumulator))
     (match items
       ([value . rest]
        (loop rest (cons value accumulator)))
-      ([] accumulator))))
+      ([] accumulator)))))
 
-(def (feature-composition-contributions (manifests : :list))
-  (let loop ((manifests manifests)
+(def (feature-composition-contributions manifests)
+  (using (manifests : :list)
+    (let loop ((manifests manifests)
              (components [])
              (policy-contributions [])
              (strategy-contributions [])
@@ -51,7 +53,7 @@
                   (reverse policy-contributions)
                   (reverse strategy-contributions)
                   (reverse adapter-requirements)
-                  (reverse projections))))))
+                  (reverse projections)))))))
 
 ;; : (-> PooFeatureManifestBundle PooFeatureCompositionPlan)
 (def (feature-composition-plan bundle)

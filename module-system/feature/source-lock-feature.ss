@@ -66,24 +66,27 @@
    "sha256:"
    (hex-encode (sha256 (source-lock-payload-bytes payload)))))
 
-(def (source-lock-entry-row (entry :~ object?))
-  (list (.ref entry 'identity) (.ref entry 'path)
+(def (source-lock-entry-row entry)
+  (using (entry :~ object?)
+    (list (.ref entry 'identity) (.ref entry 'path)
         (.ref entry 'canonical-uri) (.ref entry 'exact-version)
         (.ref entry 'representation) (.ref entry 'digest)
-        (.ref entry 'size-bytes)))
+        (.ref entry 'size-bytes))))
 
-(def (source-lock-content-digest lock-id-value revision-value (entry-values : :list))
-  (source-lock-payload-digest
+(def (source-lock-content-digest lock-id-value revision-value entry-values)
+  (using (entry-values : :list)
+    (source-lock-payload-digest
    (call-with-output-string
     (lambda (port)
       (write (list 'yuanxu.sources-lock.v1 lock-id-value revision-value
                    (map source-lock-entry-row entry-values))
-             port)))))
+             port))))))
 
-(def (source-lock-index (entries : :list))
+(def (source-lock-index entries)
   ;; Gerbil's runtime hash table owns string value hashing for serialized
   ;; identities; keep the std hash accessors and table implementation paired.
-  (let (index (make-hash-table))
+  (using (entries : :list)
+    (let (index (make-hash-table))
     (for-each
      (lambda (entry)
        (let (identity (.ref entry 'identity))
@@ -91,7 +94,7 @@
            (error "duplicate source lock identity" identity))
          (hash-put! index identity entry)))
      entries)
-    index))
+    index)))
 
 (.def! SourcesLock. .valid? (digest computed-digest)
   (and (string? digest) (string=? digest computed-digest)))
@@ -146,8 +149,9 @@
 
 ;;; Discovery order belongs to the caller and may vary by filesystem.  Lock
 ;;; identity and generated source instead use one canonical identity order.
-(def (source-lock-entry<? (left :~ object?) (right :~ object?)) => :boolean
-  (if (string<? (.ref left 'identity) (.ref right 'identity)) #t #f))
+(def (source-lock-entry<? left right)
+  (using ((left :~ object?) (right :~ object?))
+    (if (string<? (.ref left 'identity) (.ref right 'identity)) #t #f)))
 
 (def (sources-lock-value lock-id-value revision-value digest-value (entry-values : :list)
                          (metadata-value : :list := '()))
@@ -203,11 +207,13 @@
 (def (require-source-lock-payload (lock :~ object?) identity payload)
   ((.ref lock '.require) identity payload))
 
-(def (write-lock-value (port : :port) value)
-  (write value port))
+(def (write-lock-value port value)
+  (using (port : :port)
+    (write value port)))
 
-(def (write-source-lock-entry (port : :port) (entry :~ object?) (prefix : :string))
-  (display prefix port)
+(def (write-source-lock-entry port entry prefix)
+  (using ((port : :port) (entry :~ object?) (prefix : :string))
+    (display prefix port)
   (display "(.o (:: @ SourceLockEntry.)\n" port)
   (for-each
    (lambda (field)
@@ -221,7 +227,7 @@
    '((identity . identity) (path . path) (canonical-uri . canonical-uri)
      (exact-version . exact-version) (representation . representation)
      (digest . digest) (size-bytes . size-bytes) (metadata . metadata)))
-  (display "           )" port))
+  (display "           )" port)))
 
 (def (write-sources-lock-module (port : :port) (binding : :symbol) (lock :~ object?))
   (display ";;; -*- Gerbil -*-\n" port)

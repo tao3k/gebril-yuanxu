@@ -38,8 +38,9 @@
         admit-module-value! admit-module-publication! admit-module-configuration! module-source-style-policy-current?
         module-source-publication-policy)
 
-(def (yuanxu-module-role-reference? datum module-name (role : :string)) => :boolean
-  (let ((leaf (string-append role ".ss"))
+(def (yuanxu-module-role-reference? datum module-name role)
+  (using (role : :string)
+    (let ((leaf (string-append role ".ss"))
         (relative (string-append "./" role))
         (suffix (string-append "/" (if (symbol? module-name) (symbol->string module-name) module-name) "/" role)))
     (if (cond
@@ -55,19 +56,21 @@
          ((vector? datum)
           (yuanxu-module-role-reference? (vector->list datum) module-name role))
          (else #f))
-      #t #f)))
+      #t #f))))
 
-(def (yuanxu-module-top-form-references-role? (datums : :list) (head : :symbol) module-name (role : :string)) => :boolean
-  (if (any (lambda (form)
+(def (yuanxu-module-top-form-references-role? datums head module-name role)
+  (using ((datums : :list) (head : :symbol) (role : :string))
+    (if (any (lambda (form)
              (and (pair? form)
                   (eq? (car form) head)
                   (yuanxu-module-role-reference?
                    (cdr form) module-name role)))
            datums)
-    #t #f))
+    #t #f)))
 
-(def (yuanxu-module-dependency-direction-validate! module-name (module-root : :string) (read-datums : :procedure))
-  (let ((layers '((types objects func config interface build)
+(def (yuanxu-module-dependency-direction-validate! module-name module-root read-datums)
+  (using ((module-root : :string) (read-datums : :procedure))
+    (let ((layers '((types objects func config interface build)
                   (func objects config interface build)
                   (objects config interface build)
                   (config interface build)
@@ -88,13 +91,14 @@
                   (error "YUANXU-MODULE-E007 reversed module role dependency"
                          module-name source-role forbidden-role)))
               (cdr layer))))))
-     layers)))
+     layers))))
 
 ;;; The loader applies the Interface-owned authoring Profile to each stable
 ;;; role before exposing any entrypoint.  Admission reads inert datums only;
 ;;; it neither expands nor evaluates module source.
-(def (read-authoring-interface (policy :~ object?))
-  (def reads '())
+(def (read-authoring-interface policy)
+  (using (policy :~ object?)
+    (def reads '())
   (def value
     (call-with-slot-read-observer
       (lambda (read)
@@ -102,19 +106,21 @@
                    (eq? (slot-read-key read) '%authoring-interface))
           (set! reads (cons read reads))))
       (lambda () (.ref policy '%authoring-interface))))
-  (values value (reverse reads)))
+  (values value (reverse reads))))
 
-(def (make-authoring-interface-checkpoint (policy :~ object?)) => :procedure
-  (defvalues (_value roots) (read-authoring-interface policy))
+(def (make-authoring-interface-checkpoint policy)
+  (using (policy :~ object?)
+    (defvalues (_value roots) (read-authoring-interface policy))
   (lambda (observed)
     (and (pair? roots) (null? (cdr roots)) (eq? observed (car roots))
          (begin
            (module-source-measure-operation 'source-authoring-profile-checkpoint
              (lambda () (call-with-current-slot-reads roots void)))
-           #t))))
+           #t)))))
 
-(def (admit-authoring-interface (policy :~ object?))
-  (defvalues (value reads) (read-authoring-interface policy))
+(def (admit-authoring-interface policy)
+  (using (policy :~ object?)
+    (defvalues (value reads) (read-authoring-interface policy))
   (unless (pair? reads) (error "unissued source authoring Interface"))
   ;; Retain a spine for POO's existing topology lookup. The actual Profile
   ;; read above still delivers the original token in every invocation.
@@ -127,12 +133,13 @@
            (lambda () (.ref policy '%authoring-interface-checkpoint)))))
   (unless (and checkpoint (module-source-style-policy-current?) (checkpoint (car reads)))
     (call-with-current-slot-reads reads void))
-  value)
+  value))
 
-(def (yuanxu-module-role-authoring-validate! (policy :~ object?) module-name (module-root : :string) (reader : :procedure) (read-datums : :procedure))
+(def (yuanxu-module-role-authoring-validate! policy module-name module-root reader read-datums)
   ;; Interface creation validates the authoring Profile and its child roles.
   ;; Their temporary evidence belongs to the SAME region as datum dispatch.
-  (call-with-module-authoring-read-scope
+  (using ((policy :~ object?) (module-root : :string) (reader : :procedure) (read-datums : :procedure))
+    (call-with-module-authoring-read-scope
     (lambda ()
       (let* ((prototype
                (module-source-measure-operation 'source-authoring-profile
@@ -161,11 +168,12 @@
           (filter
             (lambda (role)
               (reader (path-expand (module-role-file role) module-root) #f))
-            yuanxu-module-allowed-entrypoint-roles))))))
+            yuanxu-module-allowed-entrypoint-roles)))))))
 
 
-(def (yuanxu-module-source-admit! (policy :~ object?) module-name (module-root : :string) (reader : :procedure))
-  (unless (eq? (module-source-type module-root) 'directory)
+(def (yuanxu-module-source-admit! policy module-name module-root reader)
+  (using ((policy :~ object?) (module-root : :string) (reader : :procedure))
+    (unless (eq? (module-source-type module-root) 'directory)
     (error "module source must be a directory" module-name module-root))
   (when (file-exists? (path-expand "init.ss" module-root))
     (error "YUANXU-MODULE-E005 init.ss belongs to the selection root" module-name))
@@ -192,10 +200,12 @@
              (hash-put! texts path text)
              (hash-put! parsed path datums)))))
      yuanxu-module-allowed-entrypoint-roles)
-    (def (read-role (path : :string) (required? #t))
-      (if (hash-key? texts path) (hash-ref texts path)
-        (if required? (error "source role was not admitted" path) #f)))
-    (def (read-datums (path : :string)) (hash-get parsed path))
+    (def (read-role path (required? #t))
+      (using (path : :string)
+        (if (hash-key? texts path) (hash-ref texts path)
+        (if required? (error "source role was not admitted" path) #f))))
+    (def (read-datums path) (using (path : :string)
+        (hash-get parsed path)))
     ;; One private parse per role/policy invocation. Structural checks and the
     ;; authoring protocol inspect the SAME source datums. Discard this snapshot
     ;; after the call; re-read/reparse and re-dispatch on the next invocation.
@@ -216,7 +226,7 @@
     (module-source-measure-operation 'source-authoring
       (lambda () (yuanxu-module-role-authoring-validate!
         policy module-name module-root read-role read-datums))))
-  module-root)
+  module-root))
 
 (def yuanxu-module-style-policy-prototype
   (.o (module-style-policy? #t)
@@ -282,13 +292,14 @@
 
 ;; Resolve an existing declaration path. Missing associations are programmer
 ;; errors and must not turn into a permissive user configuration Type.
-(def (configuration-path scope (path : :list) owner)
-  (let loop ((value scope) (remaining path))
+(def (configuration-path scope path owner)
+  (using (path : :list)
+    (let loop ((value scope) (remaining path))
     (if (null? remaining) value
       (begin
         (unless (and (object? value) (.slot? value (car remaining)))
           (error "module configuration Contract path is missing" owner path))
-        (loop (.ref value (car remaining)) (cdr remaining))))))
+        (loop (.ref value (car remaining)) (cdr remaining)))))))
 
 ;; A public config is checked against its declared Type before scope admission.
 ;; core.admissions owns the association. Type validation owns recursive

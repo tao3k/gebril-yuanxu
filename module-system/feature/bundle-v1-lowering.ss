@@ -66,35 +66,41 @@
 
 (import :tao3k/yuanxu/module-system/feature/bundle-v1-lowering-model)
 
-(def (compare-compact-ids (left :~ object?) (right :~ object?)) => :fixnum
-  (cond
+(def (compare-compact-ids left right)
+  (using ((left :~ object?) (right :~ object?))
+    (cond
    ((feature-bundle-v1-compact-id<? left right) -1)
    ((feature-bundle-v1-compact-id=? left right) 0)
-   (else 1)))
+   (else 1))))
 
-(def (compare-component-rows (left :~ object?) (right :~ object?))
-  (let ((case-order
+(def (compare-component-rows left right)
+  (using ((left :~ object?) (right :~ object?))
+    (let ((case-order
          (compare-compact-ids (.ref left 'case-id) (.ref right 'case-id))))
     (if (= case-order 0)
         (compare-compact-ids
          (.ref left 'component-id) (.ref right 'component-id))
-        case-order)))
+        case-order))))
 
-(def (compare-symbol-rows (left :~ object?) (right :~ object?)) => :fixnum
-  (compare-compact-ids (.ref left 'id) (.ref right 'id)))
+(def (compare-symbol-rows left right)
+  (using ((left :~ object?) (right :~ object?))
+    (compare-compact-ids (.ref left 'id) (.ref right 'id))))
 
-(def (compare-integers (left : :integer) (right : :integer)) => :fixnum
-  (cond
+(def (compare-integers left right)
+  (using ((left : :integer) (right : :integer))
+    (cond
    ((< left right) -1)
    ((> left right) 1)
-   (else 0)))
+   (else 0))))
 
-(def (first-nonzero-comparison (comparisons : :list))
-  (or (find (lambda (value) (not (= value 0))) comparisons)
-      0))
+(def (first-nonzero-comparison comparisons)
+  (using (comparisons : :list)
+    (or (find (lambda (value) (not (= value 0))) comparisons)
+      0)))
 
-(def (compare-edge-rows (left :~ object?) (right :~ object?))
-  (first-nonzero-comparison
+(def (compare-edge-rows left right)
+  (using ((left :~ object?) (right :~ object?))
+    (first-nonzero-comparison
    (list
     (compare-compact-ids (.ref left 'case-id) (.ref right 'case-id))
     (compare-compact-ids
@@ -107,35 +113,41 @@
      (.ref left 'target-component-id)
      (.ref right 'target-component-id))
     (compare-compact-ids
-     (.ref left 'relation-id) (.ref right 'relation-id)))))
+     (.ref left 'relation-id) (.ref right 'relation-id))))))
 
-(def (compare-evidence-rows (left :~ object?) (right :~ object?))
-  (let ((case-order
+(def (compare-evidence-rows left right)
+  (using ((left :~ object?) (right :~ object?))
+    (let ((case-order
          (compare-compact-ids (.ref left 'case-id) (.ref right 'case-id))))
     (if (= case-order 0)
         (compare-compact-ids
          (.ref left 'obligation-id) (.ref right 'obligation-id))
-        case-order)))
+        case-order))))
 
-(def (strictly-ordered? (items : :list) (compare : :procedure)) => :boolean
-  (if (or (null? items)
+(def (strictly-ordered? items compare)
+  (using ((items : :list) (compare : :procedure))
+    (if (or (null? items)
           (null? (cdr items))
           (and (< (compare (car items) (cadr items)) 0)
                (strictly-ordered? (cdr items) compare)))
-    #t #f))
+    #t #f)))
 
-(def (align-up (value : :integer) (alignment : :integer))
-  (* (quotient (+ value (- alignment 1)) alignment) alignment))
+(def (align-up value alignment)
+  (using ((value : :integer) (alignment : :integer))
+    (* (quotient (+ value (- alignment 1)) alignment) alignment)))
 
-(def (make-region (name : :symbol) (offset : :integer) (count : :integer) (stride : :integer) (alignment : :integer))
-  (feature-bundle-v1-region
-   name offset (* count stride) stride alignment count))
+(def (make-region name offset count stride alignment)
+  (using ((name : :symbol) (offset : :integer) (count : :integer) (stride : :integer) (alignment : :integer))
+    (feature-bundle-v1-region
+   name offset (* count stride) stride alignment count)))
 
-(def (compact-id->canonical (value :~ object?))
-  (list (.ref value 'high) (.ref value 'low)))
+(def (compact-id->canonical value)
+  (using (value :~ object?)
+    (list (.ref value 'high) (.ref value 'low))))
 
-(def (component-row->canonical (value :~ object?))
-  (list
+(def (component-row->canonical value)
+  (using (value :~ object?)
+    (list
    (compact-id->canonical (.ref value 'case-id))
    (compact-id->canonical (.ref value 'component-id))
    (compact-id->canonical (.ref value 'object-id))
@@ -150,29 +162,32 @@
    (.ref value 'composition-order)
    (.ref value 'flags)
    (.ref value 'reserved0)
-   (.ref value 'reserved1)))
+   (.ref value 'reserved1))))
 
-(def (symbol-row->canonical (value :~ object?))
-  (list
+(def (symbol-row->canonical value)
+  (using (value :~ object?)
+    (list
    (compact-id->canonical (.ref value 'id))
    (.ref value 'byte-offset)
    (.ref value 'byte-length)
    (.ref value 'symbol-kind)
    (.ref value 'flags)
-   (u8vector->list (.ref value 'value-bytes))))
+   (u8vector->list (.ref value 'value-bytes)))))
 
-(def (edge-row->canonical (value :~ object?))
-  (list
+(def (edge-row->canonical value)
+  (using (value :~ object?)
+    (list
    (compact-id->canonical (.ref value 'case-id))
    (compact-id->canonical (.ref value 'source-component-id))
    (compact-id->canonical (.ref value 'target-component-id))
    (compact-id->canonical (.ref value 'relation-id))
    (.ref value 'composition-order)
    (.ref value 'flags)
-   (.ref value 'reserved0)))
+   (.ref value 'reserved0))))
 
-(def (evidence-row->canonical (value :~ object?))
-  (list
+(def (evidence-row->canonical value)
+  (using (value :~ object?)
+    (list
    (compact-id->canonical (.ref value 'case-id))
    (compact-id->canonical (.ref value 'obligation-id))
    (compact-id->canonical (.ref value 'contract-id))
@@ -180,10 +195,11 @@
    (compact-id->canonical (.ref value 'proof-system-id))
    (.ref value 'composition-order)
    (.ref value 'flags)
-   (.ref value 'reserved0)))
+   (.ref value 'reserved0))))
 
-(def (bundle-digest (bundle-id :~ object?) (symbols : :list) (components : :list) (edges : :list) (evidence : :list))
-  (sha256
+(def (bundle-digest bundle-id symbols components edges evidence)
+  (using ((bundle-id :~ object?) (symbols : :list) (components : :list) (edges : :list) (evidence : :list))
+    (sha256
    (string->utf8
     (call-with-output-string
      (lambda (port)
@@ -194,21 +210,24 @@
               (map component-row->canonical components)
               (map edge-row->canonical edges)
               (map evidence-row->canonical evidence))
-        port))))))
+        port)))))))
 
-(def (symbol-metadata-image (symbols : :list))
-  (list->u8vector
+(def (symbol-metadata-image symbols)
+  (using (symbols : :list)
+    (list->u8vector
    (foldr
     (lambda (symbol bytes)
       (append (u8vector->list (.ref symbol 'value-bytes)) bytes))
     '()
-    symbols)))
+    symbols))))
 
-(def (feature-bundle-v1-region-length (region :~ object?))
-  (.ref region 'length))
+(def (feature-bundle-v1-region-length region)
+  (using (region :~ object?)
+    (.ref region 'length)))
 
-(def (build-descriptor (bundle-id :~ object?) (bundle-epoch : :integer) (symbols : :list) (components : :list) (edges : :list) (evidence : :list))
-  (let* ((symbol-count (length symbols))
+(def (build-descriptor bundle-id bundle-epoch symbols components edges evidence)
+  (using ((bundle-id :~ object?) (bundle-epoch : :integer) (symbols : :list) (components : :list) (edges : :list) (evidence : :list))
+    (let* ((symbol-count (length symbols))
          (metadata-image (symbol-metadata-image symbols))
          (component-count (length components))
          (edge-count (length edges))
@@ -263,12 +282,13 @@
      arena-bytes
      symbol-region component-region edge-region evidence-region metadata
      '(0 0 0 0 0 0 0)
-     symbols metadata-image components edges evidence)))
+     symbols metadata-image components edges evidence))))
 
-(def (rejected-plan (code : :symbol) subject detail)
-  (feature-bundle-v1-lowering-plan
+(def (rejected-plan code subject detail)
+  (using (code : :symbol)
+    (feature-bundle-v1-lowering-plan
    'rejected #f #f
-   (list (feature-bundle-v1-diagnostic code subject detail))))
+   (list (feature-bundle-v1-diagnostic code subject detail)))))
 
 ;; : (-> Symbol Integer List List List PooFeatureBundleV1LoweringPlan)
 (def (feature-bundle-v1-lowering

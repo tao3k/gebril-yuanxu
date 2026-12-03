@@ -237,13 +237,14 @@
 
 ;;; Hygienic syntax projects directly to the upstream test-case macro.  The
 ;;; runtime harness still registers and reports the resulting TestCase.
-(def (call-with-testing-case-profile (profile :~ object?) (describe : :procedure) (thunk : :procedure))
+(def (call-with-testing-case-profile profile describe thunk)
   ;; Resolve .run on every invocation, before evaluating the label. Keeping
   ;; this frame here avoids copying its expansion into every source Case.
   ;; Neither a method, a receipt nor an admission result is retained.
-  (call-with-values
+  (using ((profile :~ object?) (describe : :procedure) (thunk : :procedure))
+    (call-with-values
     (lambda () (.call profile .run profile (describe) thunk))
-    (lambda (value receipt) value)))
+    (lambda (value receipt) value))))
 
 (defrules yuanxu-test-case ()
   ((_ description body rest ...)

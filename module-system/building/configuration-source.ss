@@ -31,15 +31,17 @@
     (call-with-module-source-callback context-current!))
   (def (context!)
     (unless (phase) (admit-context!)))
-  (def (with-checked-context (thunk : :procedure))
-    (admit-context!)
-    (parameterize ((phase #t)) (thunk)))
+  (def (with-checked-context thunk)
+    (using (thunk : :procedure)
+      (admit-context!)
+    (parameterize ((phase #t)) (thunk))))
   (def source-checks '())
-  (def (prepare-request-input (file : :string))
+  (def (prepare-request-input file)
     ;; Capture the existing native source-only guard at its constructor.
     ;; The reader view still brackets imports/initializers with the original
     ;; Context callback. Only the private source checks can share a window.
-    (call-with-module-source-callback context!)
+    (using (file : :string)
+      (call-with-module-source-callback context!)
     (yuanxu-prepare-module-build-source file void
       capture: (lambda (input check _path _ready? state)
                  (def intact? (object-construction-current?))
@@ -61,10 +63,11 @@
                                          (eq? admit! (.ref/cached view 'admit-current
                                                                (lambda () #f))))))))
                          source-checks))
-                 view)))
-  (def (prepare (file : :string))
-    (if package-request? (prepare-request-input file)
-      (yuanxu-prepare-module-build-source file void)))
+                 view))))
+  (def (prepare file)
+    (using (file : :string)
+      (if package-request? (prepare-request-input file)
+      (yuanxu-prepare-module-build-source file void))))
   (def (source-checks-current?) => :boolean
     (if (and (object-construction-current?) (not (current-module-source-observer)) (owned-read-function-scope?)
              (with-catch (lambda (_unsupported) #f)

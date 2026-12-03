@@ -69,8 +69,9 @@
   transparent: #t
   final: #t)
 
-(def (yuanxu-json-schema-option (options : :list) (key : :symbol) default-value)
-  (yuanxu-contract-option options key default-value))
+(def (yuanxu-json-schema-option options key default-value)
+  (using ((options : :list) (key : :symbol))
+    (yuanxu-contract-option options key default-value)))
 
 (def (yuanxu-json-schema-diagnostic->observability (diagnostic :~ yuanxu-json-schema-diagnostic?))
   (yuanxu-observability-diagnostic-record

@@ -38,13 +38,14 @@
 (def (module-schema-metadata? value) => :boolean
   (if (and (list? value) (andmap pair? value)) #t #f))
 
-(def (module-schema-diagnostic (code : :symbol) subject evidence)
-  (let ((diagnostic-code code)
+(def (module-schema-diagnostic code subject evidence)
+  (using (code : :symbol)
+    (let ((diagnostic-code code)
         (diagnostic-subject subject)
         (diagnostic-evidence evidence))
     (.o code: diagnostic-code
         subject: diagnostic-subject
-        evidence: diagnostic-evidence)))
+        evidence: diagnostic-evidence))))
 
 (def (module-schema-merge-type-compatible? merge type) => :boolean
   (let (type-kind (and (yuanxu-module-value-type? type)
@@ -54,8 +55,9 @@
      ((eq? merge 'node-remove) (if (eq? type-kind 'Symbol) #t #f))
      (else #t))))
 
-(def (module-schema-field-diagnostics (field :~ object?))
-  (let* ((identity (yuanxu-module-field-contract-identity field))
+(def (module-schema-field-diagnostics field)
+  (using (field :~ object?)
+    (let* ((identity (yuanxu-module-field-contract-identity field))
          (type (yuanxu-module-field-contract-value-type field))
          (merge (yuanxu-module-field-contract-merge field))
          (default (yuanxu-module-field-contract-default field))
@@ -79,7 +81,7 @@
              (yuanxu-module-value-type-accepts? type default))
        '()
        (list (module-schema-diagnostic 'default-not-in-poo-type
-                                       identity default))))))
+                                       identity default)))))))
 
 (def (yuanxu-module-field-contract-validation (schema-object :~ object?) (field-contract :~ object?))
   (let* ((type (yuanxu-module-field-contract-value-type field-contract))
@@ -98,18 +100,20 @@
 (def (yuanxu-module-field-contract-validation-valid? validation) => :boolean
   (if (.ref validation 'valid) #t #f))
 
-(def (module-schema-field-identities (fields : :list))
-  (map (lambda (field)
+(def (module-schema-field-identities fields)
+  (using (fields : :list)
+    (map (lambda (field)
          (and (yuanxu-module-field-contract? field)
               (yuanxu-module-field-contract-identity field)))
-       fields))
+       fields)))
 
 (def (yuanxu-module-object-inheritance-chain (schema-object :~ object?))
   (map yuanxu-module-object-identity
        (compute-precedence-list! schema-object)))
 
-(def (module-schema-duplicate-identities (identities : :list))
-  (let ((seen (make-hash-table))
+(def (module-schema-duplicate-identities identities)
+  (using (identities : :list)
+    (let ((seen (make-hash-table))
         (duplicates (make-hash-table)))
     (reverse
      (foldl
@@ -123,31 +127,35 @@
           (hash-put! seen identity #t)
           result)))
       '()
-      identities))))
+      identities)))))
 
-(def (module-schema-field-provider (precedence : :list) identity)
-  (let loop ((rest precedence))
+(def (module-schema-field-provider precedence identity)
+  (using (precedence : :list)
+    (let loop ((rest precedence))
     (cond
      ((null? rest) #f)
      ((memq identity
             (module-schema-field-identities
              (yuanxu-module-object-fields (car rest))))
       (car rest))
-     (else (loop (cdr rest))))))
+     (else (loop (cdr rest)))))))
 
-(def (module-schema-field-origin (schema-object :~ object?) (precedence : :list) (field-contract :~ object?))
-  (let* ((identity (yuanxu-module-field-contract-identity field-contract))
+(def (module-schema-field-origin schema-object precedence field-contract)
+  (using ((schema-object :~ object?) (precedence : :list) (field-contract :~ object?))
+    (let* ((identity (yuanxu-module-field-contract-identity field-contract))
          (field-provider (module-schema-field-provider precedence identity)))
     (.o field: identity
         origin: (if (eq? field-provider schema-object) 'direct 'inherited)
         provider: (and field-provider
-                       (yuanxu-module-object-identity field-provider)))))
+                       (yuanxu-module-object-identity field-provider))))))
 
-(def (module-schema-validation-phase (name : :symbol) (valid? : :boolean) (count : :integer))
-  (.o phase: name status: (if valid? 'ok 'invalid) diagnostic-count: count))
+(def (module-schema-validation-phase name valid? count)
+  (using ((name : :symbol) (valid? : :boolean) (count : :integer))
+    (.o phase: name status: (if valid? 'ok 'invalid) diagnostic-count: count)))
 
-(def (module-schema-object-validation/uncached (schema-object :~ object?))
-  (let* ((precedence (compute-precedence-list! schema-object))
+(def (module-schema-object-validation/uncached schema-object)
+  (using (schema-object :~ object?)
+    (let* ((precedence (compute-precedence-list! schema-object))
          (direct-fields (yuanxu-module-object-fields schema-object))
          (malformed-fields
           (apply append
@@ -222,7 +230,7 @@
         checkedSignals:
         '(poo-type runtime-c4-precedence field-merge-kind
           field-default-type field-metadata-shape object-metadata-shape
-          resolved-field-identity))))
+          resolved-field-identity)))))
 
 (def (yuanxu-module-object-validation (object :~ object?))
   (let (cache (yuanxu-module-object-validation-cache object))

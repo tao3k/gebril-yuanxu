@@ -1,10 +1,12 @@
 (import "/tmp/agenticailab-pipeline-receiver-pin/object")
 (def count 0)
-(def (check (label : :symbol) condition)
-  (unless condition (error "FAIL" label))
-  (set! count (+ count 1)))
-(def (same-values? (objects : :list) (expected : :list)) => :boolean
-  (if (equal? (map (lambda (item) (.get item value)) objects) expected) #t #f))
+(def (check label condition)
+  (using (label : :symbol)
+    (unless condition (error "FAIL" label))
+  (set! count (+ count 1))))
+(def (same-values? objects expected)
+  (using ((objects : :list) (expected : :list))
+    (if (equal? (map (lambda (item) (.get item value)) objects) expected) #t #f)))
 (def pipeline-demands 0)
 (def check-demands 0)
 (def Root
@@ -29,8 +31,9 @@
 (hash-put! anchors Root (list RootContract))
 (hash-put! anchors OtherRoot (list OtherContract))
 (hash-put! anchors RightRoot (list RightContract))
-(def (profile-anchors candidate-value (anchor-index :~ hash-table?))
-  (let ((state (make-hash-table-eq))
+(def (profile-anchors candidate-value anchor-index)
+  (using (anchor-index :~ hash-table?)
+    (let ((state (make-hash-table-eq))
         (found '()))
     (let walk ((current candidate-value))
       (unless (object? current)
@@ -46,10 +49,11 @@
             (hash-put! state current 'done)))))
     (when (null? found)
       (error "missing-published-profile-root" candidate-value))
-    found))
+    found)))
 
-(def (has-contract? (candidate :~ object?) (descriptor :~ object?)) => :boolean
-  (if (memq descriptor (profile-anchors candidate anchors)) #t #f))
+(def (has-contract? candidate descriptor)
+  (using ((candidate :~ object?) (descriptor :~ object?))
+    (if (memq descriptor (profile-anchors candidate anchors)) #t #f)))
 (def parent-checks (.get Root pipeline checks))
 (check 'parent-values (same-values? parent-checks '(build test package)))
 (check 'parent-cached (and (= pipeline-demands 1) (= check-demands 1)))
@@ -116,13 +120,14 @@
 ;; A known-stale list is a refusal control, not a passing effective Pipeline.
 (.def (Frozen @ Child)
   pipeline: =>.+ (.o checks: parent-checks))
-(def (final-check-identities? (config :~ object?)) => :boolean
-  (let ((actual (.get config pipeline checks))
+(def (final-check-identities? config)
+  (using (config :~ object?)
+    (let ((actual (.get config pipeline checks))
         (expected (map (lambda (name) (.ref config name))
                        (.get config pipeline selected-checks))))
     (if (and (= (length actual) (length expected))
              (every eq? actual expected))
-      #t #f)))
+      #t #f))))
 (check 'final-identity-admission (final-check-identities? Child))
 (check 'stale-parent-list-refused (not (final-check-identities? Frozen)))
 (.def (SameCountChild @ Root)
@@ -134,8 +139,9 @@
 (check 'same-count-final-identities (final-check-identities? SameCountChild))
 (check 'same-count-parent-list-refused
   (not (final-check-identities? SameCountFrozen)))
-(def (accept-child-build? (candidate :~ object?)) => :boolean
-  (if (eq? (.get candidate build value) 'child-build) #t #f))
+(def (accept-child-build? candidate)
+  (using (candidate :~ object?)
+    (if (eq? (.get candidate build value) 'child-build) #t #f)))
 (.def FinalValueContract
   identity: 'final-value-contract
   .admit: accept-child-build?)

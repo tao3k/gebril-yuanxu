@@ -16,8 +16,9 @@
         converge-selected-graph
         apply-graph-runtime-overlay)
 
-(def (lookup-profile-symbol (sym : :symbol) registry (catalogs : :list))
-  (let ((from-reg
+(def (lookup-profile-symbol sym registry catalogs)
+  (using ((sym : :symbol) (catalogs : :list))
+    (let ((from-reg
          (cond
           ((and (object? registry) (.slot? registry sym)) (.ref registry sym))
           ((list? registry)
@@ -31,7 +32,7 @@
             (let ((cat (car rest)))
               (if (and (object? cat) (.slot? cat sym))
                 (.ref cat sym)
-                (loop (cdr rest)))))))))
+                (loop (cdr rest))))))))))
 
 (def (feature-enabled-fn-for-prereqs prereqs)
   (and (pair? prereqs)
@@ -45,8 +46,9 @@
 
 ;; Build a canonical target resolver mapping exact qualified module IDs and
 ;; unambiguous declared leaf identities (e.g. 'env -> 'pkg/modules/env/interface).
-(def (make-graph-module-resolver (graph :~ object?)) => :procedure
-  (let* ((nodes (.ref graph 'nodes))
+(def (make-graph-module-resolver graph)
+  (using (graph :~ object?)
+    (let* ((nodes (.ref graph 'nodes))
          (core-nodes (filter (lambda (n) (eq? (.ref n 'kind) 'module-core)) nodes))
          (exact-set (make-hash-table-eq))
          (leaf-counts (make-hash-table-eq))
@@ -70,10 +72,11 @@
        ((and owner-id (.slot? graph 'resolve-module-id))
         (with-catch (lambda (_) target-sym)
                     (lambda () ((.ref graph 'resolve-module-id) owner-id target-sym))))
-       (else target-sym)))))
+       (else target-sym))))))
 
-(def (qualify-profiles-table ptable owner-id (resolve-mod : :procedure))
-  (if (not (object? ptable))
+(def (qualify-profiles-table ptable owner-id resolve-mod)
+  (using (resolve-mod : :procedure)
+    (if (not (object? ptable))
     (.o)
     (object<-alist
      (map (lambda (dotted-key)
@@ -85,7 +88,7 @@
                                                 (symbol->string target-slot)))))
                   (cons new-key (.ref ptable dotted-key)))
                 (cons dotted-key (.ref ptable dotted-key)))))
-          (.all-slots ptable)))))
+          (.all-slots ptable))))))
 
 (def (project-graph-convergence-decls (graph :~ object?))
   (let* ((nodes (.ref graph 'nodes))
@@ -144,8 +147,9 @@
                            governance-floor: governance-floor)))
      core-nodes)))
 
-(def (collect-publication-profile-catalogs (graph :~ object?))
-  (filter-map
+(def (collect-publication-profile-catalogs graph)
+  (using (graph :~ object?)
+    (filter-map
    (lambda (n)
      (and (eq? (.ref n 'kind) 'module-core)
           (let ((pub (.ref n 'publication)))
@@ -153,7 +157,7 @@
                  (.slot? pub 'profile-catalog)
                  (object? (.ref pub 'profile-catalog))
                  (.ref pub 'profile-catalog)))))
-   (.ref graph 'nodes)))
+   (.ref graph 'nodes))))
 
 (def (converge-selected-graph (graph :~ object?)
                               global-profile-registry: (global-reg #f)

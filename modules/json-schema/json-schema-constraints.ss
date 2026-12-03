@@ -58,8 +58,9 @@
 ;;   | doc m%
 ;;       Validate the small P0 constraint value shapes before adding them to IR.
 ;;     %
-(def (yuanxu-json-schema-valid-constraint-value? (key : :symbol) value) => :boolean
-  (if (cond
+(def (yuanxu-json-schema-valid-constraint-value? key value)
+  (using (key : :symbol)
+    (if (cond
        ((or (eq? key 'minLength)
             (eq? key 'maxLength)
             (eq? key 'minItems)
@@ -81,30 +82,32 @@
                 (pregexp value)
                 #t))))
        (else #f))
-    #t #f))
+    #t #f)))
 
 ;; yuanxu-json-schema-constraint-diagnostic
 ;;   | doc m%
 ;;       Emit a warning when a supported constraint key has an invalid value
 ;;       shape. The bridge keeps generation alive with a safe fallback.
 ;;     %
-(def (yuanxu-json-schema-constraint-diagnostic (key : :symbol) value context)
-  (yuanxu-json-schema-diagnostic-record
+(def (yuanxu-json-schema-constraint-diagnostic key value context)
+  (using (key : :symbol)
+    (yuanxu-json-schema-diagnostic-record
    'warning
    'invalid-constraint-value
    "JSON Schema constraint has an invalid value shape"
    value
    `((context . ,context)
      (keyword . ,key)
-     (owner . json-schema-constraints))))
+     (owner . json-schema-constraints)))))
 
 ;; yuanxu-json-schema-parse-constraint
 ;;   | result: maybe constraint row paired with diagnostics
 ;;   | doc m%
 ;;       Parse one optional constraint keyword from a schema object.
 ;;     %
-(def (yuanxu-json-schema-parse-constraint (schema : :list) (key : :symbol) context missing)
-  (let (value
+(def (yuanxu-json-schema-parse-constraint schema key context missing)
+  (using ((schema : :list) (key : :symbol))
+    (let (value
         (yuanxu-contract-object-ref schema key missing))
     (cond
      ((eq? value missing)
@@ -118,15 +121,16 @@
         (yuanxu-json-schema-constraint-diagnostic
          key
          value
-         context)))))))
+         context))))))))
 
 ;; yuanxu-json-schema-parse-constraints
 ;;   | result: constraint alist paired with diagnostics
 ;;   | doc m%
 ;;       Collect supported validation keywords into bounded metadata rows.
 ;;     %
-(def (yuanxu-json-schema-parse-constraints (schema : :list) context missing)
-  (let* ((parsed
+(def (yuanxu-json-schema-parse-constraints schema context missing)
+  (using (schema : :list)
+    (let* ((parsed
           (yuanxu-contract-map-pair-with-diagnostics
            (lambda (key)
              (yuanxu-json-schema-parse-constraint
@@ -141,22 +145,23 @@
            (lambda (constraint)
              constraint)
            (car parsed))))
-    (cons constraints (cdr parsed))))
+    (cons constraints (cdr parsed)))))
 
 ;; yuanxu-json-schema-node-with-constraints
 ;;   | doc m%
 ;;       Attach parsed constraints to node metadata without changing the node
 ;;       family. The emitter owns executable predicate composition.
 ;;     %
-(def (yuanxu-json-schema-node-with-constraints (node :~ yuanxu-json-schema-node?) (constraints : :list))
-  (if (null? constraints)
+(def (yuanxu-json-schema-node-with-constraints node constraints)
+  (using ((node :~ yuanxu-json-schema-node?) (constraints : :list))
+    (if (null? constraints)
     node
     (yuanxu-json-schema-node-record
      (yuanxu-json-schema-node-kind node)
      (yuanxu-json-schema-node-value node)
      (append
       (yuanxu-json-schema-node-metadata node)
-      (list (cons 'constraints constraints))))))
+      (list (cons 'constraints constraints)))))))
 
 ;; yuanxu-json-schema-parse-result-with-constraints
 ;;   | doc m%
@@ -176,11 +181,12 @@
 ;;   | doc m%
 ;;       Read normalized constraint metadata from one schema node.
 ;;     %
-(def (yuanxu-json-schema-node-constraints (node :~ yuanxu-json-schema-node?))
-  (yuanxu-contract-object-ref
+(def (yuanxu-json-schema-node-constraints node)
+  (using (node :~ yuanxu-json-schema-node?)
+    (yuanxu-contract-object-ref
    (yuanxu-json-schema-node-metadata node)
    'constraints
-   '()))
+   '())))
 
 ;; JSON equality is recursive, numeric, and insensitive to object key order.
 ;; Empty objects should use a POO object/hash and empty arrays a vector at
@@ -226,8 +232,9 @@
 ;;       Compile one normalized validation keyword into a predicate. JSON Schema
 ;;       type-specific constraints pass non-applicable values.
 ;;     %
-(def (yuanxu-json-schema-constraint-predicate (array-value? : :procedure) (constraint : :pair)) => :procedure
-  (let ((key (car constraint))
+(def (yuanxu-json-schema-constraint-predicate array-value? constraint)
+  (using ((array-value? : :procedure) (constraint : :pair))
+    (let ((key (car constraint))
         (bound (cdr constraint)))
     (cond
      ((eq? key 'minLength)
@@ -280,20 +287,21 @@
           (or (not (string? value))
               (if (pregexp-match compiled-pattern value) #t #f)))))
      (else
-      (lambda (_value) #t)))))
+      (lambda (_value) #t))))))
 
 ;; yuanxu-json-schema-constraints-predicate
 ;;   | doc m%
 ;;       Combine normalized constraints into one predicate closure.
 ;;     %
-(def (yuanxu-json-schema-constraints-predicate (array-value? : :procedure) (constraints : :list)) => :procedure
-  (let (predicates
+(def (yuanxu-json-schema-constraints-predicate array-value? constraints)
+  (using ((array-value? : :procedure) (constraints : :list))
+    (let (predicates
          (map
           (lambda (constraint)
             (yuanxu-json-schema-constraint-predicate array-value? constraint))
           constraints))
     (lambda (value)
-      (yuanxu-contract-all? (lambda (predicate) (predicate value)) predicates))))
+      (yuanxu-contract-all? (lambda (predicate) (predicate value)) predicates)))))
 
 ;; yuanxu-json-schema-apply-node-constraints
 ;;   | doc m%

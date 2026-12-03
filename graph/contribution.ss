@@ -119,11 +119,9 @@
 ;;; Boundary: module extension append distinct indexed is the policy-visible
 ;;; edge for module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-(def (yuanxu-graph-append-distinct-added/rev
-      (extra : :list)
-      (seen :~ hash-table?)
-      (added-rev : :list))
-  (append
+(def (yuanxu-graph-append-distinct-added/rev extra seen added-rev)
+  (using ((extra : :list) (seen :~ hash-table?) (added-rev : :list))
+    (append
    (reverse
     (filter-map
      (lambda (value)
@@ -132,7 +130,7 @@
               (hash-put! seen value #t)
               value)))
      extra))
-   added-rev))
+   added-rev)))
 
 (def (yuanxu-graph-append-distinct/indexed (base : :list) (extra : :list) (seen :~ hash-table?))
   (let (added
@@ -146,8 +144,9 @@
 
 ;;; Remove is value-based rather than positional so downstream patches can
 ;;; delete inherited list elements without knowing the upstream list index.
-(def (yuanxu-graph-remove-elements/rev (items : :list) (removed-index :~ hash-table?) (kept-rev : :list))
-  (cond
+(def (yuanxu-graph-remove-elements/rev items removed-index kept-rev)
+  (using ((items : :list) (removed-index :~ hash-table?) (kept-rev : :list))
+    (cond
    ((null? items) kept-rev)
    ((hash-get removed-index (car items))
     (yuanxu-graph-remove-elements/rev
@@ -158,7 +157,7 @@
     (yuanxu-graph-remove-elements/rev
      (cdr items)
      removed-index
-     (cons (car items) kept-rev)))))
+     (cons (car items) kept-rev))))))
 
 (def (yuanxu-graph-remove-elements (items : :list) (removed : :list))
   (if (null? removed)

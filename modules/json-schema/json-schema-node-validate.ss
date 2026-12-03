@@ -38,14 +38,15 @@
 (import "./json-schema-diagnostics.ss")
 (export yuanxu-json-schema-node-validate)
 
-(def (yuanxu-json-schema-nullable-branch (node :~ yuanxu-json-schema-node?))
-  (and (eq? (yuanxu-json-schema-node-kind node) 'any-of)
+(def (yuanxu-json-schema-nullable-branch node)
+  (using (node :~ yuanxu-json-schema-node?)
+    (and (eq? (yuanxu-json-schema-node-kind node) 'any-of)
        (let (children (yuanxu-json-schema-node-value node))
          (and (= (length children) 2)
               (cond
                ((eq? (yuanxu-json-schema-node-kind (car children)) 'null) (cadr children))
                ((eq? (yuanxu-json-schema-node-kind (cadr children)) 'null) (car children))
-               (else #f))))))
+               (else #f)))))))
 
 (def (yuanxu-json-schema-node-validate (node :~ yuanxu-json-schema-node?) value (path : :list))
   (let (kind (yuanxu-json-schema-node-kind node))
@@ -102,8 +103,9 @@
          path))
        (else '()))))))
 
-(def (yuanxu-json-schema-array-node-validate (node :~ yuanxu-json-schema-node?) value (path : :list))
-  (let ((item-node (yuanxu-json-schema-node-value node))
+(def (yuanxu-json-schema-array-node-validate node value path)
+  (using ((node :~ yuanxu-json-schema-node?) (path : :list))
+    (let ((item-node (yuanxu-json-schema-node-value node))
         (items (yuanxu-json-schema-schema-guided-array-values value)))
     (append-map
      (lambda (indexed-item)
@@ -113,10 +115,11 @@
         (if (list? item-node) (list-ref item-node (cdr indexed-item)) item-node)
         (car indexed-item)
         (yuanxu-json-schema-path-append path (cdr indexed-item)))))
-     (map cons items (iota (length items))))))
+     (map cons items (iota (length items)))))))
 
-(def (yuanxu-json-schema-property-validate (property :~ yuanxu-json-schema-property?) candidate (path : :list))
-  (let* ((slot
+(def (yuanxu-json-schema-property-validate property candidate path)
+  (using ((property :~ yuanxu-json-schema-property?) (path : :list))
+    (let* ((slot
           (yuanxu-json-schema-property-name property))
          (value
           (yuanxu-json-schema-candidate-slot candidate slot))
@@ -135,28 +138,30 @@
       (yuanxu-json-schema-node-validate
        (yuanxu-json-schema-property-schema property)
        value
-       slot-path)))))
+       slot-path))))))
 
-(def (yuanxu-json-schema-validation-row-value (object-row : :pair))
-  (let (tail (cdr object-row))
+(def (yuanxu-json-schema-validation-row-value object-row)
+  (using (object-row : :pair)
+    (let (tail (cdr object-row))
     (if (and (pair? tail)
              (null? (cdr tail))
              (not (yuanxu-contract-json-object? tail))
              (yuanxu-contract-json-object? (car tail)))
       (car tail)
-      tail)))
+      tail))))
 
-(def (yuanxu-json-schema-pattern-row-validate (pattern-property :~ yuanxu-json-schema-pattern-property?) (object-row : :pair) (path : :list))
-  (yuanxu-json-schema-node-validate
+(def (yuanxu-json-schema-pattern-row-validate pattern-property object-row path)
+  (using ((pattern-property :~ yuanxu-json-schema-pattern-property?) (object-row : :pair) (path : :list))
+    (yuanxu-json-schema-node-validate
    (yuanxu-json-schema-pattern-property-schema pattern-property)
    (yuanxu-json-schema-validation-row-value object-row)
    (yuanxu-json-schema-path-append
     path
-    (yuanxu-json-schema-row-key-symbol object-row))))
+    (yuanxu-json-schema-row-key-symbol object-row)))))
 
-(def (yuanxu-json-schema-additional-property-validate additional (object-row : :pair)
-                                                        (path : :list))
-  (let ((row-path
+(def (yuanxu-json-schema-additional-property-validate additional object-row path)
+  (using ((object-row : :pair) (path : :list))
+    (let ((row-path
          (yuanxu-json-schema-path-append
           path
           (yuanxu-json-schema-row-key-symbol object-row))))
@@ -185,11 +190,11 @@
      additional
      (yuanxu-json-schema-validation-row-value object-row)
      row-path))
-     (else '()))))
+     (else '())))))
 
-(def (yuanxu-json-schema-object-row-validate (object :~ yuanxu-json-schema-object?) (object-row : :pair) (declared : :list)
-                                               (path : :list))
-  (let* ((row-key
+(def (yuanxu-json-schema-object-row-validate object object-row declared path)
+  (using ((object :~ yuanxu-json-schema-object?) (object-row : :pair) (declared : :list) (path : :list))
+    (let* ((row-key
           (yuanxu-json-schema-row-key-symbol object-row))
          (row-key-string
           (yuanxu-json-schema-row-key-string object-row))
@@ -213,10 +218,11 @@
        (yuanxu-json-schema-additional-property-validate
         (yuanxu-json-schema-object-additional-properties object)
         object-row
-        path)))))
+        path))))))
 
-(def (yuanxu-json-schema-object-node-validate (node :~ yuanxu-json-schema-node?) candidate (path : :list))
-  (let* ((object
+(def (yuanxu-json-schema-object-node-validate node candidate path)
+  (using ((node :~ yuanxu-json-schema-node?) (path : :list))
+    (let* ((object
           (yuanxu-json-schema-node-value node))
          (properties
           (yuanxu-json-schema-object-properties object))
@@ -241,4 +247,4 @@
               declared
               path))
            (yuanxu-json-schema-candidate-rows candidate))))
-    (append property-diagnostics map-diagnostics)))
+    (append property-diagnostics map-diagnostics))))
