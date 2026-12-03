@@ -67,12 +67,12 @@
               (yuanxu-graph-entry slot value))
             entry))))
       (def (finish-base/rev entries rows-rev)
-        (using ((entries : :list) (rows-rev : :list))
+        (using ((entries :- :list) (rows-rev :- :list))
           (if (null? entries)
           rows-rev
           (finish-base/rev (cdr entries) (cons (finish-entry (car entries)) rows-rev)))))
       (def (finish-new/rev slots rows-rev)
-        (using ((slots : :list) (rows-rev : :list))
+        (using ((slots :- :list) (rows-rev :- :list))
           (if (null? slots)
           rows-rev
           (finish-new/rev
@@ -125,15 +125,15 @@
 ;;       ```
 ;;     %
 (def (yuanxu-graph-children-merge-one (children : :list) (extra-child :~ yuanxu-graph?))
-  (cond ((null? children) (list extra-child))
-        ((equal? (yuanxu-graph-root-id (car children))
-                 (yuanxu-graph-root-id extra-child))
-         (cons (yuanxu-graph-node-merge (car children) extra-child)
-               (cdr children)))
-        (else
-         (cons (car children)
-               (yuanxu-graph-children-merge-one (cdr children)
-                                                             extra-child)))))
+  (let ((extra-id (yuanxu-graph-root-id extra-child)))
+    (let loop ((children children))
+      (cond ((null? children) (list extra-child))
+            ((equal? (yuanxu-graph-root-id (car children)) extra-id)
+             (cons (yuanxu-graph-node-merge (car children) extra-child)
+                   (cdr children)))
+            (else
+             (cons (car children)
+                   (loop (cdr children))))))))
 
 ;; yuanxu-graph-children-merge
 ;;   | doc m%
@@ -179,14 +179,14 @@
               (hash-get overrides identity))
             child))))
       (def (finish-children/rev remaining rows-rev)
-        (using ((remaining : :list) (rows-rev : :list))
+        (using ((remaining :- :list) (rows-rev :- :list))
           (if (null? remaining)
           rows-rev
           (finish-children/rev
            (cdr remaining)
            (cons (finish-child (car remaining)) rows-rev)))))
       (def (finish-new/rev identities rows-rev)
-        (using ((identities : :list) (rows-rev : :list))
+        (using ((identities :- :list) (rows-rev :- :list))
           (if (null? identities)
           rows-rev
           (finish-new/rev

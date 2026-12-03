@@ -65,7 +65,7 @@
   (apply (.@ control-plane-role compose) roles))
 
 (def (role-constant-slot-specs? slots)
-  (using (slots : :list)
+  (using (slots :- :list)
     (if (or (null? slots)
           (and ($constant-slot-spec? (cdar slots))
                (role-constant-slot-specs? (cdr slots))))
@@ -81,7 +81,7 @@
     #t #f)))
 
 (def (role-instance-overlay-compatible-list? roles path)
-  (using ((roles : :list) (path : :list))
+  (using ((roles :- :list) (path :- :list))
     (if (or (null? roles)
           (and (role-instance-overlay-compatible?/seen (car roles) path)
                (role-instance-overlay-compatible-list? (cdr roles) path)))
@@ -91,7 +91,7 @@
   (role-instance-overlay-compatible?/seen role '()))
 
 (def (role-instance-overlay-owner-index/one keys source roles owners)
-  (using ((keys : :list) (source :~ object?) (roles : :list) (owners :~ hash-table?))
+  (using ((keys :- :list) (source :~ object?) (roles :- :list) (owners :~ hash-table?))
     (if (null? keys)
       (role-instance-overlay-owner-index roles owners)
       (let (key (car keys))
@@ -157,7 +157,7 @@
   (if (object? role) #t #f))
 
 (def (role-constant-slots/rev alist slots-rev)
-  (using ((alist : :list) (slots-rev : :list))
+  (using ((alist :- :list) (slots-rev :- :list))
     (if (null? alist)
     slots-rev
     (role-constant-slots/rev

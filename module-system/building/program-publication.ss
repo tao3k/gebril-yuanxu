@@ -100,7 +100,7 @@
                                  (.ref (.ref row 'selection) 'selection-flags))))
                     (.ref graph 'decisions)))
       (def (flatten namespace (prefix '()))
-        (using ((namespace :~ object?) (prefix : :list))
+        (using ((namespace :~ object?) (prefix :- :list))
           (def names (.all-slots namespace))
         ;; A named empty namespace remains addressable in a compiled init.
         (if (and (null? names) (pair? prefix))

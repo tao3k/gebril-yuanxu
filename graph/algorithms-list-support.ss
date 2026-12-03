@@ -21,11 +21,11 @@
         walk-adjacency/indexed)
 
 (def (yuanxu-graph-node-ids/rev (nodes : :list) (ids-rev : :list))
-  (if (null? nodes)
-    ids-rev
-    (yuanxu-graph-node-ids/rev
-     (cdr nodes)
-     (cons (yuanxu-graph-node-id (car nodes)) ids-rev))))
+  (let loop ((nodes nodes) (ids-rev ids-rev))
+    (if (null? nodes)
+      ids-rev
+      (loop (cdr nodes)
+            (cons (yuanxu-graph-node-id (car nodes)) ids-rev)))))
 
 (def (yuanxu-graph-node-ids (graph-value :~ yuanxu-graph?))
   (reverse
@@ -34,13 +34,13 @@
     '())))
 
 (def (yuanxu-graph-edge-pairs/rev (edges : :list) (pairs-rev : :list))
-  (if (null? edges)
-    pairs-rev
-    (yuanxu-graph-edge-pairs/rev
-     (cdr edges)
-     (cons (list (yuanxu-graph-edge-from (car edges))
-                 (yuanxu-graph-edge-to (car edges)))
-           pairs-rev))))
+  (let loop ((edges edges) (pairs-rev pairs-rev))
+    (if (null? edges)
+      pairs-rev
+      (loop (cdr edges)
+            (cons (list (yuanxu-graph-edge-from (car edges))
+                        (yuanxu-graph-edge-to (car edges)))
+                  pairs-rev)))))
 
 (def (yuanxu-graph-edge-pairs (graph-value :~ yuanxu-graph?))
   (reverse

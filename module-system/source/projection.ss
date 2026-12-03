@@ -13,7 +13,7 @@
         yuanxu-module-auto-imports-result-source-refs)
 
 (def (yuanxu-module-source-refs->lazy-load-plans/rev backends source-refs metadata plans-rev)
-  (using ((backends : :list) (source-refs : :list) (metadata : :list) (plans-rev : :list))
+  (using ((backends :- :list) (source-refs :- :list) (metadata :- :list) (plans-rev :- :list))
     (if (null? source-refs)
     plans-rev
     (yuanxu-module-source-refs->lazy-load-plans/rev

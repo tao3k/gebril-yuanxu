@@ -49,7 +49,7 @@
 ;;; projection, and User Interface discovery. The tail accumulator avoids
 ;;; repeatedly appending complete child result lists on broad directory trees.
 (def (yuanxu-directory-files-recursive/into path tail)
-  (using ((path : :string) (tail : :list))
+  (using ((path : :string) (tail :- :list))
     (let (info (file-info path))
     (cond
      ((eq? (file-info-type info) 'regular) (cons path tail))
@@ -123,7 +123,7 @@
                 (if (null? dependencies) (cons id ready-rev) ready-rev)))))))
 
 (def (yuanxu-frontier-insert id ids ordinals)
-  (using ((ids : :list) (ordinals :~ hash-table?))
+  (using ((ids :- :list) (ordinals :~ hash-table?))
     (cond
    ((null? ids) (list id))
    ((< (hash-get ordinals id) (hash-get ordinals (car ids)))
@@ -133,7 +133,7 @@
           (yuanxu-frontier-insert id (cdr ids) ordinals))))))
 
 (def (yuanxu-frontier-remove id ids)
-  (using (ids : :list)
+  (using (ids :- :list)
     (cond
    ((null? ids) '())
    ((equal? id (car ids)) (cdr ids))

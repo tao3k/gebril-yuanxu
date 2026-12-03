@@ -169,7 +169,7 @@
 ;;; the recursion in a named owner makes its O(components + handoffs) contract
 ;;; explicit without disguising it as a generic accumulator loop.
 (def (merge-components-and-handoffs/ordered case-id policy-id strategy-id components handoffs result)
-  (using ((components : :list) (handoffs : :list) (result : :list))
+  (using ((components :- :list) (handoffs :- :list) (result :- :list))
     (cond
    ((null? components)
     (if (null? handoffs)

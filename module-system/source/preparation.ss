@@ -275,7 +275,7 @@
 ;; Native write on these data cannot dispatch a user object's printer. Cycles
 ;; and opaque objects use the original writer behind the callback boundary.
 (def (source-datum? value (ancestors '()))
-  (using (ancestors : :list)
+  (using (ancestors :- :list)
     (if (cond
         ((or (null? value) (boolean? value) (number? value) (char? value)
              (string? value) (symbol? value) (keyword? value)) #t)

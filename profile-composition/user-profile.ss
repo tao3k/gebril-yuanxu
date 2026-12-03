@@ -161,7 +161,7 @@
 ;;; Profile lookup is pure data selection; missing profiles are reported by the
 ;;; policy path instead of triggering runtime loading.
 (def (yuanxu-user-profile-set-find-profile/add profile-name profiles)
-  (using ((profile-name : :symbol) (profiles : :list))
+  (using ((profile-name : :symbol) (profiles :- :list))
     (cond
    ((null? profiles) #f)
    ((equal? profile-name (yuanxu-user-profile-name (car profiles))) (car profiles))

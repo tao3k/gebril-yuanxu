@@ -23,7 +23,7 @@
     (append items tail)))
 
 (def (yuanxu-module-set-groups/tail groups tail)
-  (using ((groups : :list) (tail : :list))
+  (using ((groups :- :list) (tail :- :list))
     (if (null? groups)
     tail
     (yuanxu-module-set-values/tail

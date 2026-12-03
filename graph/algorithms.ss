@@ -105,7 +105,7 @@
         cycle))))))
 
 (def (cycle-dfs-neighbors/indexed outgoing-index ids stack states)
-  (using ((outgoing-index :~ hash-table?) (ids : :list) (stack : :list) (states :~ hash-table?))
+  (using ((outgoing-index :~ hash-table?) (ids :- :list) (stack :- :list) (states :~ hash-table?))
     (cond
    ((null? ids) #f)
    (else
@@ -119,7 +119,7 @@
                                      states))))))
 
 (def (find-cycle-from-nodes/indexed outgoing-index ids states)
-  (using ((outgoing-index :~ hash-table?) (ids : :list) (states :~ hash-table?))
+  (using ((outgoing-index :~ hash-table?) (ids :- :list) (states :~ hash-table?))
     (cond
    ((null? ids) #f)
    (else
@@ -328,7 +328,7 @@
     membership)))
 
 (def (select-cyclic-components components outgoing-index)
-  (using ((components : :list) (outgoing-index :~ hash-table?))
+  (using ((components :- :list) (outgoing-index :~ hash-table?))
     (cond
    ((null? components) '())
    ((component-cyclic? (car components) outgoing-index)
@@ -351,7 +351,7 @@
     edge-pairs component-index (make-hash-table) '()))))
 
 (def (graph-condensation-edges/rev edge-pairs component-index seen edges-rev)
-  (using ((edge-pairs : :list) (component-index :~ hash-table?) (seen :~ hash-table?) (edges-rev : :list))
+  (using ((edge-pairs :- :list) (component-index :~ hash-table?) (seen :~ hash-table?) (edges-rev :- :list))
     (cond
    ((null? edge-pairs) edges-rev)
    (else
@@ -386,7 +386,7 @@
      (list id)))))
 
 (def (cycle-path-close path-tail id)
-  (using (path-tail : :list)
+  (using (path-tail :- :list)
     (cond
    ((null? path-tail) (list id))
    (else

@@ -389,7 +389,7 @@
 ;;       ```
 ;;     %
 (def (yuanxu-poo-slot-authoring-datum-bindings/into datum tail)
-  (using (tail : :list)
+  (using (tail :- :list)
     (cond
    ((not (pair? datum)) tail)
    ((and (memq (car datum) '(quote quasiquote syntax quasisyntax))

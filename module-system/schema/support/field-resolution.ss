@@ -237,7 +237,7 @@
                     (cons (car remaining) additions)
                     #t)))))))
     (def (materialize-existing-slots/rev remaining rows-rev)
-      (using ((remaining : :list) (rows-rev : :list))
+      (using ((remaining :- :list) (rows-rev :- :list))
         (if (null? remaining)
         rows-rev
         (let (key (car (car remaining)))
@@ -248,7 +248,7 @@
                    (car remaining))
                  rows-rev))))))
     (def (materialize-new-slots/rev keys rows-rev)
-      (using ((keys : :list) (rows-rev : :list))
+      (using ((keys :- :list) (rows-rev :- :list))
         (if (null? keys)
         rows-rev
         (materialize-new-slots/rev

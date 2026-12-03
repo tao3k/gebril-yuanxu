@@ -99,7 +99,7 @@
      (else (values (list (yuanxu-observation-failure receipt path)) #t 1)))))))
 
 (def (yuanxu-observation-inspect-children children path budget ancestors)
-  (using ((children : :list) (path : :list) (budget : :integer) (ancestors : :list))
+  (using ((children :- :list) (path :- :list) (budget : :integer) (ancestors :- :list))
     (cond
    ((null? children) (values '() #t 0))
    ((zero? budget) (values '() #f 0))

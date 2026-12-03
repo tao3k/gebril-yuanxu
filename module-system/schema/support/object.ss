@@ -166,13 +166,13 @@
              identity))
           field)))
     (def (finish-base/rev fields fields-rev)
-      (using ((fields : :list) (fields-rev : :list))
+      (using ((fields :- :list) (fields-rev :- :list))
         (if (null? fields)
         fields-rev
         (finish-base/rev (cdr fields)
                          (cons (finish-field (car fields)) fields-rev)))))
     (def (finish-new/rev identities fields-rev)
-      (using ((identities : :list) (fields-rev : :list))
+      (using ((identities :- :list) (fields-rev :- :list))
         (if (null? identities)
         fields-rev
         (finish-new/rev
@@ -267,13 +267,11 @@
 ;;; Slot alist replacement preserves the first key position and updates only
 ;;; the matching row, matching extension slot merge order.
 (def (yuanxu-module-object-alist-set (entries : :list) key value)
-  (cond ((null? entries) (list (cons key value)))
-        ((equal? (caar entries) key) (cons (cons key value) (cdr entries)))
-        (else (cons (car entries)
-                    (yuanxu-module-object-alist-set
-                     (cdr entries)
-                     key
-                     value)))))
+  (let loop ((entries entries))
+    (cond ((null? entries) (list (cons key value)))
+          ((equal? (caar entries) key) (cons (cons key value) (cdr entries)))
+          (else (cons (car entries)
+                      (loop (cdr entries)))))))
 
 ;; yuanxu-module-object-slots-merge
 ;;   | doc m%
@@ -314,13 +312,13 @@
                    key)))
           entry))))
     (def (finish-base/rev entries rows-rev)
-      (using ((entries : :list) (rows-rev : :list))
+      (using ((entries :- :list) (rows-rev :- :list))
         (if (null? entries)
         rows-rev
         (finish-base/rev (cdr entries)
                          (cons (finish-entry (car entries)) rows-rev)))))
     (def (finish-new/rev keys rows-rev)
-      (using ((keys : :list) (rows-rev : :list))
+      (using ((keys :- :list) (rows-rev :- :list))
         (if (null? keys)
         rows-rev
         (finish-new/rev
@@ -498,7 +496,7 @@
           (cons (cons child next-children) changed?)))))
 
 (def (yuanxu-module-objects-fast-extension-child-state/fold groups children state)
-  (using ((groups :~ hash-table?) (children : :list))
+  (using ((groups :~ hash-table?) (children :- :list))
     (if (null? children)
     state
     (yuanxu-module-objects-fast-extension-child-state/fold

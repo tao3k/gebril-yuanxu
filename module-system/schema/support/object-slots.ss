@@ -77,10 +77,11 @@
 
 (def (yuanxu-module-object-field-set (fields : :list) field)
   (let (field-identity (yuanxu-module-object-field-identity field))
-    (cond ((null? fields) (list field))
-          ((equal? (yuanxu-module-object-field-identity (car fields))
-                   field-identity)
-           (cons field (cdr fields)))
-          (else
-           (cons (car fields)
-                 (yuanxu-module-object-field-set (cdr fields) field))))))
+    (let loop ((fields fields))
+      (cond ((null? fields) (list field))
+            ((equal? (yuanxu-module-object-field-identity (car fields))
+                     field-identity)
+             (cons field (cdr fields)))
+            (else
+             (cons (car fields)
+                   (loop (cdr fields))))))))

@@ -210,7 +210,7 @@
 ;;; A matching `(group . module)` row is updated in place so extension profiles
 ;;; do not manufacture duplicate-module warnings for intentional flag patches.
 (def (yuanxu-user-module-selections-extend-one selections extra-selection)
-  (using ((selections : :list) (extra-selection :~ object?))
+  (using ((selections :- :list) (extra-selection :~ object?))
     (cond
    ((null? selections) (list extra-selection))
    ((equal? (yuanxu-user-module-selection-key (car selections))
@@ -226,7 +226,7 @@
 ;;; The fold is explicit to keep declaration order stable and visible in
 ;;; downstream presentation receipts.
 (def (yuanxu-user-module-selections-extend/add normalized extra-selections)
-  (using ((normalized : :list) (extra-selections : :list))
+  (using ((normalized :- :list) (extra-selections :- :list))
     (cond
    ((null? extra-selections) normalized)
    (else
@@ -294,7 +294,7 @@
 ;;; Flag entry lookup returns the raw flag payload so nested declarations such
 ;;; as =(+cicd ...)= can be presented without descriptor realization.
 (def (yuanxu-user-module-selection-flag-entry/find flag flags)
-  (using ((flag : :symbol) (flags : :list))
+  (using ((flag : :symbol) (flags :- :list))
     (cond
    ((null? flags) #f)
    ((yuanxu-user-module-selection-flag-entry? (car flags) flag)
@@ -323,7 +323,7 @@
 ;;; policy-visible edge for module-system behavior, keeping validation, lookup,
 ;;; or projection responsibilities centralized for callers.
 (def (yuanxu-user-module-selection-presentation-flags/drop-config flags)
-  (using (flags : :list)
+  (using (flags :- :list)
     (cond
    ((null? flags) '())
    ((and (pair? (car flags))
@@ -434,7 +434,7 @@
 ;;; Config feature facts preserve declaration order so help and doctor output
 ;;; stay aligned with the user's init.ss rows.
 (def (yuanxu-user-config-feature-facts/add selected-modules index)
-  (using ((selected-modules : :list) (index : :integer))
+  (using ((selected-modules :- :list) (index : :integer))
     (cond
    ((null? selected-modules) '())
    (else
@@ -507,7 +507,7 @@
 ;;       ```
 ;;     %
 (def (yuanxu-user-module-bundle->modules/rev modules modules-rev)
-  (using ((modules : :list) (modules-rev : :list))
+  (using ((modules :- :list) (modules-rev :- :list))
     (if (null? modules)
     modules-rev
     (yuanxu-user-module-bundle->modules/rev
@@ -515,7 +515,7 @@
      (cons (car modules) modules-rev)))))
 
 (def (yuanxu-user-module-bundles->modules/rev module-bundles modules-rev)
-  (using ((module-bundles : :list) (modules-rev : :list))
+  (using ((module-bundles :- :list) (modules-rev :- :list))
     (if (null? module-bundles)
     modules-rev
     (yuanxu-user-module-bundles->modules/rev
@@ -545,7 +545,7 @@
 ;;; Module key projection is a user-facing summary for selected groups and
 ;;; names. It intentionally drops flags because flag checks stay per selection.
 (def (yuanxu-user-config-module-keys/rev modules keys-rev)
-  (using ((modules : :list) (keys-rev : :list))
+  (using ((modules :- :list) (keys-rev :- :list))
     (if (null? modules)
     keys-rev
     (yuanxu-user-config-module-keys/rev
@@ -561,7 +561,7 @@
 ;;; Settings presentation is intentionally shallow: user settings remain slots,
 ;;; while schema validation and merge semantics belong to upstream descriptors.
 (def (yuanxu-user-settings->alist/rev settings setting-keys rows-rev)
-  (using ((settings :~ object?) (setting-keys : :list) (rows-rev : :list))
+  (using ((settings :~ object?) (setting-keys :- :list) (rows-rev :- :list))
     (if (null? setting-keys)
     rows-rev
     (yuanxu-user-settings->alist/rev

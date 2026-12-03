@@ -125,7 +125,7 @@
         case-order))))
 
 (def (strictly-ordered? items compare)
-  (using ((items : :list) (compare : :procedure))
+  (using ((items :- :list) (compare : :procedure))
     (if (or (null? items)
           (null? (cdr items))
           (and (< (compare (car items) (cadr items)) 0)

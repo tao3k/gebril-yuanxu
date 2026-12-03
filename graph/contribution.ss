@@ -145,7 +145,7 @@
 ;;; Remove is value-based rather than positional so downstream patches can
 ;;; delete inherited list elements without knowing the upstream list index.
 (def (yuanxu-graph-remove-elements/rev items removed-index kept-rev)
-  (using ((items : :list) (removed-index :~ hash-table?) (kept-rev : :list))
+  (using ((items :- :list) (removed-index :~ hash-table?) (kept-rev :- :list))
     (cond
    ((null? items) kept-rev)
    ((hash-get removed-index (car items))
@@ -190,13 +190,14 @@
 ;;; system behavior, keeping validation, lookup, or projection responsibilities
 ;;; centralized for callers.
 (def (yuanxu-graph-alist-set (entries : :list) key value)
-  (cond ((null? entries)
-         (list (yuanxu-graph-entry key value)))
-        ((equal? (yuanxu-graph-entry-key (car entries)) key)
-         (cons (yuanxu-graph-entry key value)
-               (cdr entries)))
-        (else (cons (car entries)
-                    (yuanxu-graph-alist-set (cdr entries) key value)))))
+  (let loop ((entries entries))
+    (cond ((null? entries)
+           (list (yuanxu-graph-entry key value)))
+          ((equal? (yuanxu-graph-entry-key (car entries)) key)
+           (cons (yuanxu-graph-entry key value)
+                 (cdr entries)))
+          (else (cons (car entries)
+                      (loop (cdr entries)))))))
 
 ;;; Boundary: module extension alist ref default is the policy-visible edge for
 ;;; module-system behavior, keeping validation, lookup, or projection

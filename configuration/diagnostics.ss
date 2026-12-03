@@ -11,7 +11,7 @@
            (if (and (object? value) (.slot? value name)) (.ref value name) 'missing))
          object path)))
 (def (relative-path prefix path)
-  (using (prefix : :list)
+  (using (prefix :- :list)
     (cond ((null? prefix) path)
         ((and (pair? path) (eq? (car prefix) (car path)))
          (relative-path (cdr prefix) (cdr path)))

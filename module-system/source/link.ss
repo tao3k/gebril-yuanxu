@@ -195,7 +195,7 @@
       (error "invalid qualified module identity" id))
     (map string->symbol parts))))
 (def (scope-tree rows resolve)
-  (using ((rows : :list) (resolve : :procedure))
+  (using ((rows :- :list) (resolve : :procedure))
     (let (names (delete-duplicates/hash (map caar rows) from-end?: #t))
     ;; Index only immutable namespace metadata. Original row occurrences remain
     ;; in source order; no scope resolver, Contract or business role runs here.
@@ -832,7 +832,7 @@
         (.ref context-value 'loader-roots)
         (.ref context-value 'selected)))
     (def (link id path graph)
-      (using ((id : :symbol) (path : :list) (graph :~ object?))
+      (using ((id : :symbol) (path :- :list) (graph :~ object?))
         (eligible! id path)
       (cond
        ((hash-key? active id) (error "module dependency cycle" (reverse (cons id path))))

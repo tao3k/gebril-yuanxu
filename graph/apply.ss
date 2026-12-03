@@ -415,7 +415,7 @@
 ;;; All root append contributions must satisfy the same identity guard before
 ;;; the batch can bypass general contribution graph traversal.
 (def (yuanxu-graph-root-slot-append-contributions?/loop node-identity contributions)
-  (using (contributions : :list)
+  (using (contributions :- :list)
     (cond
    ((null? contributions) #t)
    ((yuanxu-graph-root-slot-append-contribution?

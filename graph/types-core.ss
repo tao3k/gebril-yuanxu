@@ -137,11 +137,12 @@
     (error message value)))
 
 (def (yuanxu-graph-every? (predicate : :procedure) (values : :list)) => :boolean
-  (cond
-   ((null? values) #t)
-   ((predicate (car values))
-    (yuanxu-graph-every? predicate (cdr values)))
-   (else #f)))
+  (let loop ((values values))
+    (cond
+     ((null? values) #t)
+     ((predicate (car values))
+      (loop (cdr values)))
+     (else #f))))
 
 (def (yuanxu-graph-metadata? value) => :boolean
   (yuanxu-graph-alist? value))

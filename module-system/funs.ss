@@ -58,7 +58,7 @@
     #t #f))
 
 (def (module-context-flag-present? flags flag)
-  (using (flags : :list)
+  (using (flags :- :list)
     (cond
    ((null? flags) #f)
    ((module-context-flag-equal? (car flags) flag) #t)
@@ -98,7 +98,7 @@
     #t #f))
 
 (def (module-context-insert-by-depth module modules phase)
-  (using ((module :~ object?) (modules : :list))
+  (using ((module :~ object?) (modules :- :list))
     (cond
    ((null? modules) (list module))
    ((yuanxu-module-depth-before? module (car modules) phase)
@@ -109,7 +109,7 @@
 
 ;;; Equal-depth order is stable: a new item follows existing equal items.
 (def (module-context-phase-order/add modules sorted phase)
-  (using ((modules : :list) (sorted : :list))
+  (using ((modules :- :list) (sorted :- :list))
     (if (null? modules)
     sorted
     (module-context-phase-order/add

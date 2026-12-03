@@ -154,7 +154,7 @@
 ;;; Tail-passing discovery keeps nested source traversal linear: each pair is
 ;;; visited once and no recursive result list is copied by `append`.
 (def (yuanxu-scheme-lexical-call-shadow-datum-observations/into scope datum tail)
-  (using ((scope : :symbol) (tail : :list))
+  (using ((scope : :symbol) (tail :- :list))
     (cond
    ((not (pair? datum)) tail)
    ((memq (car datum) '(quote quasiquote syntax quasisyntax)) tail)
@@ -253,7 +253,7 @@
      (cons 'runtime-executed #f)))))
 
 (def (yuanxu-scheme-inline-prototype-refs-observations/into scope refs tail)
-  (using ((scope : :symbol) (tail : :list))
+  (using ((scope : :symbol) (tail :- :list))
     (if (pair? refs)
     (let* ((prototype-ref (car refs))
            (next
@@ -269,7 +269,7 @@
 ;;; Source datums may use dotted `.o` forms.  Walk the pair spine instead of
 ;;; requiring every constructor clause list to be proper.
 (def (yuanxu-scheme-inline-prototype-super-observations/into scope clauses tail)
-  (using ((scope : :symbol) (tail : :list))
+  (using ((scope : :symbol) (tail :- :list))
     (if (pair? clauses)
     (let* ((clause (car clauses))
            (next
@@ -287,7 +287,7 @@
 ;;; ordinary slot initializer may be runtime-dependent and is not this rule.
 ;;; Quoted examples and syntax templates remain inert.
 (def (yuanxu-scheme-inline-prototype-datum-observations/into scope datum tail)
-  (using ((scope : :symbol) (tail : :list))
+  (using ((scope : :symbol) (tail :- :list))
     (cond
    ((not (pair? datum)) tail)
    ((memq (car datum) '(quote quasiquote syntax quasisyntax)) tail)

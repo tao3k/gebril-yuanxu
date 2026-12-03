@@ -277,7 +277,7 @@ prelude: :gerbil/core
     #t #f))
 
 (def (parse-init-windows body source-path)
-  (using (body : :list)
+  (using (body :- :list)
     (match body
     ([] '())
     ([':load-modules root . tail]

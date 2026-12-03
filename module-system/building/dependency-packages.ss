@@ -192,7 +192,7 @@
         (else (void))))))))
 
 (def (collect-imports-from-forms forms base-dir libs files)
-  (using ((forms : :list) (base-dir : :string) (libs : :procedure) (files : :procedure))
+  (using ((forms :- :list) (base-dir : :string) (libs : :procedure) (files : :procedure))
     (for-each
     (lambda (form)
       (when (pair? form)
