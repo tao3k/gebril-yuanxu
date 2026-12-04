@@ -4,7 +4,9 @@
         (only-in :std/error Error? Error-message)
         (only-in :std/io/tempfile make-temporary-file-name clear-temporary-file!)
         (only-in :tao3k/yuanxu/module-system/interface yuanxu-load-modules)
+        (only-in :tao3k/yuanxu/module-system/source/init module-init-intent)
         (only-in :tao3k/yuanxu/module-system/source/directory module-directory-context)
+        (only-in :tao3k/yuanxu/module-system/building/interface yuanxu-init-build)
         (only-in :tao3k/yuanxu/module-system/building/test-projection
                  module-test-projection admit-module-test-layout!)
         (only-in :clan/poo/type Type.)
@@ -229,4 +231,120 @@
       (create-directory (path-expand "outside" root))
       (create-symbolic-link (path-expand "outside" root) (path-expand "t" root))
       (def view (yuanxu-load-modules init read-publication: read-publication))
-      (check-exception (module-test-projection view #f 'qualification) error?))))
+      (check-exception (module-test-projection view #f 'qualification) error?))
+
+    (yuanxu-test-fixture "aggregate qualification automatically enforces yuanxu! test-layout policy"
+      (root Workspace)
+      (def (refusal-as expected)
+        (lambda (failure) (and (Error? failure) (equal? (Error-message failure) expected))))
+      (for-each
+        (lambda (name)
+          (write-source (path-expand (string-append "modules/json-schema/" name) root) "(def Config #t)\n"))
+        '("types.ss" "objects.ss" "config.ss"))
+      (write-source (path-expand "modules/json-schema/interface.ss" root)
+        "(.def Published identity: 'json-schema)\n")
+      (def init (path-expand "init.ss" root))
+      (write-source init
+        (string-append
+          "(yuanxu!\n"
+          "  :test-independent-dirs (\"fixtures\" \"library\")\n"
+          "  require-owner-tests?: #t\n"
+          "  :load-modules \"./modules\" mode: explicit mount: Test :test-dir \"./t\"\n"
+          "  (json-schema))\n"))
+      ;; Missing mandatory owner suite is automatically rejected without manual layout call.
+      (def empty-view (yuanxu-load-modules init read-publication: read-publication))
+      (check-exception (module-test-projection empty-view #f 'qualification)
+        (refusal-as "Loader owner has no published tests"))
+      ;; Independent suites declared in yuanxu! are admitted alongside owner suites.
+      (def owner-suite (path-expand "t/yanxu/Test/json-schema/value-test.ss" root))
+      (write-source owner-suite "(error \"discovery must stay inert\")\n")
+      (write-source (path-expand "t/fixtures/fixture-smoke-test.ss" root) "(error \"inert\")\n")
+      (write-source (path-expand "t/library/helper-test.ss" root) "(error \"inert\")\n")
+      (def valid-view (yuanxu-load-modules init read-publication: read-publication))
+      (def qualification (module-test-projection valid-view #f 'qualification))
+      (check-equal? (.get qualification spec) (list owner-suite))
+      ((.get qualification admit-current))
+      ;; Dropping a stray flat test after discovery invalidates admit-current automatically.
+      (def flat-stray (path-expand "t/flat-stray-test.ss" root))
+      (write-source flat-stray "(error \"inert\")\n")
+      (check-exception ((.get qualification admit-current))
+        (refusal-as "module test is outside the Loader test tree"))
+      (check-exception (module-test-projection valid-view #f 'qualification)
+        (refusal-as "module test is outside the Loader test tree"))
+      (delete-file flat-stray)
+      ;; Undeclared subdirectory tests are rejected too.
+      (def dir-stray (path-expand "t/undeclared/stray-test.ss" root))
+      (write-source dir-stray "(error \"inert\")\n")
+      (check-exception (module-test-projection valid-view #f 'qualification)
+        (refusal-as "module test is outside the Loader test tree"))
+      (delete-file dir-stray)
+      ;; Unknown owner under t/yanxu is rejected automatically.
+      (def unknown-owner (path-expand "t/yanxu/Test/ghost/ghost-test.ss" root))
+      (write-source unknown-owner "(error \"inert\")\n")
+      (check-exception (module-test-projection valid-view #f 'qualification)
+        (refusal-as "no Loader owner for test directory"))
+      (delete-file unknown-owner)
+      (delete-directory (path-directory unknown-owner))
+      ((.get qualification admit-current)))
+
+    (yuanxu-test-fixture "full package std-make-spec automatically enforces yuanxu! test-layout policy"
+      (root Workspace)
+      (def (refusal-as expected)
+        (lambda (failure) (and (Error? failure) (equal? (Error-message failure) expected))))
+      (def module-root (path-expand "modules/json-schema" root))
+      (write-source (path-expand "types.ss" module-root)
+        "(import (only-in :clan/poo/type Type.) (only-in :clan/poo/object object?)) (def ScopeContract (.cc Type. identity: 'fixture .element?: object?)) (export ScopeContract)\n")
+      (write-source (path-expand "objects.ss" module-root)
+        "(import (only-in :clan/poo/object .o)) (def Scope (.o)) (export Scope)\n")
+      (write-source (path-expand "interface.ss" module-root)
+        "(import :clan/poo/object \"./types.ss\" \"./objects.ss\") (export Published) (.def Published identity: 'json-schema core: (.o scope-contract: ScopeContract exports: Scope) features: (.o))\n")
+      (def declaration
+        '(yuanxu! :load-modules "./modules" mode: explicit mount: Test :test-dir "./t" (json-schema)))
+      (def init (path-expand "init.ss" root))
+      (write-source init
+        (call-with-output-string
+          (lambda (port)
+            (display "(import (only-in :tao3k/yuanxu/lang yuanxu!))\n" port)
+            (write declaration port)
+            (newline port))))
+      ;; A stray flat test under ./t fails std-make-spec automatically at build time.
+      (def stray (path-expand "t/flat-build-stray-test.ss" root))
+      (write-source stray "(error \"build must never evaluate tests\")\n")
+      (let-values (((bad-exports _getter) (yuanxu-init-build init declaration)))
+        (check-exception (.get bad-exports std-make-spec)
+          (refusal-as "module test is outside the Loader test tree")))
+      ;; Moving the test under t/yanxu/Test/json-schema/ admits std-make-spec cleanly.
+      (delete-file stray)
+      (write-source (path-expand "t/yanxu/Test/json-schema/admitted-test.ss" root)
+        "(error \"build must never evaluate tests\")\n")
+      (let-values (((good-exports _getter) (yuanxu-init-build init declaration)))
+        (check (.get good-exports std-make-spec) ? pair?)
+        (check ((.get good-exports tests admit-layout)) ? pair?))
+      ;; A library-only yuanxu! without :test-dir does not fail std-make-spec on
+      ;; an undeclared ./t, while demanding tests qualification still fails closed.
+      (def lib-only-decl '(yuanxu! :load-modules "./modules" mode: explicit mount: Test (json-schema)))
+      (write-source init
+        (call-with-output-string
+          (lambda (port)
+            (display "(import (only-in :tao3k/yuanxu/lang yuanxu!))\n" port)
+            (write lib-only-decl port)
+            (newline port))))
+      (write-source stray "(error \"build must never evaluate tests\")\n")
+      (let-values (((lib-exports _getter) (yuanxu-init-build init lib-only-decl)))
+        (check (.get lib-exports std-make-spec) ? pair?)
+        (check-exception (.get lib-exports tests qualification spec)
+          (refusal-as "module test is outside the Loader test tree"))))
+
+    (test-case "malformed yuanxu! test-layout options fail closed"
+      (for-each
+        (lambda (form)
+          (check-exception (module-init-intent (list form) "init.ss") error?))
+        '((yuanxu! :test-independent-dirs ("yanxu") mode: explicit source: "./modules" (a))
+          (yuanxu! :test-independent-dirs ("../escape") mode: explicit source: "./modules" (a))
+          (yuanxu! :test-independent-dirs ("a/b") mode: explicit source: "./modules" (a))
+          (yuanxu! :test-independent-dirs ("fixtures" "fixtures") mode: explicit source: "./modules" (a))
+          (yuanxu! :test-independent-dirs "fixtures" mode: explicit source: "./modules" (a))
+          (yuanxu! require-owner-tests?: yes mode: explicit source: "./modules" (a))
+          (yuanxu! allow-root-independent-tests?: 1 mode: explicit source: "./modules" (a))
+          (yuanxu! require-owner-tests?: #t require-owner-tests?: #f
+                   :load-modules "./modules" mode: explicit (a)))))))

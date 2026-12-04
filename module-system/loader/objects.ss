@@ -27,29 +27,29 @@
 
 
 ;;; Boundary: wildcard source kind is explicit and does not inspect source values.
-;; : (-> SourceKind PooModuleSourceRef Boolean)
 (def (yuanxu-module-loader-source-kind-matches? source-kind source-ref)
-  (or (eq? source-kind '*)
-      (eq? source-kind (yuanxu-module-source-ref-kind source-ref))))
+  (using ((source-kind : :symbol) (source-ref :~ object?))
+    (if (or (eq? source-kind '*)
+          (eq? source-kind (yuanxu-module-source-ref-kind source-ref)))
+    #t #f)))
 
 ;;; Boundary: static loaders use source-ref equality, never path reads.
-;; : (-> [ModuleSourceBinding] PooModuleSourceRef (OrFalse ModuleSourceBinding))
 (def (yuanxu-module-static-loader-find-entry entries source-ref)
-  (find (lambda (entry)
+  (using ((entries : :list) (source-ref :~ object?))
+    (find (lambda (entry)
           (yuanxu-module-source-ref=? (.get entry source) source-ref))
-        entries))
+        entries)))
 
 ;;; Boundary: static loader handler returns a descriptor or false.
-;; : (-> [ModuleSourceBinding] PooModuleSourceRef MaybePooModuleDescriptor)
 (def (yuanxu-module-static-loader-load entries source-ref)
-  (let (entry (yuanxu-module-static-loader-find-entry entries source-ref))
+  (using ((entries : :list) (source-ref :~ object?))
+    (let (entry (yuanxu-module-static-loader-find-entry entries source-ref))
     (if entry
       (.get entry module)
-      #f)))
+      #f))))
 
 ;;; Boundary: static loaders are useful for manifests and tests before IO backends exist.
-;; : (-> LoaderName SourceKind [ModuleSourceBinding] ModuleLoaderBackend)
-(def (yuanxu-module-static-loader loader-name source-kind entries)
+(def (yuanxu-module-static-loader (loader-name : :symbol) (source-kind : :symbol) (entries : :list))
   (make-instance ModuleLoaderBackend name: loader-name source-kind: source-kind
    load: (lambda (source-ref)
      (yuanxu-module-static-loader-load entries source-ref))
@@ -57,40 +57,38 @@
          (cons 'entry-count (length entries)))))
 
 ;;; Boundary: support checks only source kind, not filesystem or registry state.
-;; : (-> ModuleLoaderBackend PooModuleSourceRef Boolean)
-(def (yuanxu-module-loader-backend-supports? backend source-ref)
+(def (yuanxu-module-loader-backend-supports? (backend :~ object?) (source-ref :~ object?)) => :boolean
   (yuanxu-module-loader-source-kind-matches?
    (.get backend source-kind)
    source-ref))
 
 ;;; Boundary: successful receipt records the backend that produced the descriptor.
-;; : (-> ModuleLoaderBackend PooModuleSourceRef PooModuleDescriptor ModuleLoadReceipt)
 (def (yuanxu-module-loaded-receipt backend source-ref module)
-  (make-instance ModuleLoadReceipt
+  (using ((backend :~ object?) (source-ref :~ object?) (module :~ object?))
+    (make-instance ModuleLoadReceipt
    source: source-ref module: module
    backend-name: (.get backend name)
    loaded?: #t code: 'loaded
-   metadata: (.get backend metadata)))
+   metadata: (.get backend metadata))))
 
 ;;; Boundary: missing loader receipts remain data until callers request strict loading.
-;; : (-> PooModuleSourceRef ModuleLoadReceipt)
 (def (yuanxu-module-missing-loader-receipt source-ref)
-  (make-instance ModuleLoadReceipt source: source-ref code: 'missing-loader
-    messages: '("poo module source was not loaded by any backend")))
+  (using (source-ref :~ object?)
+    (make-instance ModuleLoadReceipt source: source-ref code: 'missing-loader
+    messages: '("poo module source was not loaded by any backend"))))
 
 ;;; Boundary: lazy metadata marks the deferred state as disabled-by-default.
-;; : (-> [ModuleLoaderBackend] Alist Alist)
 (def (yuanxu-lazy-loader-metadata backends metadata)
-  (append
+  (using ((backends : :list) (metadata : :list))
+    (append
    (list (cons 'mode 'lazy)
          (cons 'enabled? #f)
          (cons 'forced? #f)
          (cons 'backend-count (length backends)))
-   metadata))
+   metadata)))
 
 ;;; Boundary: lazy receipts are explicit non-load evidence, not failures.
-;; : (-> [ModuleLoaderBackend] PooModuleSourceRef Alist ModuleLoadReceipt)
-(def (yuanxu-lazy-load-source-receipt backends source-ref . maybe-metadata)
+(def (yuanxu-lazy-load-source-receipt (backends : :list) (source-ref :~ object?) . maybe-metadata)
   (let (metadata
         (if (null? maybe-metadata) '() (car maybe-metadata)))
     (make-instance ModuleLoadReceipt source: source-ref code: 'deferred
@@ -98,8 +96,7 @@
       metadata: (yuanxu-lazy-loader-metadata backends metadata))))
 
 ;;; Boundary: lazy plans preserve loader order but do not call loader handlers.
-;; : (-> [ModuleLoaderBackend] PooModuleSourceRef Alist LazyLoadPlan)
-(def (yuanxu-make-lazy-load-plan backends source-ref . maybe-metadata)
+(def (yuanxu-make-lazy-load-plan (backends : :list) (source-ref :~ object?) . maybe-metadata)
   (let* ((metadata
           (if (null? maybe-metadata) '() (car maybe-metadata)))
          (receipt
@@ -110,8 +107,7 @@
       receipt: receipt metadata: metadata)))
 
 ;;; Boundary: forcing returns a new plan value and leaves the deferred plan intact.
-;; : (-> LazyLoadPlan LazyLoadPlan)
-(def (yuanxu-force-lazy-load-plan lazy-plan)
+(def (yuanxu-force-lazy-load-plan (lazy-plan :~ object?))
   (let (receipt
         (yuanxu-module-load-source-receipt
          (.get lazy-plan backends)
@@ -119,8 +115,7 @@
     (validate LazyLoadPlan (.cc lazy-plan forced?: #t receipt: receipt))))
 
 ;;; Boundary: backend attempts are ordered and stop at the first descriptor.
-;; : (-> [ModuleLoaderBackend] PooModuleSourceRef ModuleLoadReceipt)
-(def (yuanxu-module-load-source-receipt backends source-ref)
+(def (yuanxu-module-load-source-receipt (backends : :list) (source-ref :~ object?))
   (cond
    ((null? backends)
     (yuanxu-module-missing-loader-receipt source-ref))
@@ -135,8 +130,7 @@
 ;;; Boundary: module load source receipts is the policy-visible edge for
 ;;; module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> [ModuleLoaderBackend] [PooModuleSourceRef] [ModuleLoadReceipt])
-(def (yuanxu-module-load-source-receipts backends source-refs)
+(def (yuanxu-module-load-source-receipts (backends : :list) (source-refs : :list))
   (if (null? source-refs)
     '()
     (cons (yuanxu-module-load-source-receipt backends (car source-refs))
@@ -144,8 +138,7 @@
 
 ;;; Boundary: receipt projection is stable evidence for doctors and user tooling.
 ;;; A backend result is an opaque POO Module; only its name slot is observed.
-;; : (-> ModuleLoadReceipt Alist)
-(def (yuanxu-module-load-receipt->alist receipt)
+(def (yuanxu-module-load-receipt->alist (receipt :~ object?))
   (let (module (.get receipt module))
     (list
      (cons 'source

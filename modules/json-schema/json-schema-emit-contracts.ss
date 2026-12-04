@@ -20,6 +20,7 @@
                  yuanxu-json-schema-node-value
                  yuanxu-json-schema-node-metadata
                  yuanxu-json-schema-node->alist
+                 yuanxu-json-schema-property?
                  yuanxu-json-schema-property-name
                  yuanxu-json-schema-property-schema
                  yuanxu-json-schema-property-required?
@@ -56,12 +57,13 @@
    (else value)))
 
 ;; yuanxu-json-schema-property->slot-contract
-;;   : (-> YuanxuJsonSchemaProperty Symbol Symbol YuanxuSlotContract)
 ;;   | doc m%
 ;;       Emit one property contract while preserving normalized schema and source
 ;;       property metadata for later facts and receipts.
 ;;     %
-(def (yuanxu-json-schema-property->slot-contract property object-key object-kind)
+(def (yuanxu-json-schema-property->slot-contract (property :~ yuanxu-json-schema-property?)
+                                                 (object-key : :symbol)
+                                                 (object-kind : :symbol))
   (let* ((slot (yuanxu-json-schema-property-name property))
          (schema (yuanxu-json-schema-property-schema property))
          (metadata
@@ -85,12 +87,13 @@
      metadata)))
 
 ;; yuanxu-json-schema-object-node->object-type-contract
-;;   : (-> YuanxuJsonSchemaNode Symbol Symbol Symbol YuanxuObjectTypeContract)
 ;;   | doc m%
 ;;       Emit a structural object contract from a normalized object node.
 ;;     %
-(def (yuanxu-json-schema-object-node->object-type-contract node owner object-kind
-                                                             object-key)
+(def (yuanxu-json-schema-object-node->object-type-contract (node :~ yuanxu-json-schema-node?)
+                                                             (owner : :symbol)
+                                                             (object-kind : :symbol)
+                                                             (object-key : :symbol))
   (let* ((object (yuanxu-json-schema-node-value node))
          (properties
           (if (yuanxu-json-schema-object? object)
@@ -125,13 +128,14 @@
      metadata)))
 
 ;; yuanxu-json-schema-node->object-type-contract
-;;   : (-> YuanxuJsonSchemaNode Symbol Symbol Symbol YuanxuObjectTypeContract)
 ;;   | doc m%
 ;;       Emit an object contract for structural schemas and a single `value`
 ;;       slot contract for scalar or fallback schemas.
 ;;     %
-(def (yuanxu-json-schema-node->object-type-contract node owner object-kind
-                                                      object-key)
+(def (yuanxu-json-schema-node->object-type-contract (node :~ yuanxu-json-schema-node?)
+                                                      (owner : :symbol)
+                                                      (object-kind : :symbol)
+                                                      (object-key : :symbol))
   (case (and (yuanxu-json-schema-node? node)
              (yuanxu-json-schema-node-kind node))
     ((object)

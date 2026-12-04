@@ -11,19 +11,19 @@
                  make-prelude-context current-expander-module-prelude
                  current-expander-path current-expander-marks current-expander-phi
                  current-import-expander-phi current-export-expander-phi raise-syntax-error)
-        (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module package-library-spec/source-context)
+        (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module package-library-spec/source-context call-with-source-closure-registry)
         (only-in :tao3k/yuanxu/module-system/building/source-package
                  package-prelude-identity call-with-build-source-fallbacks)
         (only-in :tao3k/yuanxu/module-system/building/program-products make-target-spec program-targets make-target? resolve-make-target-inputs StdMakeRowContract)
         (only-in :tao3k/yuanxu/module-system/source/module-binding module-binding-action)
         (only-in :std/string/path path-absolute? path-default-extension subpath?)
         (only-in :std/list/list find foldl)
-        (only-in :clan/poo/slot-observation without-observation %slot-read-active?)
-        (only-in :clan/poo/read-route require-read-route!)
-        (only-in :clan/poo/read-projection owned-read-function-scope?)
+        (only-in :clan/poo/object/slot-observation without-observation %slot-read-active?)
+        (only-in :clan/poo/object/read-route require-read-route!)
+        (only-in :clan/poo/object/read-projection owned-read-function-scope?)
         (runtime: :clan/poo/object)
         (only-in :clan/poo/type define-type Type. List)
-        (only-in :clan/poo/object-contract ObjectContract.)
+        (only-in :clan/poo/types/object-contract ObjectContract.)
         (only-in :tao3k/yuanxu/module-system/source/admission admit-module-value! module-source-type module-source-read module-source-name? module-source-admit-current! call-with-module-source-read-cache module-source-observe module-source-object-policy current-module-source-phase current-module-source-observer module-source-measure-operation call-with-module-source-callback)
         (only-in :tao3k/yuanxu/module-system/source/preparation yuanxu-prepare-module-build-source
                  build-target-name yuanxu-prepare-module-retained-source module-compiler-source-owner?
@@ -89,15 +89,16 @@
            (module-source-name? (symbol->string (.ref value 'identity)))
            (procedure? (.ref value '.prepare)))))
 (def (confined-build-path root relative)
-  (unless (and (string? relative) (not (path-absolute? relative))
+  (using (root : :string)
+    (unless (and (string? relative) (not (path-absolute? relative))
                (andmap module-source-name? (string-split relative #\/)))
     (error "build contribution must name an owner-relative source" root relative))
   (let walk ((directory root) (parts (string-split (path-default-extension relative ".ss") #\/)))
     (let ((path (path-expand (car parts) directory)))
       (unless (eq? (module-source-type path) (if (pair? (cdr parts)) 'directory 'regular))
         (error "build source is missing, non-regular or a symlink" path))
-      (if (pair? (cdr parts)) (walk path (cdr parts)) path))))
-(def (unique-build-inputs observations)
+      (if (pair? (cdr parts)) (walk path (cdr parts)) path)))))
+(def (unique-build-inputs (observations : :list))
   (let ((seen (make-hash-table)) (result '()))
     (for-each
      (lambda (entry)
@@ -111,14 +112,15 @@
 (defstruct build-context-frame (owner guard check) final: #t)
 
 (def (check-context-inputs! graph selected generation sources schemas (cached #f))
-  (unless (if cached
+  (using ((graph :~ object?) (selected :~ object?) (generation : :string) (sources : :list) (schemas : :list))
+    (unless (if cached
             (and (eq? selected (cached graph 'selected-graph))
                  (equal? generation (cached selected 'generation)))
             (and (eq? selected (.ref graph 'selected-graph))
                  (equal? generation (.ref selected 'generation))))
     (error "admission belongs to a different selected Graph"))
   (module-source-admit-current! sources "admission source input changed")
-  (module-source-admit-current! schemas "admission Schema input changed"))
+  (module-source-admit-current! schemas "admission Schema input changed")))
 
 (def (current-build-context-frame graph)
   (and (not (or (current-module-source-observer) (%slot-read-active?)))
@@ -138,7 +140,7 @@
                                   (.ref/cached graph 'admit-current (lambda () #f)))
                              value))))))))))
 
-(def (module-build-admit-context! graph selected generation sources schemas)
+(def (module-build-admit-context! (graph :~ object?) (selected :~ object?) (generation : :string) (sources : :list) (schemas : :list))
   (def (ordinary!)
     ((.ref graph 'admit-current))
     (check-context-inputs! graph selected generation sources schemas)
@@ -151,20 +153,20 @@
 ;; The producer supplies source rows. The guard body is owned here, so a
 ;; caller cannot enroll a replacement procedure as a native source check.
 (defstruct build-package-source-check (graph invoke) final: #t)
-(def (module-build-package-inputs-current! graph observed inputs)
+(def (module-build-package-inputs-current! (graph :~ object?) (observed : :list) (inputs : :list))
   (call-with-module-source-read-cache
     (lambda ()
       (.call graph admit-current)
       (module-source-admit-current! observed)
       (module-source-admit-current! inputs))))
-(def (module-build-package-source-check graph observed inputs entry)
+(def (module-build-package-source-check (graph :~ object?) (observed : :list) (inputs : :list) (entry : :list)) => build-package-source-check
   (def (invoke)
     (module-build-package-inputs-current! graph observed inputs)
     (module-source-admit-current! entry))
   (make-build-package-source-check graph invoke))
 (def (module-build-package-source-procedure check)
   (build-package-source-check-invoke check))
-(def (module-build-package-source-inspector)
+(def (module-build-package-source-inspector) => :procedure
   (lambda (result graph)
     (and (not (or (current-module-source-observer) (%slot-read-active?)))
          (owned-read-function-scope?)
@@ -184,14 +186,15 @@
                                (eq? invoke (build-package-source-check-invoke check))
                                invoke)))))))))))
 
-(def (module-build-graph selected-value prepare-publication (source-window #f) (source-state #f))
+(def (module-build-graph (selected-value :~ object?) (prepare-publication : :procedure) (source-window #f) (source-state #f))
   (module-build-graph/linked selected-value prepare-publication source-window source-state #f))
-(def (module-build-graph/linked selected-value prepare-publication source-window source-state support)
+(def (module-build-graph/linked (selected-value :~ object?) (prepare-publication : :procedure) source-window source-state support)
   (parameterize ((current-module-build-phase? #t)
                  (current-module-build-selection selected-value))
     (module-build-graph/phase selected-value prepare-publication source-window source-state support)))
 (def (module-build-graph/phase selected-value prepare-publication source-window source-state support)
-  (parameterize ((current-module-source-phase 'build-entry))
+  (using ((selected-value :~ object?) (prepare-publication : :procedure))
+    (parameterize ((current-module-source-phase 'build-entry))
     ((.ref selected-value 'admit-current)))
   (let ((entry-values '()) (by-path (make-hash-table)) (by-id (make-hash-table-eq))
         (prepared (make-hash-table)) (checks '()) (check-inputs '()) (other '())
@@ -210,34 +213,39 @@
                   (hash-put! cores (.ref node 'owner) (.ref (.ref node 'publication) 'core))))
               (.ref selected-value 'nodes))
     (def (add-check! input)
-      (set! check-inputs (cons input check-inputs))
-      (set! checks (cons (.ref input 'admit-current) checks)))
+      (using (input :~ object?)
+        (set! check-inputs (cons input check-inputs))
+      (set! checks (cons (.ref input 'admit-current) checks))))
     (def (check-current! observed-checks)
-      (if (and support (pair? observed-checks) (eq? observed-checks checks))
+      (using (observed-checks : :list)
+        (if (and support (pair? observed-checks) (eq? observed-checks checks))
         (call-with-linked-prepared-guards support selected-value
           check-inputs observed-checks bound-input-state)
         (begin
           ((.ref selected-value 'admit-current))
-          (for-each (lambda (check) (check)) observed-checks))))
+          (for-each (lambda (check) (check)) observed-checks)))))
     (def (current! (site 'build-current))
-      (parameterize ((current-module-source-phase site))
+      (using (site : :symbol)
+        (parameterize ((current-module-source-phase site))
         (call-with-module-source-read-cache
           (lambda ()
             ;; Cache only this pure traversal in the enclosing observation
             ;; window. Adding an input changes the key; effects and independent
             ;; currentness calls start fresh windows, never reuse this approval.
-            (module-source-observe check-current! checks)))))
+            (module-source-observe check-current! checks))))))
     (def (owner-preparation owner)
-      (if (hash-key? prepared owner) (hash-ref prepared owner)
+      (using (owner : :symbol)
+        (if (hash-key? prepared owner) (hash-ref prepared owner)
         (let (value (prepare-publication owner))
           (unless (and (.slot? value 'generation)
                        (equal? (.ref value 'generation) (.ref selected-value 'generation))
                        (eq? (.ref value 'identity) owner))
             (error "build source belongs to a different selected Graph" owner))
           (hash-put! prepared owner value)
-          (add-check! value) value)))
+          (add-check! value) value))))
     (def (add! kind input owner contributor (library? #t))
-      (let* ((path (if (eq? kind 'publication)
+      (using ((kind : :symbol) (input :~ object?) (owner : :symbol) (contributor : :symbol) (library? : :boolean))
+        (let* ((path (if (eq? kind 'publication)
                       (.ref (.ref input 'source) 'value) (.ref input 'path)))
              (compiler-identity (.ref input 'compiler-identity))
              (target (hash-get make-targets path))
@@ -246,8 +254,32 @@
         (cond
          ((hash-key? by-path path)
           (let (old (hash-ref by-path path))
-            (unless (eq? kind (.ref old 'kind))
-              (error "conflicting build contributions" path (.ref old 'contributor) contributor))))
+            (cond
+             ((eq? kind (.ref old 'kind)) (void))
+             ((and (eq? 'publication (.ref old 'kind))
+                   (eq? kind 'source)
+                   (eq? compiler-identity (.ref old 'compiler-identity)))
+              ;; The selected Module already owns and guards its publication.
+              ;; An import of that same source adds a dependency, not a conflicting target.
+              (void))
+             ((and (eq? 'source (.ref old 'kind))
+                   (eq? kind 'publication)
+                   (eq? compiler-identity (.ref old 'compiler-identity)))
+              ;; A consumer encountered this Module's interface as a source dependency
+              ;; before the owner's publication was enrolled. Upgrade ownership cleanly
+              ;; to the Module's publication without duplicating entries.
+              (set! entry-construction-intact?
+                (and entry-construction-intact? (object-construction-current?)))
+              (let (entry (.o kind path compiler-identity input options owner contributor))
+                (set! entry-construction-intact?
+                  (and entry-construction-intact? (object-construction-current?)))
+                (hash-put! by-path path entry)
+                (hash-put! by-id compiler-identity entry)
+                (add-check! input)
+                (set! entry-values
+                  (map (lambda (existing) (if (eq? existing old) entry existing)) entry-values))))
+             (else
+              (error "conflicting build contributions" path (.ref old 'contributor) contributor)))))
          ((hash-key? by-id compiler-identity)
           (error "duplicate compiler identity in selected build Graph" compiler-identity path
                  (.ref (hash-ref by-id compiler-identity) 'path)))
@@ -261,9 +293,10 @@
               (and entry-construction-intact? (object-construction-current?)))
             (hash-put! by-path path entry) (hash-put! by-id compiler-identity entry)
             (add-check! input)
-            (set! entry-values (cons entry entry-values)))))))
+            (set! entry-values (cons entry entry-values))))))))
     (def (add-asset! input-value owner-id)
-      (def file (.ref input-value 'path))
+      (using ((input-value :~ object?) (owner-id : :symbol))
+        (def file (.ref input-value 'path))
       (def owner (if (.slot? input-value 'owner) (.ref input-value 'owner) owner-id))
       (cond ((hash-get asset-paths file)
              => (lambda (previous)
@@ -274,27 +307,31 @@
              (def asset (.cc input-value 'owner owner))
              (hash-put! asset-paths file asset)
              (add-check! input-value)
-             (set! asset-values (cons asset asset-values)))))
+             (set! asset-values (cons asset asset-values))))))
     ;; current! validates the selected context once before these local guards.
     ;; Capturing it again per entry makes each check recursively rewalk all Modules.
     ;; Local guards still re-read bytes/package identity on every boundary.
     (def (prepare-source path)
-      (cond ((hash-get by-path path) => (cut .ref <> 'input))
+      (using (path : :string)
+        (cond ((hash-get by-path path) => (cut .ref <> 'input))
             (else
              (yuanxu-prepare-module-build-source path void
                capture: (lambda (value checker path ready? state)
-                          (when state (hash-put! by-id value state)) value)))))
+                          (when state (hash-put! by-id value state)) value))))))
     (def (add-source! path owner contributor (observed-input #f) (library? #t))
-      (add! 'source (or observed-input (prepare-source path)) owner contributor library?))
+      (using ((path : :string) (owner : :symbol) (contributor : :symbol) (library? : :boolean))
+        (add! 'source (or observed-input (prepare-source path)) owner contributor library?)))
     ;; Look up the longest selected package prefix at component boundaries.
     (def (selected-native-package identity)
-      (let (name (symbol->string identity))
+      (using (identity : :symbol)
+        (let (name (symbol->string identity))
         (let loop ((separator (string-rindex name #\/)))
           (and separator
                (or (hash-get selected-library-packages (substring name 0 separator))
-                   (loop (string-rindex name #\/ (- separator 1))))))))
+                   (loop (string-rindex name #\/ (- separator 1)))))))))
     (def (index-selected-native-package! publication owner contributor)
-      (def path (.ref (.ref publication 'source) 'value))
+      (using ((publication :~ object?) (owner : :symbol) (contributor : :symbol))
+        (def path (.ref (.ref publication 'source) 'value))
       (def binding (module-source-package-info (path-directory path)))
       (when binding
         (let ((package (pgetq package: (cadr binding) #f))
@@ -307,12 +344,13 @@
                   (error "selected native package has different source roots" package))
                 (hash-put! selected-library-packages name
                   (.o (package := package) (root := root)
-                      (owner := owner) (contributor := contributor)))))))))
+                      (owner := owner) (contributor := contributor))))))))))
     ;; Package public entries belong to their declaring Module. Gerbil supplies
     ;; the actual import graph; the existing preparer guards every local source.
     ;; Owner-relative roots remain confined and keep their explicit options.
     (def (add-library! publication sources owner contributor (program-source #f))
-      (def directory (path-directory (.ref publication 'path)))
+      (using ((publication :~ object?) (sources : :list) (owner : :symbol) (contributor : :symbol))
+        (def directory (path-directory (.ref publication 'path)))
       (def binding (module-source-package-info directory))
       (def package-root (and binding (path-normalize (car binding))))
       (unless package-root (error "public library entries require runtime package metadata" owner))
@@ -327,10 +365,11 @@
       ;; Confine before expansion, including every unresolved path part.
       (def prefix (string-append (symbol->string package) "/"))
       (def language (package-prelude-identity package-root))
-      (def (owned? identity)
-        (and (symbol? identity)
-             (or (eq? identity language)
-                 (string-prefix? prefix (symbol->string identity)))))
+      (def (owned? identity) => :boolean
+        (if (and (symbol? identity)
+                 (or (eq? identity language)
+                     (string-prefix? prefix (symbol->string identity))))
+          #t #f))
       (def local-package
         (.o (package := package) (root := package-root)
             (owner := owner) (contributor := contributor)))
@@ -342,10 +381,11 @@
                   ((owned? identity) local-package)
                   (else selected)))))
       (def (context-source context native-package)
-        (confined-build-path (.ref native-package 'root)
+        (using (native-package :~ object?)
+          (confined-build-path (.ref native-package 'root)
           (build-target-name (expander-context-id context)
             (symbol->string (.ref native-package 'package))
-            (and (eq? native-package local-package) language))))
+            (and (eq? native-package local-package) language)))))
       (for-each
         (lambda (entry)
           (def path (confined-build-path package-root entry))
@@ -396,9 +436,10 @@
         (lambda ()
           (package-library-spec/source-context package-root package
             (map (cut path-default-extension <> ".ss") entries)
-            admit-context declared-source-context))))
+            admit-context declared-source-context)))))
     (def (add-package! owner contributor projection)
-      (admit-module-value! ExternalPackageContributionContract projection selected-value)
+      (using ((owner : :symbol) (contributor : :symbol))
+        (admit-module-value! ExternalPackageContributionContract projection selected-value)
       (let* ((publication (owner-preparation owner))
              (metadata (yuanxu-module-source-ref-metadata (.ref publication 'source)))
              (root (or (assq 'module-root metadata) (assq 'module-tree-root metadata)))
@@ -420,9 +461,10 @@
           (when (.slot? bound '%configuration-check)
             (.ref bound '%configuration-check)
             (.ref bound 'admit-current))
-          (set! package-values (cons bound package-values)))))
+          (set! package-values (cons bound package-values))))))
     (def (add-projections! owner contributor-value projections)
-      (unless (list? projections) (error "module projections must be a list" contributor-value))
+      (using ((owner : :symbol) (contributor-value : :symbol))
+        (unless (list? projections) (error "module projections must be a list" contributor-value))
       (for-each
        (lambda (projection)
          (cond
@@ -471,7 +513,7 @@
            (when (eq? (.ref projection 'projection-id) 'build)
              (error "unresolved build projection request" contributor-value projection))
            (set! other (cons (.o contributor: contributor-value request: projection) other)))
-          (else (error "unknown or malformed selected projection" contributor-value projection)))) projections))
+          (else (error "unknown or malformed selected projection" contributor-value projection)))) projections)))
     ;; Resolve target options before enrolling any compiler input. Imports
     ;; and roles may encounter an explicitly configured source in any order.
     (def nodes (.ref selected-value 'nodes))
@@ -535,7 +577,11 @@
               (add! 'publication publication owner contributor)
               (when selected-library-packages
                 (index-selected-native-package! publication owner contributor)))))) nodes)
-    (for-each (lambda (request) (apply add-library! request)) (reverse library-demands))
+    (when (pair? library-demands)
+      (call-with-source-closure-registry
+        (lambda () (pair? borrowed-contexts))
+        (lambda ()
+          (for-each (lambda (request) (apply add-library! request)) (reverse library-demands)))))
     (set! library-demands '())
     (set! selected-library-packages #f)
     (def entry-policy
@@ -543,10 +589,11 @@
     (def (bound-input-state input)
       (or (hash-get by-id input) (and source-state (source-state input))))
     (def (compiler-prefix predicate entries)
-      (let loop ((rest entries) (prefix '()))
+      (using ((predicate : :procedure) (entries : :list))
+        (let loop ((rest entries) (prefix '()))
         (if (and (pair? rest) (predicate (car rest)))
           (loop (cdr rest) (cons (car rest) prefix))
-          (reverse prefix))))
+          (reverse prefix)))))
     (def (with-compiler-source-import entry input importer target identity action)
       ;; The original compiler row owns this exact entry. Do not demand a cold
       ;; input.path getter merely to rediscover its already indexed path.
@@ -595,20 +642,23 @@
                     (lambda () (call-with-module-source-read-cache action)))
                   (source-window (list entry) (list input) action bound-input-state))))))))
     (def (with-compiler-source-reads batch action)
-      (def (owned? entry)
-        (with-catch (lambda (_unsupported) #f)
-         (lambda () (without-observation
-          (lambda ()
-            (and (object? entry) (object-instantiated? entry) (object-precedence-ready? entry)
-                 (not (object-protocol entry))
-                 (begin
-                   (require-object-instance-route! entry 'compiler-entry)
-                   (let (path (.ref/cached entry 'path (lambda () #f)))
-                     (and (string? path) (eq? entry (hash-get by-path path)))))))))))
+      (using ((batch : :list) (action : :procedure))
+        (def (owned? entry) => :boolean
+        (if (with-catch (lambda (_unsupported) #f)
+              (lambda () (without-observation
+                (lambda ()
+                  (and (object? entry) (object-instantiated? entry) (object-precedence-ready? entry)
+                       (not (object-protocol entry))
+                       (begin
+                         (require-object-instance-route! entry 'compiler-entry)
+                         (let (path (.ref/cached entry 'path (lambda () #f)))
+                           (and (string? path) (eq? entry (hash-get by-path path))))))))))
+          #t #f))
       (def (run segment)
         ;; An intervening foreign entry may have replaced metadata. Recheck the
         ;; captured native policy before EVERY closed segment, not just entry.
-        (if (not (and (object-construction-current?) graph-policy (graph-policy) (entry-policy)))
+        (using (segment : :list)
+          (if (not (and (object-construction-current?) graph-policy (graph-policy) (entry-policy)))
           (action segment)
           (let ()
         ;; The final publication's ORIGINAL guards remain outside the shared
@@ -631,7 +681,7 @@
         ;; its original position and invokes its original guard exactly once.
         (let (tail (memq boundary segment))
           (action (list (car tail)))
-          (when (pair? (cdr tail)) (run (cdr tail)))))))
+          (when (pair? (cdr tail)) (run (cdr tail))))))))
       (if (not (and source-window entry-policy graph-policy (object-construction-current?)
                     (graph-policy) (entry-policy)
                     (or (null? batch)
@@ -642,9 +692,10 @@
             (let (segment (compiler-prefix owned? rest))
               (if (null? segment)
                 (begin (action (list (car rest))) (loop (cdr rest)))
-                (begin (run segment) (loop (list-tail rest (length segment))))))))))
+                (begin (run segment) (loop (list-tail rest (length segment)))))))))))
     (def (admit-graph! graph (midpoint #f) (midpoint-ready? #f) (fallback #f))
-      (def (ordinary!)
+      (using (graph :~ object?)
+        (def (ordinary!)
         (current! 'build-admit-before)
         ;; Observe the actual getter/callback boundary, not a reconstructed
         ;; request tree. Position is diagnostic only; do not read identity
@@ -695,11 +746,12 @@
                                    requests))))))))))
       (def configuration-checks (gerbil-checks midpoint-ready?))
       (def (check-request! check!)
-        (module-source-measure-operation 'gerbil-configuration-request
+        (using (check! : :procedure)
+          (module-source-measure-operation 'gerbil-configuration-request
           (lambda ()
             (parameterize ((current-module-source-phase 'build-admit-before)) (check!))
             (for-each (lambda (admit!) (admit!)) configuration-checks)
-            (parameterize ((current-module-source-phase 'build-admit-after)) (check!)))))
+            (parameterize ((current-module-source-phase 'build-admit-after)) (check!))))))
       (def (fallback!) (if fallback (fallback) (ordinary!)))
       (if configuration-checks
         (call-with-linked-prepared-guards support selected-value check-inputs checks bound-input-state
@@ -711,20 +763,23 @@
               (midpoint)
               (check-request! check!)))
           fallback!)
-        (fallback!)))
+        (fallback!))))
     (def (context-frame graph)
-      (make-build-context-frame graph (.ref graph 'admit-current)
+      (using (graph :~ object?)
+        (make-build-context-frame graph (.ref graph 'admit-current)
         (lambda (selected generation sources schemas fallback)
           (def (ready? cached unavailable)
-            (unless (and (eq? selected (cached graph 'selected-graph))
+            (using ((cached : :procedure) (unavailable : :procedure))
+              (unless (and (eq? selected (cached graph 'selected-graph))
                          (equal? generation (cached selected 'generation)))
-              (unavailable #f)))
+              (unavailable #f))))
           (def (cached receiver key)
-            (.ref/cached receiver key
-              (lambda () (error "admission graph changed within the source check" key))))
+            (using ((receiver :~ object?) (key : :symbol))
+              (.ref/cached receiver key
+              (lambda () (error "admission graph changed within the source check" key)))))
           (admit-graph! graph
             (lambda () (check-context-inputs! graph selected generation sources schemas cached))
-            ready? fallback))))
+            ready? fallback)))))
     (let ((init-inputs
            ;; Finalization only reads the init source. Share the existing pure
            ;; window for its two Graph checks; close it before any consumer can
@@ -809,7 +864,7 @@
       (set! graph-policy
         (and graph-construction-intact? (object-construction-current?)
              (module-source-object-policy (list value))))
-      value)))
+      value))))
 
 ;; Cache a runtime binding, never a Graph or an admission result. Only a
 ;; nonempty runtime support spec demands the existing artifact producer.
@@ -822,7 +877,7 @@
 
 ;; Discover only the demanded import closure. Never project production entries,
 ;; evaluate business scopes or scan peer suites to obtain test support.
-(def (retained-build-entries specs root package-prefix selected capture: (capture #f) programs?: (programs? #f))
+(def (retained-build-entries specs root (package-prefix : :string) selected capture: (capture #f) programs?: (programs? #f))
   (unless (and (list? specs) (or (null? specs) (and (string? root) (path-absolute? root))))
     (error "retained build entries require a source root" root))
   (let ((seen (make-hash-table)) (selected-inputs (make-hash-table))
@@ -900,7 +955,8 @@
 ;; given an evaluator or exposed as a publication capability. Imported modules
 ;; still go through core-import-module and retain their canonical identities.
 (def (test-input-context path)
-  (when (member path (current-expander-path))
+  (using (path : :string)
+    (when (member path (current-expander-path))
     (raise-syntax-error #f "Cyclic expansion"
       (append (member path (reverse (current-expander-path))) (list path))))
   (parameterize ((current-expander-context (make-top-context))
@@ -918,9 +974,9 @@
               (else (error "unsupported runtime module prelude" path prelude))))
       (def context (make-module-context identity super namespace path))
       (core-expand-module-begin body context)
-      context)))
+      context))))
 
-(def (module-test-source-spec view demand root entry-source (retained '()))
+(def (module-test-source-spec view (demand :~ object?) (root : :string) (entry-source : :string) (retained : :list := '()))
   ((.ref demand 'admit-current))
   (def entry (yuanxu-prepare-module-retained-source entry-source void))
   (def package-prefix
@@ -946,7 +1002,8 @@
   (def static-inputs-api
     (module-binding-action "tao3k/yuanxu/module-system/source/static-inputs" 'module-static-compiler-inputs))
   (def (input! path)
-    (def normalized (path-normalize path))
+    (using (path : :string)
+      (def normalized (path-normalize path))
     (def input
       (or (hash-get prepared normalized)
           (let (value (yuanxu-prepare-module-retained-source normalized void))
@@ -954,7 +1011,7 @@
             (set! observations (append (.ref value 'source-inputs) observations))
             value)))
     ((.ref input 'admit-current))
-    input)
+    input))
   (for-each
     (lambda (target)
       (def input (input! (.get target path)))
@@ -963,12 +1020,14 @@
         (append (.ref input 'source-inputs) compiler-observations)))
     compiler-targets)
   (def (std-make-spec entry)
-    (def target (hash-get targets-by-identity (car entry)))
-    (if target (make-target-spec target (cdr entry)) `(gxc: ,(cdr entry))))
+    (using (entry : :pair)
+      (def target (hash-get targets-by-identity (car entry)))
+    (if target (make-target-spec target (cdr entry)) `(gxc: ,(cdr entry)))))
   (def (external-observations path)
-    (if (equal? (path-extension path) ".ss")
+    (using (path : :string)
+      (if (equal? (path-extension path) ".ss")
       (.ref (input! path) 'source-inputs)
-      (list (cons path (module-source-read path)))))
+      (list (cons path (module-source-read path))))))
   ;; Derive each demanded package from the runtime header/package snapshot.
   ;; External selected owners keep their own identities; no catalog is scanned.
   (def packages (list (cons root package-prefix)))

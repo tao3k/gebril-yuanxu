@@ -41,7 +41,7 @@
    (yuanxu-module-diagnostic-detail detail))
   (projections))
 
-(def (yuanxu-module-diagnostics-status diagnostics)
+(def (yuanxu-module-diagnostics-status (diagnostics : :list)) => :symbol
   (cond
    ((any (lambda (diagnostic)
            (eq? (yuanxu-module-diagnostic-severity diagnostic) 'error))
@@ -64,5 +64,6 @@
    (yuanxu-module-doctor-report-diagnostics diagnostics))
   (projections))
 
-(def (yuanxu-module-doctor-ok? report)
-  (eq? (yuanxu-module-doctor-report-status report) 'ok))
+(def (yuanxu-module-doctor-ok? report) => :boolean
+  (if (eq? (yuanxu-module-doctor-report-status report) 'ok)
+    #t #f))

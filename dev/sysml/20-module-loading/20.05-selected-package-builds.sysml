@@ -472,6 +472,36 @@ package YuanxuSelectedPackageBuilds {
                Gerbil expansion, role execution or author Contract cannot
                inherit a successful verdict from a prior checkpoint. */
     }
+    requirement def PublicationWitnessCoverage {
+        doc /* A staged publication may register freshly authenticated POO
+               read receivers using the same native invalidation as owned
+               Graph schedules. Before each checkpoint, admit the current
+               issuer and route and sample the retained witness again. The
+               ordered residual traversal retains every uncovered read.
+               If eligibility fails, replay the original traversal before
+               running the action. In a write-protected checkpoint, edits
+               to covered receivers reach the protected witness through
+               native invalidation. Gerbil expansion, author callbacks and
+               filesystem checks retain their own checkpoints. Initial
+               registration may reuse the first checkpoint's exact signed
+               traversal and receiver positions. Reuse preserves live entry
+               and return checks. Sharing one of those checks requires
+               the same authenticated issuer, key, route, and live-slot
+               observations at both sites. Thread-local write protection
+               does not establish that equality for peer writers.
+               An approval-domain lock excludes only writes coordinated by
+               that same domain. Retain the full split entry if another
+               writer or a store fill can change selected observations
+               for the projected reads. A mixed entry authenticates the
+               entire issued preorder before scanning the live residual.
+               Omitted positions need the current domain and a writer
+               frame, and signed residual descendants retain their order.
+               Reinitialize route checks for the residual and preserve
+               the original independent effect-return check. A direct
+               admission handoff may retain the receiver index in that call.
+               Invoke the witness producer after the first return check and
+               reauthenticate the signed projection before registration. */
+    }
     requirement def ProfileTagCurrentness {
         doc /* Profile currentness compares the classification from the
                current Interface with the original classification.

@@ -7,8 +7,8 @@
 ;;; Invariant: source is read as inert data; this owner never expands or runs it.
 
 (import (runtime: :clan/poo/object)
-        (only-in :clan/poo/slot-layout make-slot-cache)
-        (only-in :clan/poo/slot-observation %call-with-recorded-slot-reads %record-slot-reads!
+        (only-in :clan/poo/object/slot-layout make-slot-cache)
+        (only-in :clan/poo/object/slot-observation %call-with-recorded-slot-reads %record-slot-reads!
                  slot-read-receiver slot-read-value without-observation)
         (only-in :clan/poo/type Type. define-type element? validate List)
         (only-in :clan/poo/mop prototype-instance? object-precedence-ready?
@@ -27,7 +27,7 @@
         (only-in :tao3k/yuanxu/module-system/observability/presentation
                  yuanxu-poo-slot-authoring-datum-bindings
                  yuanxu-poo-slot-authoring-self-reference?)
-        (only-in :clan/poo/read-projection call-with-owned-read-projection
+        (only-in :clan/poo/object/read-projection call-with-owned-read-projection
                  owned-read-function-scope? owned-read-method! owned-read-derived!
                  owned-read-fields-present? make-owned-method-check call-with-owned-read-method-checks)
         (only-in :tao3k/yuanxu/module-system/source/observations
@@ -78,21 +78,22 @@
   diagnostics: '()
   runtime-executed?: #f)
 
-(def (yuanxu-module-authoring-diagnostic-shape? value)
-  (and (object? value)
-       (andmap (cut .slot? value <>)
-               '(kind module role code subject rule recommendation
-                      repair-operators freedom runtime-executed?))
-       (eq? (.ref value 'kind) 'yuanxu.module-authoring.diagnostic)
-       (string? (.ref value 'module))
-       (symbol? (.ref value 'role))
-       (symbol? (.ref value 'code))
-       (symbol? (.ref value 'rule))
-       (symbol? (.ref value 'recommendation))
-       (list? (.ref value 'repair-operators))
-       (andmap symbol? (.ref value 'repair-operators))
-       (symbol? (.ref value 'freedom))
-       (eq? (.ref value 'runtime-executed?) #f)))
+(def (yuanxu-module-authoring-diagnostic-shape? value) => :boolean
+  (if (and (object? value)
+           (andmap (cut .slot? value <>)
+                   '(kind module role code subject rule recommendation
+                          repair-operators freedom runtime-executed?))
+           (eq? (.ref value 'kind) 'yuanxu.module-authoring.diagnostic)
+           (string? (.ref value 'module))
+           (symbol? (.ref value 'role))
+           (symbol? (.ref value 'code))
+           (symbol? (.ref value 'rule))
+           (symbol? (.ref value 'recommendation))
+           (list? (.ref value 'repair-operators))
+           (andmap symbol? (.ref value 'repair-operators))
+           (symbol? (.ref value 'freedom))
+           (eq? (.ref value 'runtime-executed?) #f))
+    #t #f))
 
 (define-type (YuanxuModuleAuthoringDiagnostic @ Type.)
   .element?: yuanxu-module-authoring-diagnostic-shape?)
@@ -108,27 +109,28 @@
   (call-with-owned-read-method-checks diagnostics-validation-checks
     (cut validate YuanxuModuleAuthoringDiagnostics <>) value))
 
-(def (yuanxu-module-authoring-admission-shape? value)
-  (and (object? value)
-       (owned-read-fields-present? value
-         '(kind module role accepted? diagnostics runtime-executed?))
-       (eq? (.ref value 'kind) 'yuanxu.module-authoring.admission)
-       (string? (.ref value 'module))
-       (symbol? (.ref value 'role))
-       (boolean? (.ref value 'accepted?))
-       (list? (.ref value 'diagnostics))
-       (andmap (cut element? YuanxuModuleAuthoringDiagnostic <>)
-               (.ref value 'diagnostics))
-       (eq? (.ref value 'accepted?)
-            (null? (.ref value 'diagnostics)))
-       (eq? (.ref value 'runtime-executed?) #f)))
+(def (yuanxu-module-authoring-admission-shape? value) => :boolean
+  (if (and (object? value)
+           (owned-read-fields-present? value
+             '(kind module role accepted? diagnostics runtime-executed?))
+           (eq? (.ref value 'kind) 'yuanxu.module-authoring.admission)
+           (string? (.ref value 'module))
+           (symbol? (.ref value 'role))
+           (boolean? (.ref value 'accepted?))
+           (list? (.ref value 'diagnostics))
+           (andmap (cut element? YuanxuModuleAuthoringDiagnostic <>)
+                   (.ref value 'diagnostics))
+           (eq? (.ref value 'accepted?)
+                (null? (.ref value 'diagnostics)))
+           (eq? (.ref value 'runtime-executed?) #f))
+    #t #f))
 
 (define-type (YuanxuModuleAuthoringAdmission @ Type.)
   .element?: yuanxu-module-authoring-admission-shape?)
 
-;; : (-> Symbol [Symbol] (Maybe Symbol))
 (def (yuanxu-module-authoring-forbidden-slot-verb slot verbs)
-  (and (symbol? slot)
+  (using (verbs : :list)
+    (and (symbol? slot)
        (let* ((name (symbol->string slot))
               (plain (if (string-prefix? "." name)
                        (substring name 1 (string-length name))
@@ -137,11 +139,11 @@
                  (string-prefix?
                   (string-append (symbol->string verb) "-")
                   plain))
-               verbs))))
+               verbs)))))
 
-;; : (-> PooModuleInterface PooModuleSourceRole Symbol PooModuleAuthoringDiagnostic)
 (def (yuanxu-module-authoring-slot-diagnostic interface source-role slot)
-  (validate YuanxuModuleAuthoringDiagnostic
+  (using ((interface :~ object?) (source-role :~ object?) (slot : :symbol))
+    (validate YuanxuModuleAuthoringDiagnostic
     (.o (:: @ ModuleAuthoringDiagnostic)
         module: (yuanxu-module-interface-id interface)
         role: (.ref source-role 'identity)
@@ -150,23 +152,24 @@
         rule: 'poo-slot-algebra-only
         recommendation: 'rename-as-domain-noun-and-refine-runtime-slot
         repair-operators: (.ref source-role 'repair-operators)
-        freedom: (.ref source-role 'freedom))))
+        freedom: (.ref source-role 'freedom)))))
 
-;; : (-> PooModuleInterface PooModuleSourceRole SchemeDatum [PooModuleAuthoringDiagnostic])
 (def (yuanxu-module-authoring-slot-diagnostics interface role bindings)
-  (filter-map
+  (using ((interface :~ object?) (role :~ object?) (bindings : :list))
+    (filter-map
    (lambda (binding)
      (and (yuanxu-module-authoring-forbidden-slot-verb
            (car binding)
            (.ref role 'forbidden-slot-verbs))
           (yuanxu-module-authoring-slot-diagnostic
            interface role (car binding))))
-   bindings))
+   bindings)))
 
 ;; A lazy POO slot can recurse before runtime observability has a chance to
 ;; report progress. Reuse the inert-source observation at the admission edge.
 (def (yuanxu-module-authoring-self-reference-diagnostics interface role bindings)
-  (filter-map
+  (using ((interface :~ object?) (role :~ object?) (bindings : :list))
+    (filter-map
    (lambda (binding)
      (and (yuanxu-poo-slot-authoring-self-reference?
            (car binding) (cdr binding))
@@ -176,14 +179,14 @@
            (car binding)
            'poo-slot-initializer-must-not-shadow-slot-name
            'rename-local-or-wrap-in-helper)))
-   bindings))
+   bindings)))
 
-;; : (-> SchemeDatum [Symbol] Boolean (Maybe Symbol))
 ;;; Walk executable child forms, but never reinterpret quoted values or import
 ;;; leaf symbols as calls.  This catches a hidden (.o ...) under a root
 ;;; composition without turning the Contract into a Scheme parser/evaluator.
 (def (yuanxu-module-authoring-forbidden-root-form datum forbidden recursive?)
-  (let (forbidden-form
+  (using ((forbidden : :list) (recursive? : :boolean))
+    (let (forbidden-form
         (lambda (candidate)
           (and (pair? candidate)
                (symbol? (car candidate))
@@ -191,11 +194,11 @@
                (car candidate))))
     (if recursive?
       (yuanxu-scheme-datum-find forbidden-form datum)
-      (forbidden-form datum))))
+      (forbidden-form datum)))))
 
-;; : (-> PooModuleInterface PooModuleSourceRole SchemeDatum [PooModuleAuthoringDiagnostic])
 (def (yuanxu-module-authoring-root-diagnostics interface source-role datum)
-  (let (form
+  (using ((interface :~ object?) (source-role :~ object?))
+    (let (form
         (yuanxu-module-authoring-forbidden-root-form
          datum
          (.ref source-role 'forbidden-root-forms)
@@ -212,7 +215,7 @@
              recommendation: 'move-responsibility-to-selected-profile-owner
              repair-operators: (.ref source-role 'repair-operators)
              freedom: (.ref source-role 'freedom))))
-      '())))
+      '()))))
 
 ;; : (-> SchemeDatum (Maybe Symbol))
 ;;; Import wrappers keep the imported module in their second position.  This
@@ -227,9 +230,9 @@
     (yuanxu-module-authoring-import-module (cadr import-spec)))
    (else #f)))
 
-;; : (-> SchemeDatum [Symbol] (Maybe Symbol))
 (def (yuanxu-module-authoring-forbidden-import datum forbidden)
-  (and (pair? datum)
+  (using (forbidden : :list)
+    (and (pair? datum)
        (eq? (car datum) 'import)
        (any (lambda (import-spec)
               (let (module-name
@@ -237,20 +240,19 @@
                 (and module-name
                      (memq module-name forbidden)
                      module-name)))
-            (cdr datum))))
+            (cdr datum)))))
 
-;; : (-> SchemeDatum [Symbol] (Maybe Symbol))
 (def (yuanxu-module-authoring-forbidden-form datum forbidden)
-  (yuanxu-scheme-datum-find
+  (using (forbidden : :list)
+    (yuanxu-scheme-datum-find
    (lambda (candidate)
      (and (pair? candidate)
           (symbol? (car candidate))
           (memq (car candidate) forbidden)
           (car candidate)))
-   datum))
+   datum)))
 
-;; : (-> SchemeDatum Boolean)
-(def (yuanxu-module-authoring-raw-behavior-hook? datum)
+(def (yuanxu-module-authoring-raw-behavior-hook? datum) => :boolean
   (if (yuanxu-scheme-datum-find
        (lambda (candidate)
          (and (pair? candidate)
@@ -265,16 +267,15 @@
 ;;; string/list language or an anonymous evaluator.  Provider-specific source
 ;;; text remains valid behind a named projection object such as `gql-source`;
 ;;; only slots that claim Query identity are governed here.
-;; : (-> Symbol Boolean)
-(def (yuanxu-module-authoring-query-slot? slot)
-  (and (symbol? slot)
-       (let (name (symbol->string slot))
-         (or (member slot '(query queries query-predicate query-predicates))
-             (string-suffix? "-query" name)
-             (string-suffix? "-queries" name)))))
+(def (yuanxu-module-authoring-query-slot? slot) => :boolean
+  (if (and (symbol? slot)
+           (let (name (symbol->string slot))
+             (or (member slot '(query queries query-predicate query-predicates))
+                 (string-suffix? "-query" name)
+                 (string-suffix? "-queries" name))))
+    #t #f))
 
-;; : (-> SchemeDatum Boolean)
-(def (yuanxu-module-authoring-raw-query-initializer? initializer)
+(def (yuanxu-module-authoring-raw-query-initializer? initializer) => :boolean
   (cond
    ((string? initializer) #t)
    ((not (pair? initializer)) #f)
@@ -282,12 +283,13 @@
    ((and (memq (car initializer) '(quote quasiquote))
          (pair? (cdr initializer)))
     (let (quoted (cadr initializer))
-      (or (string? quoted) (pair? quoted) (vector? quoted))))
+      (if (or (string? quoted) (pair? quoted) (vector? quoted))
+        #t #f)))
    (else #f)))
 
-;; : (-> PooModuleInterface PooModuleSourceRole SchemeDatum [PooModuleAuthoringDiagnostic])
 (def (yuanxu-module-authoring-query-diagnostics interface role bindings)
-  (if (.ref role 'forbid-raw-query-initializers?)
+  (using ((interface :~ object?) (role :~ object?) (bindings : :list))
+    (if (.ref role 'forbid-raw-query-initializers?)
     (filter-map
      (lambda (binding)
        (and (yuanxu-module-authoring-query-slot? (car binding))
@@ -299,12 +301,11 @@
              'single-poo-semantic-model
              'bind-named-poo-query-or-provider-projection)))
      bindings)
-    '()))
+    '())))
 
-(def (yuanxu-module-authoring-surface-diagnostic
-      interface source-role code-value subject-value rule-value
-      recommendation-value)
-  (validate YuanxuModuleAuthoringDiagnostic
+(def (yuanxu-module-authoring-surface-diagnostic interface source-role code-value subject-value rule-value recommendation-value)
+  (using ((interface :~ object?) (source-role :~ object?) (code-value : :symbol) (rule-value : :symbol) (recommendation-value : :symbol))
+    (validate YuanxuModuleAuthoringDiagnostic
     (.o (:: @ ModuleAuthoringDiagnostic)
         module: (yuanxu-module-interface-id interface)
         role: (.ref source-role 'identity)
@@ -313,11 +314,11 @@
         rule: rule-value
         recommendation: recommendation-value
         repair-operators: (.ref source-role 'repair-operators)
-        freedom: (.ref source-role 'freedom))))
+        freedom: (.ref source-role 'freedom)))))
 
-;; : (-> PooModuleInterface PooModuleSourceRole SchemeDatum [PooModuleAuthoringDiagnostic])
 (def (yuanxu-module-authoring-default-surface-diagnostics interface role datum)
-  (let* ((forbidden-import
+  (using ((interface :~ object?) (role :~ object?))
+    (let* ((forbidden-import
           (yuanxu-module-authoring-forbidden-import
            datum (.ref role 'forbidden-imports)))
          (forbidden-form
@@ -343,11 +344,11 @@
       (list raw-hook?
             'poo-user-surface-forbids-raw-behavior-hook 'lambda
             'default-surface-behavior-on-demand
-            'move-behavior-to-named-maintained-operation)))))
+            'move-behavior-to-named-maintained-operation))))))
 
-;; : (-> PooModuleInterface PooModuleSourceRole [PooModuleAuthoringDiagnostic] PooModuleAuthoringAdmission)
 (def (yuanxu-module-authoring-admission interface source-role diagnostic-values)
-  (def candidate
+  (using ((interface :~ object?) (source-role :~ object?) (diagnostic-values : :list))
+    (def candidate
     (.o (:: @ ModuleAuthoringAdmission)
         module: (yuanxu-module-interface-id interface)
         role: (.ref source-role 'identity)
@@ -356,18 +357,20 @@
   ;; Only this real factory enrolls the receipt. Live external observation
   ;; keeps the former field-query sequence, including its validation callbacks.
   (validate YuanxuModuleAuthoringAdmission
-    (if (owned-read-function-scope?) (owned-read-derived! candidate) candidate)))
+    (if (owned-read-function-scope?) (owned-read-derived! candidate) candidate))))
 
 (def (yuanxu-module-authoring-diagnostics/common interface role datum)
-  (let (bindings (yuanxu-poo-slot-authoring-datum-bindings datum))
+  (using ((interface :~ object?) (role :~ object?))
+    (let (bindings (yuanxu-poo-slot-authoring-datum-bindings datum))
      (append
       (yuanxu-module-authoring-slot-diagnostics interface role bindings)
       (yuanxu-module-authoring-self-reference-diagnostics
        interface role bindings)
-      (yuanxu-module-authoring-query-diagnostics interface role bindings))))
+      (yuanxu-module-authoring-query-diagnostics interface role bindings)))))
 
 (def (yuanxu-module-authoring-diagnostics/config interface role datum)
-  (let (bindings (yuanxu-poo-slot-authoring-datum-bindings datum))
+  (using ((interface :~ object?) (role :~ object?))
+    (let (bindings (yuanxu-poo-slot-authoring-datum-bindings datum))
      (append
       (yuanxu-module-authoring-slot-diagnostics interface role bindings)
       (yuanxu-module-authoring-self-reference-diagnostics
@@ -375,7 +378,7 @@
       (yuanxu-module-authoring-query-diagnostics interface role bindings)
       (yuanxu-module-authoring-root-diagnostics interface role datum)
       (yuanxu-module-authoring-default-surface-diagnostics
-       interface role datum))))
+       interface role datum)))))
 
 ;;; Executor strategy and SourceRole are independently extensible. Module
 ;;; packages can contribute a method bundle for a refined executor/role pair
@@ -428,12 +431,13 @@
   (cond ((pair? value) (cons (copy-policy-payload (car value)) (copy-policy-payload (cdr value))))
         ((string? value) (string-copy value))
         (else value)))
-(def (same-policy-payload? value snapshot)
+(def (same-policy-payload? value snapshot) => :boolean
   (cond ((pair? snapshot)
-         (and (pair? value) (same-policy-payload? (car value) (car snapshot))
-              (same-policy-payload? (cdr value) (cdr snapshot))))
-        ((string? snapshot) (and (string? value) (string=? value snapshot)))
-        (else (eqv? value snapshot))))
+         (if (and (pair? value) (same-policy-payload? (car value) (car snapshot))
+                  (same-policy-payload? (cdr value) (cdr snapshot)))
+           #t #f))
+        ((string? snapshot) (if (and (string? value) (string=? value snapshot)) #t #f))
+        (else (if (eqv? value snapshot) #t #f))))
 
 ;; Issue Function profiles from the real generic's declared prototype methods.
 ;; Native C4 still determines applicability for EACH real argument row. These
@@ -469,10 +473,11 @@
                (cons reads
                      (delete-duplicates/hash (map slot-read-receiver reads)
                        table: (make-hash-table-eq) from-end?: #t))))))))
-(def (plain-dispatch-argument? value)
+(def (plain-dispatch-argument? value) => :boolean
   ;; Inspect only warm runtime metadata. No cold getter or logical class bridge
   ;; may open a callback before ordinary Generic fallback owns that operation.
-  (and (object-precedence-ready? value) (not (object-protocol value))))
+  (if (and (object-precedence-ready? value) (not (object-protocol value)))
+    #t #f))
 ;; Two fixed access sites over the two maintained descriptors, NOT one layout
 ;; per selected Module. Runtime .ref/inline retains revision/receiver guards,
 ;; original read delivery and its ordinary lazy miss path.
@@ -491,11 +496,12 @@
             (list YuanxuModuleAuthoringDiagnostics YuanxuModuleAuthoringDiagnostic
                   ModuleAuthoringDiagnostic yuanxu-module-interface-prototype))))
 (def (invoke-function-method method interface role datum)
-  (let ((body (.ref/inline method authoring-body-site))
+  (using ((method :~ object?) (interface :~ object?) (role :~ object?))
+    (let ((body (.ref/inline method authoring-body-site))
         (primary (.ref/inline method authoring-primary-site)))
     ;; Capture the body before the open guard can retarget the invocation.
     (owned-read-method! body method)
-    (primary interface role datum)))
+    (primary interface role datum))))
 (def (default-function-method executor role interface)
   ;; The authenticated default methods have identical executor/interface/any
   ;; axes. Only the role's native C4 position distinguishes their specificity.
@@ -532,8 +538,9 @@
             (set! method (current-default-method executor role interface))
             (unless method (raise 'unsupported-default-authoring-method)))))
       method)))
-(def (plain-method-trace? reads)
-  (andmap (lambda (read) (plain-dispatch-argument? (slot-read-receiver read))) reads))
+(def (plain-method-trace? reads) => :boolean
+  (if (andmap (lambda (read) (plain-dispatch-argument? (slot-read-receiver read))) reads)
+    #t #f))
 (def (observe-default-method! executor role interface (source? #f))
   (def (deliver!) (reobserve-default-method! executor role interface))
   (def (reuse! trace)
@@ -584,7 +591,7 @@
     => (lambda (method) (invoke-function-method method interface role datum)))
    (else (authoring-generic-call executor role interface datum))))
 
-(def (call-with-module-authoring-read-scope action)
+(def (call-with-module-authoring-read-scope (action : :procedure))
   (if (current-authoring-carrier-demand) (action)
     (let (guard #f)
       (def (demand!)
@@ -594,8 +601,7 @@
         (call-with-owned-read-projection authoring-closed-bodies
           (lambda () (when guard (guard))) action)))))
 
-;; : (-> PooModuleInterface Symbol PooModuleSourceRole)
-(def (yuanxu-module-authoring-role interface role-name)
+(def (yuanxu-module-authoring-role interface (role-name : :symbol))
   (unless (yuanxu-module-interface? interface)
     (error "module authoring admission requires a POO Module Interface"
            interface))
@@ -607,9 +613,9 @@
 
 ;; Resolve the actual arguments once. A contributed method may rebind the
 ;; Profile; admission must describe the role dispatched for THIS datum.
-(def (with-authoring-analysis interface role-name datum consume
-                              (source? #f) (stock-method #f))
-  (let* ((authoring (yuanxu-module-interface-authoring interface))
+(def (with-authoring-analysis interface role-name datum consume (source? #f) (stock-method #f))
+  (using ((role-name : :symbol) (consume : :procedure))
+    (let* ((authoring (yuanxu-module-interface-authoring interface))
          (executor (.ref authoring 'executor))
          (role (yuanxu-module-authoring-role interface role-name)))
     (call-with-module-authoring-read-scope
@@ -620,27 +626,28 @@
               (begin
                 (%record-slot-reads! (car default-method-trace))
                 (invoke-function-method stock-method interface role datum))
-              (authoring-call executor role interface datum source?))))))))
+              (authoring-call executor role interface datum source?)))))))))
 
 ;; One typed functional result per datum, through the SAME extensible Generic.
-(def (yuanxu-module-authoring-analyze-datum interface role-name datum)
+(def (yuanxu-module-authoring-analyze-datum interface (role-name : :symbol) datum)
   (with-authoring-analysis interface role-name datum
     (lambda (_role diagnostics) diagnostics)))
 
-;; : (-> PooModuleInterface Symbol SchemeDatum PooModuleAuthoringAdmission)
-(def (yuanxu-module-authoring-admit-datum interface role-name datum)
+(def (yuanxu-module-authoring-admit-datum interface (role-name : :symbol) datum)
   (with-authoring-analysis interface role-name datum
     (cut yuanxu-module-authoring-admission interface <> <>)))
 
 (def (authoring-datum-diagnostics interface role-name datums (source? #f))
-  (foldr append '()
+  (using ((role-name : :symbol) (datums : :list))
+    (foldr append '()
          (map (lambda (datum)
                 (with-authoring-analysis interface role-name datum
                   (lambda (_role diagnostics) diagnostics) source?))
-              datums)))
+              datums))))
 
 (def (stock-role-diagnostics interface role-name datums)
-  (def (individual) (authoring-datum-diagnostics interface role-name datums #t))
+  (using ((role-name : :symbol) (datums : :list))
+    (def (individual) (authoring-datum-diagnostics interface role-name datums #t))
   ;; Only a warm Interface and a maintained role can reach the protected
   ;; path. A changed result Type may execute author code on the first row.
   (if (not (and (pair? datums) (pair? (cdr datums))
@@ -700,10 +707,9 @@
           (if completed?
             (begin (%record-slot-reads! delivered)
                    (if failed? (raise failure) result))
-            (individual)))))))
+            (individual))))))))
 
-;; : (-> PooModuleInterface Symbol [SchemeDatum] PooModuleAuthoringAdmission)
-(def (yuanxu-module-authoring-admit-datums interface role-name datums)
+(def (yuanxu-module-authoring-admit-datums interface (role-name : :symbol) (datums : :list))
   ;; Consume the caller's inert source snapshot. Dispatch and validation still
   ;; run for every datum; only the final POO admission receipt is constructed.
   ;; Neither method selection nor acceptance is cached.
@@ -712,33 +718,34 @@
    (yuanxu-module-authoring-role interface role-name)
    (authoring-datum-diagnostics interface role-name datums)))
 
-(def (stock-empty-authoring-receipt? interface role)
+(def (stock-empty-authoring-receipt? interface role) => :boolean
   ;; Revision zero is the native construction generation. A replaced or
   ;; restored Type/prototype must run the actual receipt validator again.
-  (and (owned-read-function-scope?)
-       (object-construction-current?)
-       (zero? (object-revision Type.))
-       (zero? (object-revision YuanxuModuleAuthoringAdmission))
-       (zero? (object-revision ModuleAuthoringAdmission))
-       (plain-dispatch-argument? interface)
-       (plain-dispatch-argument? role)
-       (object-instantiated? interface)
-       (object-instantiated? role)
-       ;; Do not run a new owner callback while deciding whether to use the
-       ;; stock result. Source/role validation already demanded these fields.
-       (without-observation
-         (lambda ()
-           (and (string? (.ref/cached interface 'id (lambda () #f)))
-                (symbol? (.ref/cached role 'identity (lambda () #f))))))
-       ;; Retain native dependencies on the actual Type methods, the stock
-       ;; prototype and the owner fields across later publication effects.
-       (procedure? (.ref YuanxuModuleAuthoringAdmission '.validate))
-       (eq? (.ref YuanxuModuleAuthoringAdmission '.element?) yuanxu-module-authoring-admission-shape?)
-       (.all-slots ModuleAuthoringAdmission)
-       (string? (yuanxu-module-interface-id interface))
-       (symbol? (.ref role 'identity))))
+  (if (and (owned-read-function-scope?)
+           (object-construction-current?)
+           (zero? (object-revision Type.))
+           (zero? (object-revision YuanxuModuleAuthoringAdmission))
+           (zero? (object-revision ModuleAuthoringAdmission))
+           (plain-dispatch-argument? interface)
+           (plain-dispatch-argument? role)
+           (object-instantiated? interface)
+           (object-instantiated? role)
+           ;; Do not run a new owner callback while deciding whether to use the
+           ;; stock result. Source/role validation already demanded these fields.
+           (without-observation
+             (lambda ()
+               (and (string? (.ref/cached interface 'id (lambda () #f)))
+                    (symbol? (.ref/cached role 'identity (lambda () #f))))))
+           ;; Retain native dependencies on the actual Type methods, the stock
+           ;; prototype and the owner fields across later publication effects.
+           (procedure? (.ref YuanxuModuleAuthoringAdmission '.validate))
+           (eq? (.ref YuanxuModuleAuthoringAdmission '.element?) yuanxu-module-authoring-admission-shape?)
+           (.all-slots ModuleAuthoringAdmission)
+           (string? (yuanxu-module-interface-id interface))
+           (symbol? (.ref role 'identity)))
+    #t #f))
 
-(def (yuanxu-module-authoring-source-admit interface role-name datums)
+(def (yuanxu-module-authoring-source-admit interface (role-name : :symbol) (datums : :list))
   (def role (yuanxu-module-authoring-role interface role-name))
   (def diagnostics (stock-role-diagnostics interface role-name datums))
   ;; Source admission consumes only a refusal diagnostic. All datum and
@@ -751,8 +758,7 @@
         (values #f (car (yuanxu-module-authoring-admission-diagnostics receipt)))))))
 
 ;; The public port API keeps its original streaming reader semantics.
-;; : (-> PooModuleInterface Symbol InputPort PooModuleAuthoringAdmission)
-(def (yuanxu-module-authoring-admit-port interface role-name port)
+(def (yuanxu-module-authoring-admit-port interface (role-name : :symbol) (port : :port))
   (yuanxu-module-authoring-admission
    interface
    (yuanxu-module-authoring-role interface role-name)
@@ -760,11 +766,13 @@
     (cut yuanxu-module-authoring-analyze-datum interface role-name <>)
     port)))
 
-(def (yuanxu-module-authoring-admission? value)
-  (element? YuanxuModuleAuthoringAdmission value))
+(def (yuanxu-module-authoring-admission? value) => :boolean
+  (if (element? YuanxuModuleAuthoringAdmission value)
+    #t #f))
 
-(def (yuanxu-module-authoring-admission-accepted? admission)
-  (.ref admission 'accepted?))
+(def (yuanxu-module-authoring-admission-accepted? admission) => :boolean
+  (if (.ref admission 'accepted?)
+    #t #f))
 
-(def (yuanxu-module-authoring-admission-diagnostics admission)
+(def (yuanxu-module-authoring-admission-diagnostics (admission :~ object?))
   (.ref admission 'diagnostics))

@@ -6,4 +6,5 @@
         (only-in :clan/poo/type element?))
 (export Port valid-port?)
 (def Port (IntegerRange min: 1 max: 65535))
-(def (valid-port? value) (element? Port value))
+(def (valid-port? value) => :boolean
+  (if (element? Port value) #t #f))

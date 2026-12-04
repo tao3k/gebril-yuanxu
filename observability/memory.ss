@@ -41,12 +41,14 @@
     (inexact->exact
       (round (* 1000000 (+ (f64vector-ref times 0) (f64vector-ref times 1)))))))
 (def (yuanxu-debug-elapsed-milliseconds started-jiffy)
-  (quotient (* (- (current-jiffy) started-jiffy) 1000)
-            (jiffies-per-second)))
+  (using (started-jiffy : :integer)
+    (quotient (* (- (current-jiffy) started-jiffy) 1000)
+            (jiffies-per-second))))
 (def (emit-memory-receipt receipt)
-  (parameterize ((current-output-port (current-error-port)))
+  (using (receipt :~ object?)
+    (parameterize ((current-output-port (current-error-port)))
     (yuanxu-write-observation-line! "debug-memory %s"
-      (yuanxu-debug-memory-receipt-sexp receipt))))
+      (yuanxu-debug-memory-receipt-sexp receipt)))))
 (def (memory-anomaly receipt)
   (let (failure
         (YuanxuDebugMemoryAnomaly
@@ -55,7 +57,8 @@
     (set! (YuanxuDebugMemoryAnomaly-receipt failure) receipt)
     failure))
 (def (yuanxu-debug-raise-memory-anomaly receipt)
-  (raise (memory-anomaly receipt)))
+  (using (receipt :~ object?)
+    (raise (memory-anomaly receipt))))
 
 
 ;; Counter 7 is VM-reported allocation. Counter 16 describes only the latest
@@ -64,20 +67,22 @@
 ;; than silently clamping it into performance evidence. The other counters below
 ;; remain last-GC snapshots, not exclusive byte ownership by a test.
 (def (yuanxu-debug-memory-counters collect?)
-  (when collect? (##gc))
+  (using (collect? : :boolean)
+    (when collect? (##gc))
   (let* ((stats (##process-statistics))
          (allocated (inexact->exact (f64vector-ref stats 7))))
     (list (inexact->exact (f64vector-ref stats 15))
           (max 0 allocated)
           (inexact->exact (f64vector-ref stats 17))
           (inexact->exact (f64vector-ref stats 18))
-          (inexact->exact (f64vector-ref stats 19)))))
+          (inexact->exact (f64vector-ref stats 19))))))
 
 (def (yuanxu-debug-memory-sample-from-counters phase counters)
+    (using ((phase : :symbol) (counters : :list))
     (apply (lambda (heap-size allocation live movable still)
              (yuanxu-debug-memory-sample
               phase heap-size allocation live movable still))
-           counters))
+           counters)))
 
 (def (yuanxu-debug-memory-snapshot phase collect?: (collect? #f))
   (unless (and (symbol? phase) (boolean? collect?))
@@ -88,12 +93,13 @@
 ;;; Periodic monitor ticks stay scalar-only while the test worker is active.
 ;;; POO construction and Contract validation resume only after the worker has
 ;;; stopped, avoiding cross-thread validation races in instrumented tests.
-(def (yuanxu-debug-memory-counters-rejected?
-      heap-limit live-growth-limit baseline-counters counters)
-  (let ((heap-size (list-ref counters 0))
+(def (yuanxu-debug-memory-counters-rejected? heap-limit live-growth-limit baseline-counters counters)
+  (using ((heap-limit : :integer) (live-growth-limit : :integer) (baseline-counters : :list) (counters : :list))
+    (let ((heap-size (list-ref counters 0))
         (live (list-ref counters 2)))
-    (or (> heap-size heap-limit)
-        (> (- live (list-ref baseline-counters 2)) live-growth-limit))))
+    (if (or (> heap-size heap-limit)
+            (> (- live (list-ref baseline-counters 2)) live-growth-limit))
+      #t #f))))
 
 (def (duration-receipt phase-value policy-label-value limit-value elapsed-value reason-value)
           (validate YuanxuDebugDurationReceiptContract
@@ -105,19 +111,19 @@
                 accepted?: #f
                 reason: reason-value)))
 (def (duration-anomaly receipt limit elapsed reason)
-  (let (failure
+  (using ((limit : :integer) (elapsed : :integer) (reason : :symbol))
+    (let (failure
           (YuanxuDebugDurationAnomaly
            "Yuanxu testing Case duration budget exceeded"
            irritants: (list reason limit elapsed)))
     (set! (YuanxuDebugDurationAnomaly-receipt failure) receipt)
-    failure))
-(def (yuanxu-debug-raise-duration-anomaly phase policy-label limit elapsed
-        reason: (reason 'duration-exceeded))
-  (raise (duration-anomaly
+    failure)))
+(def (yuanxu-debug-raise-duration-anomaly phase policy-label limit elapsed reason: (reason 'duration-exceeded))
+  (using ((phase : :symbol) (policy-label : :symbol) (limit : :integer) (elapsed : :integer))
+    (raise (duration-anomaly
            (duration-receipt phase policy-label limit elapsed reason)
-           limit elapsed reason)))
+           limit elapsed reason))))
 
-;; : (-> YuanxuDebugMemoryPolicy YuanxuDebugMemorySample Symbol port: OutputPort emit?: Boolean YuanxuDebugMemoryReceipt)
 ;; yuanxu-debug-memory-checkpoint
 ;;   : (-> YuanxuDebugMemoryPolicy YuanxuDebugMemorySample Symbol port: OutputPort emit?: Boolean YuanxuDebugMemoryReceipt)
 ;;   | doc m%
@@ -153,7 +159,6 @@
 ;;; A span adds in-band phase evidence around one development operation. Long
 ;;; operations should expose intermediate checkpoints; the test entrypoint's
 ;;; declarative runtime profile remains the final pre-suite heap boundary.
-;; : (forall (a) (-> YuanxuDebugMemoryPolicy Symbol (-> a) port: OutputPort emit?: Boolean (values a YuanxuDebugMemoryReceipt)))
 ;; call-with-yuanxu-debug-memory-span
 ;;   : (-> YuanxuDebugMemoryPolicy Symbol (-> Object) port: OutputPort emit?: Boolean (values Object YuanxuDebugMemoryReceipt))
 ;;   | doc m%
@@ -188,7 +193,6 @@
 ;;; operations remain subject to the monitor's memory and duration limits.
 ;;; The test entrypoint applies Gambit's heap boundary declaratively before the
 ;;; suites load; this monitor adds phase-attributed growth evidence in-band.
-;; : (forall (a) (-> YuanxuDebugMemoryPolicy Symbol (-> a) port: OutputPort emit?: Boolean (values a YuanxuDebugMemoryReceipt)))
 ;; call-with-yuanxu-debug-memory-monitor
 ;;   : (-> YuanxuDebugMemoryPolicy Symbol (-> Object) port: OutputPort emit?: Boolean (values Object YuanxuDebugMemoryReceipt))
 ;;   | doc m%
@@ -341,17 +345,18 @@
         (raise (case-stop-failure stopped))))
     (def rendered? #f)
     (def (stop! kind data)
-      (def failure
+      (using (kind : :symbol)
+        (def failure
         (if (eq? kind 'memory) (memory-anomaly #f)
           (duration-anomaly #f (car data) (cadr data) (caddr data))))
       (set! stopped (make-case-stop failure kind data))
-      (raise failure))
-    (def (claim-stop!)
+      (raise failure)))
+    (def (claim-stop!) => :boolean
       (mutex-lock! gate)
       (let (claimed? (not done?))
         (when claimed? (set! done? #t))
         (mutex-unlock! gate)
-        claimed?))
+        (if claimed? #t #f)))
     (def (finish!)
       (mutex-lock! gate)
       (set! done? #t)

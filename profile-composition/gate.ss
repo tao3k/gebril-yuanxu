@@ -103,45 +103,41 @@
     ui.profile/reusable-library-surface
     ui.profile/experimental))
 
-;; : (-> PooUserInterfaceProfileGateSlotValue Boolean)
-(def (yuanxu-user-interface-profile-non-empty-list? value)
-  (and (list? value) (not (null? value))))
+(def (yuanxu-user-interface-profile-non-empty-list? value) => :boolean
+  (if (and (list? value) (not (null? value))) #t #f))
 
-;; : (-> Symbol [Symbol] Boolean)
-(def (yuanxu-user-interface-symbol-member? value values)
-  (and (symbol? value) (not (not (memq value values)))))
+(def (yuanxu-user-interface-symbol-member? value items)
+  (using (items : :list)
+    (if (and (symbol? value) (memq value items)) #t #f)))
 
-;; : (-> PooUserInterfaceProfileGateReceiptCandidate Boolean)
-(def (yuanxu-user-interface-profile-gate-receipt? value)
-  (and (object? value)
-       (equal? (.ref value 'kind)
-               yuanxu-user-interface-profile-gate-receipt-kind)))
+(def (yuanxu-user-interface-profile-gate-receipt? value) => :boolean
+  (if (and (object? value)
+           (equal? (.ref value 'kind)
+                   yuanxu-user-interface-profile-gate-receipt-kind))
+    #t #f))
 
-;; : (-> PooUserInterfaceProfileGateReceipt Symbol PooUserInterfaceProfileGateReceiptSlotValue)
 (def (yuanxu-user-interface-profile-gate-receipt-slot receipt key)
-  (.ref receipt key))
+  (using ((receipt :~ object?) (key : :symbol))
+    (.ref receipt key)))
 
-;; : (-> PooUserInterfaceProfileGateReceiptCandidate Symbol PooUserInterfaceProfileGateReceiptSlotValue PooUserInterfaceProfileGateReceiptSlotValue)
-(def (yuanxu-user-interface-profile-gate-receipt-slot/default receipt
-                                                                  key
-                                                                  default-value)
-  (if (yuanxu-user-interface-profile-gate-receipt? receipt)
+(def (yuanxu-user-interface-profile-gate-receipt-slot/default receipt key default-value)
+  (using (key : :symbol)
+    (if (yuanxu-user-interface-profile-gate-receipt? receipt)
     (yuanxu-user-interface-profile-gate-receipt-slot receipt key)
-    default-value))
+    default-value)))
 
 ;; yuanxu-user-interface-profile-gate-receipt
 ;;   : (-> Symbol Boolean [Symbol] [Symbol] [Symbol] Boolean Boolean Boolean Boolean POOObject)
 ;;   | contract: POO receipt for proof-backed reusable user-interface profiles
-;; : (-> Symbol Boolean [Symbol] [Symbol] [Symbol] Boolean Boolean Boolean Boolean POOObject)
 (def (yuanxu-user-interface-profile-gate-receipt profile-set-name
-                                                   default-profile?
-                                                   scenario-benchmarks
-                                                   proof-receipts
-                                                   observability-receipts
-                                                   dependency-closed?
-                                                   scope-contained?
-                                                   observability-clean?
-                                                   counterexample-rejected?)
+                                                   (default-profile? : :boolean)
+                                                   (scenario-benchmarks : :list)
+                                                   (proof-receipts : :list)
+                                                   (observability-receipts : :list)
+                                                   (dependency-closed? : :boolean)
+                                                   (scope-contained? : :boolean)
+                                                   (observability-clean? : :boolean)
+                                                   (counterexample-rejected? : :boolean))
   (.o kind: yuanxu-user-interface-profile-gate-receipt-kind
       profile-gate-receipt-profile-set-name: profile-set-name
       profile-gate-receipt-default-profile: default-profile?
@@ -153,16 +149,15 @@
       profile-gate-receipt-observability-clean: observability-clean?
       profile-gate-receipt-counterexample-rejected: counterexample-rejected?))
 
-;; : (-> Symbol Boolean [Symbol] [Symbol] [Symbol] Boolean Boolean Boolean Boolean POOObject)
 (def (yuanxuUserInterfaceProfileGateReceipt profile-set-name
-                                             default-profile?
-                                             scenario-benchmarks
-                                             proof-receipts
-                                             observability-receipts
-                                             dependency-closed?
-                                             scope-contained?
-                                             observability-clean?
-                                             counterexample-rejected?)
+                                             (default-profile? : :boolean)
+                                             (scenario-benchmarks : :list)
+                                             (proof-receipts : :list)
+                                             (observability-receipts : :list)
+                                             (dependency-closed? : :boolean)
+                                             (scope-contained? : :boolean)
+                                             (observability-clean? : :boolean)
+                                             (counterexample-rejected? : :boolean))
   (yuanxu-user-interface-profile-gate-receipt
    profile-set-name
    default-profile?
@@ -191,14 +186,13 @@
 ;;       ;; => POO gate object
 ;;       ```
 ;;     %
-;; : (-> PooUserProfile Symbol [Symbol] [Symbol] Symbol [Symbol] Alist POOObject)
 (def (yuanxu-user-interface-profile-gate profile
-                                           status
-                                           scenario-refs
-                                           lean-obligation-refs
+                                           (status : :symbol)
+                                           (scenario-refs : :list)
+                                           (lean-obligation-refs : :list)
                                            proof-status
-                                           test-receipts
-                                           metadata)
+                                           (test-receipts : :list)
+                                           (metadata : :list))
   (.o kind: yuanxu-user-interface-profile-gate-kind
       profile-gate-name: (if (yuanxu-user-profile? profile)
                            (yuanxu-user-profile-name profile)
@@ -214,15 +208,14 @@
 ;; yuanxu-user-interface-profile-gate/receipt
 ;;   : (-> PooUserProfile Symbol [Symbol] [Symbol] Symbol [Symbol] POOObject Alist POOObject)
 ;;   | contract: constructs a profile gate with POO library receipt
-;; : (-> PooUserProfile Symbol [Symbol] [Symbol] Symbol [Symbol] POOObject Alist POOObject)
 (def (yuanxu-user-interface-profile-gate/receipt profile
-                                                   status
-                                                   scenario-refs
-                                                   lean-obligation-refs
+                                                   (status : :symbol)
+                                                   (scenario-refs : :list)
+                                                   (lean-obligation-refs : :list)
                                                    proof-status
-                                                   test-receipts
+                                                   (test-receipts : :list)
                                                    receipt
-                                                   metadata)
+                                                   (metadata : :list))
   (.o kind: yuanxu-user-interface-profile-gate-kind
       profile-gate-name: (if (yuanxu-user-profile? profile)
                            (yuanxu-user-profile-name profile)
@@ -252,14 +245,13 @@
 ;;       ;; => POO gate object
 ;;       ```
 ;;     %
-;; : (-> PooUserProfile Symbol [Symbol] [Symbol] Symbol [Symbol] Alist POOObject)
 (def (yuanxuUserInterfaceProfileGate profile
-                                      status
-                                      scenario-refs
-                                      lean-obligation-refs
+                                      (status : :symbol)
+                                      (scenario-refs : :list)
+                                      (lean-obligation-refs : :list)
                                       proof-status
-                                      test-receipts
-                                      metadata)
+                                      (test-receipts : :list)
+                                      (metadata : :list))
   (yuanxu-user-interface-profile-gate profile
                                         status
                                         scenario-refs
@@ -268,15 +260,14 @@
                                         test-receipts
                                         metadata))
 
-;; : (-> PooUserProfile Symbol [Symbol] [Symbol] Symbol [Symbol] POOObject Alist POOObject)
 (def (yuanxuUserInterfaceProfileGateWithReceipt profile
-                                                 status
-                                                 scenario-refs
-                                                 lean-obligation-refs
+                                                 (status : :symbol)
+                                                 (scenario-refs : :list)
+                                                 (lean-obligation-refs : :list)
                                                  proof-status
-                                                 test-receipts
+                                                 (test-receipts : :list)
                                                  receipt
-                                                 metadata)
+                                                 (metadata : :list))
   (yuanxu-user-interface-profile-gate/receipt profile
                                                 status
                                                 scenario-refs
@@ -286,12 +277,11 @@
                                                 receipt
                                                 metadata))
 
-;; : (-> PooUserInterfaceProfileGate Symbol PooUserInterfaceProfileGateSlotValue)
 (def (yuanxu-user-interface-profile-gate-slot gate key)
-  (.ref gate key))
+  (using ((gate :~ object?) (key : :symbol))
+    (.ref gate key)))
 
-;; : (-> PooUserInterfaceProfileGate Symbol)
-(def (yuanxu-user-interface-profile-gate-profile-name gate)
+(def (yuanxu-user-interface-profile-gate-profile-name (gate :~ object?))
   (yuanxu-user-interface-profile-gate-slot gate 'profile-gate-name))
 
 ;; yuanxu-user-interface-profile-gate?
@@ -305,11 +295,11 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-;; : (-> PooUserInterfaceProfileGateCandidate Boolean)
-(def (yuanxu-user-interface-profile-gate? value)
-  (and (object? value)
-       (equal? (.ref value 'kind)
-               yuanxu-user-interface-profile-gate-kind)))
+(def (yuanxu-user-interface-profile-gate? value) => :boolean
+  (if (and (object? value)
+           (equal? (.ref value 'kind)
+                   yuanxu-user-interface-profile-gate-kind))
+    #t #f))
 
 ;; yuanxu-user-interface-profile-gate-accepted?
 ;;   : (-> PooUserInterfaceProfileGate Boolean)
@@ -322,8 +312,7 @@
 ;;       ;; => #t only after test receipts and Lean obligations are present
 ;;       ```
 ;;     %
-;; : (-> PooUserInterfaceProfileGate Boolean)
-(def (yuanxu-user-interface-profile-gate-accepted? gate)
+(def (yuanxu-user-interface-profile-gate-accepted? (gate :~ object?)) => :boolean
   (let* ((status
           (yuanxu-user-interface-profile-gate-slot gate
                                                      'profile-gate-status))
@@ -377,21 +366,22 @@
            receipt
            'profile-gate-receipt-counterexample-rejected
            #f)))
-    (and (eq? status 'public)
-         (yuanxu-user-interface-profile-non-empty-list? test-receipts)
-         (yuanxu-user-interface-profile-non-empty-list? scenario-refs)
-         (yuanxu-user-interface-profile-non-empty-list? lean-obligation-refs)
-         (yuanxu-user-interface-profile-gate-receipt? receipt)
-         (yuanxu-user-interface-profile-non-empty-list? scenario-benchmarks)
-         (yuanxu-user-interface-profile-non-empty-list? proof-receipts)
-         dependency-closed?
-         scope-contained?
-         observability-clean?
-         counterexample-rejected?
-         (yuanxu-user-interface-symbol-member?
-          proof-status
-          yuanxu-user-interface-profile-proof-statuses)
-         (eq? proof-status 'discharged))))
+    (if (and (eq? status 'public)
+             (yuanxu-user-interface-profile-non-empty-list? test-receipts)
+             (yuanxu-user-interface-profile-non-empty-list? scenario-refs)
+             (yuanxu-user-interface-profile-non-empty-list? lean-obligation-refs)
+             (yuanxu-user-interface-profile-gate-receipt? receipt)
+             (yuanxu-user-interface-profile-non-empty-list? scenario-benchmarks)
+             (yuanxu-user-interface-profile-non-empty-list? proof-receipts)
+             dependency-closed?
+             scope-contained?
+             observability-clean?
+             counterexample-rejected?
+             (yuanxu-user-interface-symbol-member?
+              proof-status
+              yuanxu-user-interface-profile-proof-statuses)
+             (eq? proof-status 'discharged))
+      #t #f)))
 
 ;; yuanxu-user-interface-profile-gate->lean-facts
 ;;   : (-> PooUserInterfaceProfileGate Alist)
@@ -404,8 +394,7 @@
 ;;       ;; => ((ui.profile/public-profile . #t) ...)
 ;;       ```
 ;;     %
-;; : (-> PooUserInterfaceProfileGate Alist)
-(def (yuanxu-user-interface-profile-gate->lean-facts gate)
+(def (yuanxu-user-interface-profile-gate->lean-facts (gate :~ object?))
   (let* ((status
           (yuanxu-user-interface-profile-gate-slot gate
                                                      'profile-gate-status))
@@ -533,7 +522,6 @@
      (cons 'ui.profile/experimental
            (eq? status 'experimental)))))
 
-;; : (forall (v) (-> [(Pair Symbol v)] Boolean))
 ;; yuanxu-user-interface-profile-lean-fact-contract-complete?
 ;;   : (-> Alist Boolean)
 ;;   | contract: validates that projected Lean fact rows match this gate family
@@ -545,13 +533,14 @@
 ;;       ;; => #t when every required UI profile fact key is present
 ;;       ```
 ;;     %
-(def (yuanxu-user-interface-profile-lean-fact-contract-complete? facts)
-  (and (andmap (lambda (key)
-                 (and (assq key facts) #t))
-               yuanxu-user-interface-profile-gate-fact-keys)
-       (andmap (lambda (fact)
-                 (and (pair? fact)
-                      (memq (car fact)
-                            yuanxu-user-interface-profile-gate-fact-keys)
-                      #t))
-               facts)))
+(def (yuanxu-user-interface-profile-lean-fact-contract-complete? (facts : :list)) => :boolean
+  (if (and (andmap (lambda (key)
+                     (and (assq key facts) #t))
+                   yuanxu-user-interface-profile-gate-fact-keys)
+           (andmap (lambda (fact)
+                     (and (pair? fact)
+                          (memq (car fact)
+                                yuanxu-user-interface-profile-gate-fact-keys)
+                          #t))
+                   facts))
+    #t #f))

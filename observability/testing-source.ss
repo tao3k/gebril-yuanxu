@@ -16,7 +16,8 @@ prelude: :gerbil/core
 ;; One Gerbil invocation owns these callbacks and bounded weak observations.
 ;; No timer, thread, Module context root, compiler or Harness is created here.
 (def restore #f)
-(def (test-source-observation-active?) (procedure? restore))
+(def (test-source-observation-active?) => :boolean
+  (if (procedure? restore) #t #f))
 (def (stop-test-source-observation!)
   (when (procedure? restore) (restore) (set! restore #f)))
 
@@ -42,7 +43,8 @@ prelude: :gerbil/core
             (parameterize ((current-execution-progress (list state)))
               (execution-progress! 'gerbil-module-completions count))))))
     (def (completed seen context (phase #t))
-      (when (module-context? context)
+      (using (seen :~ hash-table?)
+        (when (module-context? context)
         (mutex-lock! lock)
         (try
           (when (and active? (< count 16384)
@@ -50,9 +52,10 @@ prelude: :gerbil/core
             (hash-put! seen context (cons phase (hash-ref seen context '())))
             (set! count (+ count 1))
             (publish))
-          (finally (mutex-unlock! lock)))))
+          (finally (mutex-unlock! lock))))))
     (def (completed-span phase context started)
-      (def seconds (/ (- (current-jiffy) started) (jiffies-per-second)))
+      (using ((phase : :symbol) (started : :integer))
+        (def seconds (/ (- (current-jiffy) started) (jiffies-per-second)))
       (when (and (module-context? context) (>= seconds .5))
         (mutex-lock! lock)
         (try
@@ -63,7 +66,7 @@ prelude: :gerbil/core
                 "test-source phase=%s inclusive-seconds=%s module=%s input-kind=%s"
                 phase seconds (expander-context-id context)
                 (if (string? path) (path-extension path) 'submodule))))
-          (finally (mutex-unlock! lock)))))
+          (finally (mutex-unlock! lock))))))
     (def observe-import
       (lambda (path reload?)
         (def started (current-jiffy))

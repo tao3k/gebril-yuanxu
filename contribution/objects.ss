@@ -12,23 +12,24 @@
 (def contribution-contract-id 'yuanxu.contribution.v1)
 (def Contribution. (.o kind: 'yuanxu.contribution))
 
-(def (nonempty-string? value)
-  (and (string? value) (> (string-length value) 0)))
+(def (nonempty-string? value) => :boolean
+  (if (and (string? value) (> (string-length value) 0)) #t #f))
 
-(def (contribution? value)
-  (and (object? value)
-       (every (lambda (slot) (.slot? value slot))
-              '(kind identity revision owner core-contract facets requires profile))
-       (eq? (.ref value 'kind) 'yuanxu.contribution)
-       (every (lambda (slot) (nonempty-string? (.ref value slot)))
-              '(identity revision owner))
-       (symbol? (.ref value 'core-contract))
-       (list? (.ref value 'facets))
-       (pair? (.ref value 'facets))
-       (every symbol? (.ref value 'facets))
-       (list? (.ref value 'requires))
-       (every symbol? (.ref value 'requires))
-       (object? (.ref value 'profile))))
+(def (contribution? value) => :boolean
+  (if (and (object? value)
+           (every (lambda (slot) (.slot? value slot))
+                  '(kind identity revision owner core-contract facets requires profile))
+           (eq? (.ref value 'kind) 'yuanxu.contribution)
+           (every (lambda (slot) (nonempty-string? (.ref value slot)))
+                  '(identity revision owner))
+           (symbol? (.ref value 'core-contract))
+           (list? (.ref value 'facets))
+           (pair? (.ref value 'facets))
+           (every symbol? (.ref value 'facets))
+           (list? (.ref value 'requires))
+           (every symbol? (.ref value 'requires))
+           (object? (.ref value 'profile)))
+    #t #f))
 
 (def (make-contribution identity-value revision-value owner-value
                         profile-value facets-value requirements-value)
@@ -40,7 +41,7 @@
     (unless (contribution? result) (error "invalid contribution" identity-value))
     result))
 
-(def (contribution-diagnostics value capabilities)
+(def (contribution-diagnostics value (capabilities : :list))
   (cond
    ((not (contribution? value)) '(invalid-contribution))
    ((not (eq? (.ref value 'core-contract) contribution-contract-id))

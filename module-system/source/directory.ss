@@ -12,8 +12,8 @@
                  module-source-package-prefix module-source-package-info)
         (only-in :tao3k/yuanxu/module-system/source/collection yuanxu-module-source-collection-optional-entrypoint)
         (only-in :tao3k/yuanxu/module-system/source/role-forms module-publication-role-imports)
-        (only-in :clan/poo/prototype-map prototype-map prototype-map-ref prototype-map-put)
-        (only-in :clan/poo/slot-observation slot-read-observers-compatible?)
+        (only-in :clan/poo/object/prototype-map prototype-map prototype-map-ref prototype-map-put)
+        (only-in :clan/poo/object/slot-observation slot-read-observers-compatible?)
         :tao3k/yuanxu/module-system/source/objects
         :tao3k/yuanxu/module-system/source/admission
         (only-in :tao3k/yuanxu/module-system/source/observations module-source-object-policies
@@ -28,24 +28,28 @@
 (def (directory-path-current source-current? checks)
   ;; Allocate outside locate-source's collecting frame: a retained SourceRef
   ;; must not retain that frame, its box or another located receiver.
-  (lambda () (and (source-current?) (andmap (lambda (check) (check)) checks))))
+  (using ((source-current? : :procedure) (checks : :list))
+    (lambda () (and (source-current?) (andmap (lambda (check) (check)) checks)))))
 (def (source-parts id)
-  (let (parts (string-split (symbol->string id) #\/))
+  (using (id : :symbol)
+    (let (parts (string-split (symbol->string id) #\/))
     (unless (and (pair? parts) (andmap module-source-name? parts))
       (error "invalid module directory identity" id))
-    parts))
-(def (module-directory-context path publication-reader
+    parts)))
+(def (module-directory-context (path : :string) (publication-reader :? :procedure)
                               publication-prepares-source?: (publication-prepares-source? #f)
                               build-selection: (build-selection #f))
   (let ((observations '()) (directories (make-hash-table)) (sources (make-hash-table)))
     (def location-guards (make-parameter '()))
     (def (enroll-location! guard)
-      (for-each (lambda (frame) (set-box! frame (cons guard (unbox frame))))
-                (location-guards)))
+      (using (guard : :procedure)
+        (for-each (lambda (frame) (set-box! frame (cons guard (unbox frame))))
+                (location-guards))))
     ;; Observations include negative lookups and immediate child names. They are
     ;; checked at the explicit publication boundary, not on every cached slot read.
     (def (observe! reader file (local? #t) (text? #f))
-      (let (value (reader file))
+      (using (reader : :procedure)
+        (let (value (reader file))
         (def guard
           (if text?
             (let (check! (module-source-text-guard file value))
@@ -53,17 +57,20 @@
             (lambda () (equal? value (module-source-observe reader file)))))
         (set! observations (cons (cons local? guard) observations))
         (when local? (enroll-location! guard))
-        value))
+        value)))
     (def (directory-names directory)
-      (unless (eq? (module-source-type directory) 'directory) (error "module source is not a directory" directory))
-      (list-sort string<? (directory-files directory)))
-    (def (closed-directory-observation?)
-      (and (not (current-module-source-observer))
-           (slot-read-observers-compatible? '())
-           (object-construction-current?)
-           (not (module-source-window-preserved? void))))
+      (using (directory : :string)
+        (unless (eq? (module-source-type directory) 'directory) (error "module source is not a directory" directory))
+      (list-sort string<? (directory-files directory))))
+    (def (closed-directory-observation?) => :boolean
+      (if (and (not (current-module-source-observer))
+               (slot-read-observers-compatible? '())
+               (object-construction-current?)
+               (not (module-source-window-preserved? void)))
+        #t #f))
     (def (snapshot directory)
-      (if (hash-key? directories directory)
+      (using (directory : :string)
+        (if (hash-key? directories directory)
         (hash-ref directories directory)
          (let* ((reuse-kind? (closed-directory-observation?))
                 (first-link #f)
@@ -101,12 +108,13 @@
                   (value (make-directory-snapshot children child-index
                                                   (and (member "interface.ss" names) #t))))
              (hash-put! directories directory value)
-             value))))
+             value)))))
     ;; Resolve an export through its declaring init. These observations are
     ;; part of the same source epoch as the consuming init and its local paths.
     (def export-origins (make-hash-table))
     (def (resolve-window window)
-      (def source (.ref window 'root))
+      (using (window :~ object?)
+        (def source (.ref window 'root))
       (if (string? source) window
         (with ([_ owner binding] source)
           (def origin (observe! package-module-source-path owner))
@@ -127,9 +135,10 @@
           (unless (and package root-package (equal? (car package) (car root-package)))
             (error "ModuleSource window belongs to another package" owner binding))
           (hash-put! export-origins root (path-directory origin))
-          (.cc window 'root root))))
+          (.cc window 'root root)))))
     (def (resolve-windows intent)
-      (if (.slot? intent 'windows)
+      (using (intent :~ object?)
+        (if (.slot? intent 'windows)
         (let (windows (.ref intent 'windows))
           (if (andmap (lambda (window) (string? (.ref window 'root))) windows)
             intent
@@ -141,14 +150,15 @@
               (unless (= (length roots) (length (delete-duplicates/hash roots)))
                 (error "duplicate resolved directory window source" roots))
               (.cc intent 'windows resolved 'root (.ref (car resolved) 'root)))))
-        intent))
+        intent)))
     (def (intent-root intent file)
+        (using ((intent :~ object?) (file : :string))
         (let (configured (.ref intent 'root))
           (if (and (not (.ref intent 'root-explicit?)) (string=? configured "modules")
                    (string=? (path-strip-directory
                                (path-strip-trailing-directory-separator (path-directory file))) "modules"))
             (path-directory file)
-            (module-init-source-root intent file))))
+            (module-init-source-root intent file)))))
     (let* ((input (path-expand path))
            (init-path
             (if (eq? (module-source-type input) 'regular)
@@ -182,20 +192,46 @@
            (generation-value (symbol->string (gensym 'module-directory-))))
       (def windows (and (.slot? intent-value 'windows) (.ref intent-value 'windows)))
       (def (named-window name)
-        (and windows (find (lambda (window) (eq? name (.ref window 'mount))) windows)))
+        (using (name : :symbol)
+          (and windows (find (lambda (window) (eq? name (.ref window 'mount))) windows))))
+      (def (mount-matches-selector? mount selector)
+        (using ((mount : :symbol) (selector : :symbol))
+          (if (or (eq? mount selector)
+                (string-prefix? (string-append (symbol->string selector) ".")
+                                (symbol->string mount)))
+          #t #f)))
+      (def (matching-windows selector)
+        (using (selector : :symbol)
+          (let (matched (if windows
+                        (filter (lambda (window)
+                                  (let (mount (.ref window 'mount))
+                                    (and (symbol? mount)
+                                         (mount-matches-selector? mount selector))))
+                                windows)
+                        '()))
+          (unless (pair? matched) (error "unknown build mount" selector))
+          matched)))
+      (def build-selection-exclude?
+        (and build-selection
+             (.slot? build-selection 'exclude?)
+             (.ref build-selection 'exclude?)))
       (def command-mounts
         (if build-selection
-          (map (lambda (name)
-                 (or (named-window name) (error "unknown build mount" name)))
-               (delete-duplicates/hash (.ref build-selection 'mounts)))
+          (delete-duplicates/hash
+            (foldr append '()
+              (map matching-windows
+                   (delete-duplicates/hash (.ref build-selection 'mounts)))))
           '()))
       (def command-modules (if build-selection (.ref build-selection 'modules) '()))
       (def (mounted-module id)
-        (let (parts (source-parts id))
+        (using (id : :symbol)
+          (let (parts (source-parts id))
           (and (pair? (cdr parts))
                (let (window (named-window (string->symbol (car parts))))
-                 (and window (cons window (string->symbol (string-join (cdr parts) "/"))))))))
-      (def (auto-window? window) (eq? (.ref window 'mode) 'auto))
+                 (and window (cons window (string->symbol (string-join (cdr parts) "/")))))))))
+      (def (auto-window? window)
+        (using (window :~ object?)
+          (if (eq? (.ref window 'mode) 'auto) #t #f)))
       ;; Literal tag/directory inspection has no publication reader and grants
       ;; no runtime authority. Native owner admission is demanded by a reader.
       (def qualified-owners? (and windows publication-reader))
@@ -216,7 +252,8 @@
                       (map (lambda (row) (.ref row 'selection)) decisions)))
             #f)))
       (def (window-root window)
-        (module-init-source-root window init-path))
+        (using (window :~ object?)
+          (module-init-source-root window init-path)))
       (def (row-window row)
         (and windows row
              (find (lambda (window) (eq? (.ref window 'mount) (.ref row 'window))) windows)))
@@ -237,9 +274,11 @@
                         (error "native root identity has multiple source owners" prefix))
                       (hash-put! owners prefix (window-root window))) windows)))
       (def (row-name row)
-        (if (.slot? row 'declaration-id) (.ref row 'declaration-id) (.ref row 'identity)))
+        (using (row :~ object?)
+          (if (.slot? row 'declaration-id) (.ref row 'declaration-id) (.ref row 'identity))))
       (def (owner-key window name (row #f))
-        (if (not qualified-owners?) name
+        (using (name : :symbol)
+          (if (not qualified-owners?) name
           (let ((declared (and row (.ref row 'source-root)))
                 (prefix (hash-ref library-prefixes window)))
             (if declared
@@ -247,7 +286,7 @@
                 (string-append
                   (observe! module-source-package-prefix (path-expand declared (path-directory init-path)))
                   "interface"))
-              (string->symbol (string-append prefix (symbol->string name) "/interface"))))))
+              (string->symbol (string-append prefix (symbol->string name) "/interface")))))))
       ;; Preserve the original parser-owned rows and their read policies. These
       ;; inert projections change index keys, never the authored declaration.
       (when qualified-owners?
@@ -291,9 +330,10 @@
         (let (entry (hash-get decision-index id))
           (and entry (directory-decision-value entry))))
       (def (window-key window name)
-        (let (bound (and qualified-owners?
+        (using (name : :symbol)
+          (let (bound (and qualified-owners?
                           (decision-row (cons (.ref window 'mount) name))))
-          (if bound (.ref bound 'identity) (owner-key window name))))
+          (if bound (.ref bound 'identity) (owner-key window name)))))
       (when windows
         (let (seen (make-hash-table-eq))
           (for-each (lambda (row)
@@ -309,7 +349,8 @@
                         (hash-put! decision-index (cons (.ref row 'window) (row-name row))
                           (hash-ref decision-index key)))) decisions)))
       (def (key-window key)
-        (and windows
+        (using (key : :symbol)
+          (and windows
           (let ((row (decision-row key)) (text (symbol->string key)))
             (if row (row-window row)
               (if (not qualified-owners?)
@@ -326,19 +367,21 @@
                 (and (pair? matches)
                      (car (list-sort (lambda (left right)
                                        (> (string-length (hash-ref library-prefixes left))
-                                          (string-length (hash-ref library-prefixes right)))) matches)))))))))
+                                          (string-length (hash-ref library-prefixes right)))) matches))))))))))
       (def command-module-requests
         (map (lambda (id) (if (key-window id) #f (mounted-module id))) command-modules))
       (def (key-name key)
-        (if (not qualified-owners?) key
+        (using (key : :symbol)
+          (if (not qualified-owners?) key
           (let ((row (decision-row key)) (window (key-window key)))
             (if row (row-name row)
               (if window
                 (let ((text (symbol->string key)) (prefix (hash-ref library-prefixes window)))
                   (string->symbol (substring text (string-length prefix) (- (string-length text) 10))))
-                (error "module identity is outside declared native roots" key))))))
+                (error "module identity is outside declared native roots" key)))))))
       (def (resolve-request-root key)
-        (if (or (not qualified-owners?) (key-window key)) key
+        (using (key : :symbol)
+          (if (or (not qualified-owners?) (key-window key)) key
           (let ((matches
                  (filter-map
                    (lambda (window)
@@ -350,21 +393,25 @@
                           candidate)) windows)))
             (unless (= (length matches) 1)
               (error "unqualified module root requires one native owner" key matches))
-            (car matches))))
+            (car matches)))))
       (def (resolve-reference owner required)
-        (if (or (not qualified-owners?) (key-window required)) required
+        (using ((owner : :symbol) (required : :symbol))
+          (if (or (not qualified-owners?) (key-window required)) required
           (let (window (key-window owner))
             (unless window (error "dependency owner has no native root" owner))
-            (window-key window required))))
+            (window-key window required)))))
       ;; A Profile is an opt-in discovery pass within its source window.
       ;; Keep the resulting roots in the existing namespace projection.
       (def profile-roots (make-hash-table-eq))
       (def (profile-tag window)
-        (and (.slot? window 'profile) (.ref window 'profile)))
+        (using (window :~ object?)
+          (and (.slot? window 'profile) (.ref window 'profile))))
       (def (interface-tags file)
-        (module-interface-tags file (module-source-read file)))
+        (using (file : :string)
+          (module-interface-tags file (module-source-read file))))
       (def (observe-profile-tags! file)
-        (if (or (current-module-source-observer) (not (eq? (current-readtable) __*readtable*)))
+        (using (file : :string)
+          (if (or (current-module-source-observer) (not (eq? (current-readtable) __*readtable*)))
           (observe! interface-tags file #f)
           (let* ((text (string-copy (module-source-read file)))
                  (tags (module-interface-tags file text)))
@@ -383,9 +430,10 @@
                             (or (string=? text observed)
                                 (equal? tags (module-interface-tags file observed)))))))
                 observations))
-            tags)))
+            tags))))
       (def (select-profile window directory)
-        (def tag (profile-tag window))
+        (using ((window :~ object?) (directory : :string))
+          (def tag (profile-tag window))
         (when tag
           (let ((selected '()))
             (let walk ((parent directory) (prefix ""))
@@ -403,7 +451,7 @@
                         (set! selected (cons id selected)))
                       (walk child (string-append prefix name "/")))))
                 (directory-snapshot-children (snapshot parent))))
-            (hash-put! profile-roots window (reverse selected)))))
+            (hash-put! profile-roots window (reverse selected))))))
       (when (any profile-tag (or windows (list intent-value)))
         (module-source-measure-operation 'profile-interface-scan
           (lambda ()
@@ -411,12 +459,15 @@
                         (select-profile window (if windows (window-root window) root-path)))
                       (or windows (list intent-value))))))
       (def (roots-for window)
-        (or (hash-get profile-roots window) '()))
+        (using (window :~ object?)
+          (or (hash-get profile-roots window) '())))
       (def (module-directory? directory node)
-        (and node (directory-snapshot-interface? node)
-             (observe! (lambda (source)
-                         (module-interface-declaration? source (module-source-read source)))
-                       (path-expand "interface.ss" directory))))
+        (using (directory : :string)
+          (if (and node (directory-snapshot-interface? node)
+                 (observe! (lambda (source)
+                             (module-interface-declaration? source (module-source-read source)))
+                           (path-expand "interface.ss" directory)))
+          #t #f)))
       (def (auto-owners window)
         (def intent (or window intent-value))
         (if (or (not (auto-window? intent)) (profile-tag intent)) '()
@@ -478,9 +529,10 @@
                             (for-each (lambda (name) (hash-put! index name #t)) children)
                             (cons root index)))))))))
       (def (direct-owner-key name)
-        (and direct-owner-root (hash-key? (cdr direct-owner-root) name)
+        (using (name : :string)
+          (and direct-owner-root (hash-key? (cdr direct-owner-root) name)
              (not (char=? (string-ref name 0) #\~))
-             (string-append (car direct-owner-root) name)))
+             (string-append (car direct-owner-root) name))))
       (for-each
        (lambda (row)
          (let* ((id (.ref row 'identity))
@@ -507,7 +559,8 @@
                (map window-root (filter auto-window? windows))
                (if (eq? (.ref intent-value 'mode) 'auto) (list root-path) '()))))
       (def (auto-source-owner directory)
-        (def identities
+        (using (directory : :string)
+          (def identities
           (delete-duplicates/hash
             (filter-map
               (lambda (root)
@@ -529,11 +582,12 @@
                ;; Reuse the normal locator and its policy/currentness carrier.
                ;; It registers ownership only after path/style admission.
                (locate-source (car identities))
-               (hash-get source-owners directory))))
+               (hash-get source-owners directory)))))
       (def declared-window-roots
         (if windows (map window-root windows) (list root-path)))
       (def (source-owner path)
-        (let loop ((directory (path-strip-trailing-directory-separator
+        (using (path : :string)
+          (let loop ((directory (path-strip-trailing-directory-separator
                                (path-directory (path-normalize path)))))
           (let (owner (hash-get source-owners directory))
             (cond
@@ -562,17 +616,21 @@
                   ;; this ownerless classification stale. Never fall through
                   ;; an actual closed boundary to a selected ancestor.
                   (let (parent (path-strip-trailing-directory-separator (path-directory directory)))
-                    (and (not (equal? parent directory)) (loop parent))))))))))
+                    (and (not (equal? parent directory)) (loop parent)))))))))))
       ;; One immutable projection per declared window, not an admission cache.
       ;; Currentness observes the yuanxu! declaration bytes.
       (def (canonical path)
-        (path-strip-trailing-directory-separator (path-normalize path)))
+        (using (path : :string)
+          (path-strip-trailing-directory-separator (path-normalize path))))
       (def (inside? path root)
-        (let ((path (canonical path)) (root (canonical root)))
-          (or (string=? path root)
-              (string-prefix? (string-append root "/") path))))
+        (using ((path : :string) (root : :string))
+          (let ((path (canonical path)) (root (canonical root)))
+          (if (or (string=? path root)
+                  (string-prefix? (string-append root "/") path))
+            #t #f))))
       (def (declared-kernel root)
-        (def own (path-directory init-path))
+        (using (root : :string)
+          (def own (path-directory init-path))
         (if (inside? root own) (path-normalize own)
           (let* ((package (observe! module-source-package-info root))
                  (candidates (delete-duplicates/hash
@@ -601,7 +659,7 @@
                  (origins (delete-duplicates/hash candidate-origins)))
             (when (and (pair? origins) (pair? (cdr origins)))
               (error "ambiguous declared source window origin" root origins))
-            (if (pair? origins) (car origins) (path-normalize root)))))
+            (if (pair? origins) (car origins) (path-normalize root))))))
       (def kernel-roots
         (list->hash-table
           (map (lambda (root)
@@ -629,7 +687,8 @@
             within-window?:
             (lambda (file) (any (lambda (root) (inside? file root)) declared-window-roots))))
       (def (locate-source* id)
-        (source-parts id)
+        (using (id : :symbol)
+          (source-parts id)
         (if (hash-key? sources id)
           (let (entry (hash-ref sources id))
             (unless ((directory-source-current? entry))
@@ -649,7 +708,8 @@
                   (origin (and declared (path-expand declared (path-directory init-path)))))
              (def owner-root-key (canonical owner-root))
              (def (publish raw-child raw-collection-root (checked-kind? #f))
-               (unless (or checked-kind? (eq? (observe! module-source-type raw-child) 'directory))
+               (using ((raw-child : :string) (raw-collection-root : :string))
+                 (unless (or checked-kind? (eq? (observe! module-source-type raw-child) 'directory))
                  (error "module source is not a directory" raw-child))
                (let* ((child (observe! path-normalize raw-child))
                       (collection-root (path-normalize raw-collection-root))
@@ -682,6 +742,8 @@
                                           (path-strip-directory
                                             (path-strip-trailing-directory-separator owner-root)))))
                                     (cons 'test-dir (.ref (or window intent-value) 'test-dir))
+                                    (cons 'require-owner-tests?
+                                          (.ref (or window intent-value) 'require-owner-tests?))
                                     (cons 'source-binding (if origin 'explicit 'directory))
                                     (cons 'source-tree source-tree)
                                     (cons 'init-source init-path) (cons 'generation generation-value)))))
@@ -690,7 +752,7 @@
                    (hash-put! sources id
                      (make-directory-source value
                        (module-source-object-policy (list value) reject-protocols?: #f)))
-                   value)))
+                   value))))
              ;; An explicit binding is authoritative. Never probe a local or Gerbil
              ;; fallback when it is absent, disabled, stale or malformed.
              (if origin
@@ -708,9 +770,10 @@
                    (if (pair? (cdr parts)) (walk child (cdr parts))
                      ;; The terminal kind was just observed and enrolled in
                      ;; the same location frame. Keep both checks on open paths.
-                     (publish child owner-root (and closed? (closed-directory-observation?)))))))))))
+                     (publish child owner-root (and closed? (closed-directory-observation?))))))))))))
       (def (locate-source id)
-        (if (hash-key? sources id) (locate-source* id)
+        (using (id : :symbol)
+          (if (hash-key? sources id) (locate-source* id)
           (let* ((frame (box '()))
                  (value (parameterize ((location-guards (cons frame (location-guards))))
                           (locate-source* id)))
@@ -721,24 +784,27 @@
             ;; SourceRef carrier. No successful currentness result is retained.
             (set! (directory-source-current? entry)
               (directory-path-current source-current? checks))
-            value)))
-      (def (current-sources?)
+            value))))
+      (def (current-sources?) => :boolean
         (def valid? #t)
         (hash-for-each
           (lambda (_id entry)
             (when valid? (set! valid? ((directory-source-current? entry))))) sources)
-        valid?)
+        (if valid? #t #f))
       (def (current-source? requested-generation)
-        (with-catch (lambda (_exception) #f)
-                    (lambda () (and (string=? requested-generation generation-value)
-                                    (intent-current?)
-                                    (or (not key-intact?) (key-intact?))
-                                    (current-sources?)
-                                    (module-source-measure-operation 'directory-current-observations
-                                      (lambda ()
-                                        (andmap (lambda (entry) ((cdr entry))) observations)))))))
+        (using (requested-generation : :string)
+          (if (with-catch (lambda (_exception) #f)
+              (lambda () (and (string=? requested-generation generation-value)
+                              (intent-current?)
+                              (or (not key-intact?) (key-intact?))
+                              (current-sources?)
+                              (module-source-measure-operation 'directory-current-observations
+                                (lambda ()
+                                  (andmap (lambda (entry) ((cdr entry))) observations))))))
+          #t #f)))
       (def (tree resolve directory prefix (window #f) (branch-paths #f))
-        (let* ((node (and (eq? (observe! module-source-type directory) 'directory) (snapshot directory)))
+        (using ((resolve : :procedure) (directory : :string) (prefix : :string))
+          (let* ((node (and (eq? (observe! module-source-type directory) 'directory) (snapshot directory)))
                ;; One immutable namespace generation, not another graph/cache.
                ;; Split declarations once at the mount; children retain only
                ;; their own suffixes rather than rescanning every selected id.
@@ -787,7 +853,7 @@
                                 (module-directory? child child-node)))
                      (resolve owner)
                      (tree resolve child (string-append (symbol->string id) "/") window children))))))
-           keys: (map string->symbol names))))
+           keys: (map string->symbol names)))))
       ;; Capture the root metadata now, never recursively enumerate every module.
       (if windows
         (for-each (lambda (window) (snapshot (window-root window))) windows)
@@ -802,43 +868,65 @@
         (if policies (car policies)
           (module-source-object-policy (cons intent-value (or windows '())))))
       (def (candidate-location-current? requested-generation id)
-        (with-catch (lambda (_exception) #f)
-          (lambda ()
-            (let ((decision (hash-get decision-index id)) (entry (hash-get sources id)))
-              (when (current-module-source-observer)
-                ((current-module-source-observer) 'candidate-location-checks 1))
-              (and (string=? requested-generation generation-value)
-                   (location-policy?)
-                   (or (not key-policies) ((car key-policies)))
-                   (or (not decision) ((directory-decision-current? decision)))
-                   (andmap (lambda (check) (check)) location-inputs)
-                   (or (not entry) ((directory-source-current? entry))))))))
+        (using ((requested-generation : :string) (id : :symbol))
+          (if (with-catch (lambda (_exception) #f)
+              (lambda ()
+                (let ((decision (hash-get decision-index id)) (entry (hash-get sources id)))
+                  (when (current-module-source-observer)
+                    ((current-module-source-observer) 'candidate-location-checks 1))
+                  (and (string=? requested-generation generation-value)
+                       (location-policy?)
+                       (or (not key-policies) ((car key-policies)))
+                       (or (not decision) ((directory-decision-current? decision)))
+                       (andmap (lambda (check) (check)) location-inputs)
+                       (or (not entry) ((directory-source-current? entry)))))))
+          #t #f)))
       (def (command-roots)
         (def explicit-roots
           (map (lambda (id request)
                  (if request (window-key (car request) (cdr request))
                    (resolve-request-root id)))
                command-modules command-module-requests))
-        (def (mount-roots window)
-          (def roots
+        (def (window-roots window)
+          (using (window :~ object?)
             (append
-              (filter-map (lambda (row)
-                            (and (eq? window (row-window row))
-                                 (not (.ref row 'disabled?))
-                                 (.ref row 'identity))) decisions)
-              (map (cut window-key window <>) (roots-for window))
-              (auto-owners window)))
+            (filter-map (lambda (row)
+                          (and (eq? window (row-window row))
+                               (not (.ref row 'disabled?))
+                               (.ref row 'identity))) decisions)
+            (map (cut window-key window <>) (roots-for window))
+            (auto-owners window))))
+        (def (mount-roots window)
+          (using (window :~ object?)
+            (def roots (window-roots window))
           (unless (pair? roots) (error "build mount has no selected modules" (.ref window 'mount)))
-          roots)
-        (delete-duplicates/hash
-          (append explicit-roots (foldr append '() (map mount-roots command-mounts)))))
+          roots))
+        (if build-selection-exclude?
+          (let* ((kept-roots
+                  (if windows
+                    (foldr append '()
+                      (map window-roots
+                           (filter (lambda (window) (not (memq window command-mounts)))
+                                   windows)))
+                    (append selected-values (auto-owners #f))))
+                 (_check-excluded
+                  (for-each (lambda (id)
+                              (unless (memq id kept-roots)
+                                (error "module is outside selected build scope" id)))
+                            explicit-roots))
+                 (filtered (filter (lambda (id) (not (memq id explicit-roots))) kept-roots)))
+            (delete-duplicates/hash filtered from-end?: #t))
+          (delete-duplicates/hash
+            (append explicit-roots (foldr append '() (map mount-roots command-mounts))))))
       (.o generation: generation-value module-ids: selected-values selected: selected-values
           loader-roots:
           (cond
            (build-selection (command-roots))
            (else
-            (append selected-values
-                    (foldr append '() (map auto-owners (or windows '(#f)))))))
+            (delete-duplicates/hash
+              (append selected-values
+                      (foldr append '() (map auto-owners (or windows '(#f)))))
+              from-end?: #t)))
           (feature-roots)
           denied-modules: denied-values intent: scoped-intent init-source: init-path source-root: root-path
           imported-source-roots:
@@ -856,6 +944,13 @@
               (module-publication-role-imports (path-directory entry)
                 (lambda (path) (observe! module-source-type path))))
             entry)
+          feature-implied-modules:
+          (lambda (owner name)
+            (def root (path-directory (yuanxu-module-source-ref-value (locate-source owner))))
+            (def entry (path-expand (string-append "features/" (symbol->string name) "/interface.ss") root))
+            (if (eq? (observe! module-source-type entry) 'regular)
+              (module-feature-implied-modules entry (observe! module-source-read entry #t #t))
+              '()))
           resolve-module-id: resolve-reference resolve-root: resolve-request-root current?: current-source? candidate-current?: candidate-location-current?
           %candidate-guard:
           (lambda (generation id stale!)

@@ -29,48 +29,38 @@
            (metrics (vector 0 0))))
    (supers)))
 
-;; : (-> Object Boolean)
-(def (yuanxu-domain-case-cache? value)
+(def (yuanxu-domain-case-cache? value) => :boolean
   (domain-case-object-kind? value +yuanxu-domain-case-cache-kind+))
 
-;; : (-> PooDomainCaseCache Integer)
-(def (yuanxu-domain-case-cache-closure-count cache)
+(def (yuanxu-domain-case-cache-closure-count (cache :~ object?))
   (vector-ref (.ref cache 'metrics) 0))
 
-;; : (-> PooDomainCaseCache Integer)
-(def (yuanxu-domain-case-cache-hit-count cache)
+(def (yuanxu-domain-case-cache-hit-count (cache :~ object?))
   (vector-ref (.ref cache 'metrics) 1))
 
-;; : (-> PooDomainCaseCache Integer Unit)
-(def (domain-case-cache-increment! cache index)
+(def (domain-case-cache-increment! (cache :~ object?) (index : :fixnum))
   (let (metrics (.ref cache 'metrics))
     (vector-set! metrics index (+ 1 (vector-ref metrics index)))))
 
-;; : (-> Object Boolean)
-(def (yuanxu-domain-case? value)
+(def (yuanxu-domain-case? value) => :boolean
   (domain-case-object-kind? value +yuanxu-domain-case-kind+))
 
-;; : (-> PooDomainCase Integer)
-(def (yuanxu-domain-case-instance-mix-count domain-case)
+(def (yuanxu-domain-case-instance-mix-count (domain-case :~ object?))
   (vector-ref (.ref domain-case 'metrics) 0))
 
-;; : (-> PooDomainCase Unit)
-(def (domain-case-instance-mix-increment! domain-case)
+(def (domain-case-instance-mix-increment! (domain-case :~ object?))
   (let (metrics (.ref domain-case 'metrics))
     (vector-set! metrics 0 (+ 1 (vector-ref metrics 0)))))
 
-;; : (-> PooDomainCase Integer)
-(def (yuanxu-domain-case-instance-overlay-count domain-case)
+(def (yuanxu-domain-case-instance-overlay-count (domain-case :~ object?))
   (vector-ref (.ref domain-case 'metrics) 1))
 
-;; : (-> PooDomainCase Unit)
-(def (domain-case-instance-overlay-increment! domain-case)
+(def (domain-case-instance-overlay-increment! (domain-case :~ object?))
   (let (metrics (.ref domain-case 'metrics))
     (vector-set! metrics 1 (+ 1 (vector-ref metrics 1)))))
 
-;; : (-> Boolean Object MaybeDomainCase [Alist] Boolean PooDomainCaseClosureReceipt)
-(def (domain-case-make-closure-receipt accepted? key case-value diagnostics
-                                       cache-hit?)
+(def (domain-case-make-closure-receipt (accepted? : :boolean) key case-value (diagnostics : :list)
+                                       (cache-hit? : :boolean))
   (poo-core-role-object
    (slots ((kind +yuanxu-domain-case-closure-receipt-kind+)
            (accepted? accepted?)
@@ -128,8 +118,7 @@
         components)
        '())))
 
-;; : (-> [PooCaseComponent] [PooCaseProjection] [Alist])
-(def (domain-case-closure-structural-diagnostics components projections)
+(def (domain-case-closure-structural-diagnostics (components : :list) (projections : :list))
   (append
    (map
     (lambda (component-id)
@@ -143,8 +132,7 @@
    (domain-case-type-diagnostics components)
    (domain-case-projection-conflicts projections)))
 
-;; : (-> [PooCaseComponent] Object)
-(def (domain-case-compose-components components)
+(def (domain-case-compose-components (components : :list))
   (with-catch
    (lambda (failure)
      (domain-case-diagnostic
@@ -156,33 +144,32 @@
               (lambda (component) (.ref component 'role-prototype))
               components))))))
 
-(def (domain-case-index-by values key-of predicate)
+(def (domain-case-index-by (items : :list) (key-of : :procedure) (predicate : :procedure))
   (let (index (make-hash-table))
     (for-each
      (lambda (value)
        (when (predicate value)
          (hash-put! index (key-of value) value)))
-     values)
+     items)
     index))
 
-(def (domain-case-method-index effective-contracts)
+(def (domain-case-method-index (effective-contracts : :list))
   (domain-case-index-by
    effective-contracts
    (lambda (contract) (.ref contract 'subject-id))
    (lambda (contract) (eq? (.ref contract 'contract-kind) 'method))))
 
-(def (domain-case-projection-index projection-catalog)
+(def (domain-case-projection-index (projection-catalog : :list))
   (domain-case-index-by
    projection-catalog
    (lambda (projection) (.ref projection 'projection-id))
    (lambda (_projection) #t)))
 
-;; : (-> Symbol Integer Object List List [Symbol] PooRole List List List Object Object PooDomainCase)
-(def (domain-case-make-closed-value schema-id-value schema-version-value
-                                    key descriptor components local-overrides
-                                    selected-projection-ids composition
-                                    effective-slots effective-contracts
-                                    projection-catalog policy-algebra
+(def (domain-case-make-closed-value schema-id-value (schema-version-value : :integer)
+                                    (key : :string) descriptor (components : :list) (local-overrides : :list)
+                                    (selected-projection-ids : :list) composition
+                                    (effective-slots : :list) (effective-contracts : :list)
+                                    (projection-catalog : :list) policy-algebra
                                     strategy-algebra)
   (poo-core-role-object
    (slots
@@ -216,11 +203,10 @@
      (closed? #t)))
    (supers)))
 
-;; : (-> PooDomainCaseCache Symbol Integer Object Object List List [Symbol] List List List Object Object PooDomainCaseClosureReceipt)
-(def (domain-case-cache-resolve cache schema-id-value schema-version-value
-                                key descriptor components local-overrides
-                                selected-projection-ids effective-slots
-                                effective-contracts projection-catalog
+(def (domain-case-cache-resolve (cache :~ object?) schema-id-value (schema-version-value : :integer)
+                                (key : :string) descriptor (components : :list) (local-overrides : :list)
+                                (selected-projection-ids : :list) (effective-slots : :list)
+                                (effective-contracts : :list) (projection-catalog : :list)
                                 policy-algebra strategy-algebra)
   (let (cached (hash-get (.ref cache 'entries) key))
     (cond
@@ -254,20 +240,16 @@
               (domain-case-make-closure-receipt
                #t key case-value '() #f))))))))
 
-;; : (-> PooCaseSlotContract Symbol)
-(def (domain-case-slot-contract-id slot)
+(def (domain-case-slot-contract-id (slot :~ object?))
   (.ref slot 'slot-id))
 
-;; : (-> PooCaseComponent [PooCaseSlotContract])
-(def (domain-case-component-slot-contracts component)
+(def (domain-case-component-slot-contracts (component :~ object?))
   (.ref component 'slot-contracts))
 
-;; : (-> PooCaseComponent [PooCaseMethodContract])
-(def (domain-case-component-method-contracts component)
+(def (domain-case-component-method-contracts (component :~ object?))
   (.ref component 'method-contracts))
 
-;; : (-> PooCaseComponent [PooCaseProjection])
-(def (domain-case-component-projections component)
+(def (domain-case-component-projections (component :~ object?))
   (.ref component 'projections))
 
 ;;; Closure boundary: normalize inputs once, resolve every contract family, then admit the cache entry atomically.
@@ -343,12 +325,10 @@
                    effective-contracts projection-catalog policy-algebra
                    strategy-algebra))))))))
 
-;; : (-> Symbol Object Object Alist)
-(def (domain-case-instance-diagnostic code owner observed)
+(def (domain-case-instance-diagnostic (code : :symbol) owner observed)
   (domain-case-diagnostic code (list 'instance owner) observed))
 
-;; : (-> PooDomainCase Boolean PooRole)
-(def (domain-case-instance-marker-role domain-case overlay-compatible?)
+(def (domain-case-instance-marker-role (domain-case :~ object?) (overlay-compatible? : :boolean))
   (let* ((cache (.ref domain-case 'instance-marker-cache))
          (index (if overlay-compatible? 1 0))
          (cached (vector-ref cache index)))
@@ -370,8 +350,7 @@
           (vector-set! cache index marker)
           marker))))
 
-;; : (-> PooDomainCase Alist)
-(def (domain-case-instance-overlay-defaults domain-case)
+(def (domain-case-instance-overlay-defaults (domain-case :~ object?))
   (let* ((cache (.ref domain-case 'instance-overlay-defaults-cache))
          (cached (vector-ref cache 0)))
     (or cached
@@ -381,8 +360,7 @@
           (vector-set! cache 0 defaults)
           defaults))))
 
-;; : (-> PooRole PooCaseSlotContract MaybeAlist)
-(def (domain-case-slot-instance-diagnostic instance slot-contract)
+(def (domain-case-slot-instance-diagnostic (instance :~ object?) (slot-contract :~ object?))
   (let* ((missing-marker (list 'missing-slot))
          (slot-id (.ref slot-contract 'slot-id))
          (value
@@ -401,8 +379,7 @@
        'slot-contract-rejected slot-id value))
      (else #f))))
 
-;; : (-> PooRole PooCaseTypeContract MaybeAlist)
-(def (domain-case-type-instance-diagnostic instance type-contract)
+(def (domain-case-type-instance-diagnostic (instance :~ object?) (type-contract :~ object?))
   (and (not (domain-case-safe-call
              (.ref type-contract 'predicate) instance))
        (domain-case-instance-diagnostic
@@ -410,8 +387,7 @@
         (.ref type-contract 'type-id)
         instance)))
 
-;; : (-> PooRole PooCaseMethodContract MaybeAlist)
-(def (domain-case-state-instance-diagnostic instance contract)
+(def (domain-case-state-instance-diagnostic (instance :~ object?) (contract :~ object?))
   (and (eq? (.ref contract 'contract-kind) 'state)
        (not (domain-case-safe-call (.ref contract 'validator) instance))
        (domain-case-instance-diagnostic
@@ -419,8 +395,7 @@
         (.ref contract 'contract-id)
         instance)))
 
-;; : (-> PooDomainCase PooRole [Alist])
-(def (domain-case-instance-diagnostics domain-case instance)
+(def (domain-case-instance-diagnostics (domain-case :~ object?) (instance :~ object?))
   (append
    (filter-map
     (lambda (slot-contract)
@@ -435,8 +410,7 @@
       (domain-case-state-instance-diagnostic instance contract))
     (.ref domain-case 'effective-contracts))))
 
-;; : (-> Boolean MaybePOOObject [Diagnostic] PooDomainCaseInstanceReceipt)
-(def (domain-case-instance-receipt accepted? instance diagnostics)
+(def (domain-case-instance-receipt (accepted? : :boolean) instance (diagnostics : :list))
   (poo-core-role-object
    (slots ((kind +yuanxu-domain-case-instance-receipt-kind+)
            (accepted? accepted?)
@@ -451,9 +425,8 @@
    (list (domain-case-diagnostic
           'invalid-domain-case-instance-input '(instance) observed))))
 
-;; : (-> PooDomainCase Boolean PooRole PooRole PooRole (Values MaybeSymbol Object))
-(def (domain-case-compose-instance domain-case overlay-compatible?
-                                   case-marker-role local-role shared-prototype)
+(def (domain-case-compose-instance (domain-case :~ object?) (overlay-compatible? : :boolean)
+                                   (case-marker-role :~ object?) (local-role :~ object?) (shared-prototype :~ object?))
   (with-catch
    (lambda (failure)
      (values
@@ -470,28 +443,24 @@
        (values 'mix
                (role-compose case-marker-role local-role shared-prototype))))))
 
-;; : (-> PooDomainCase Symbol Void)
-(def (domain-case-record-instance-composition! domain-case mode)
+(def (domain-case-record-instance-composition! (domain-case :~ object?) (mode : :symbol))
   (if (eq? mode 'overlay)
     (domain-case-instance-overlay-increment! domain-case)
     (domain-case-instance-mix-increment! domain-case)))
 
-;; : (-> PooDomainCase PooRole PooDomainCaseInstanceReceipt)
-(def (domain-case-accepted-instance-receipt domain-case instance)
+(def (domain-case-accepted-instance-receipt (domain-case :~ object?) (instance :~ object?))
   (let (diagnostics (domain-case-instance-diagnostics domain-case instance))
     (domain-case-instance-receipt
      (null? diagnostics) instance diagnostics)))
 
-;; : (-> PooDomainCase MaybeSymbol Object PooDomainCaseInstanceReceipt)
-(def (domain-case-finish-instance domain-case mode result)
+(def (domain-case-finish-instance (domain-case :~ object?) mode result)
   (if mode
     (begin
       (domain-case-record-instance-composition! domain-case mode)
       (domain-case-accepted-instance-receipt domain-case result))
     (domain-case-instance-receipt #f #f (list result))))
 
-;; : (-> PooDomainCase PooRole PooDomainCaseInstanceReceipt)
-(def (domain-case-instantiate-valid domain-case local-role)
+(def (domain-case-instantiate-valid (domain-case :~ object?) (local-role :~ object?))
   (let* ((shared-prototype (.ref domain-case 'shared-prototype))
          (overlay-compatible?
           (and (.ref domain-case 'instance-overlay-compatible?)

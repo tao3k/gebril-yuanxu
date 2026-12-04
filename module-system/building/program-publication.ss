@@ -8,7 +8,7 @@
         (only-in :tao3k/yuanxu/module-system/source/observations module-source-read module-source-type))
 (export project-program-init init-compiler-forms)
 
-(def (project-program-init view build entry)
+(def (project-program-init (view :~ object?) (build :~ object?) (entry :~ object?))
   (def context (and (.slot? view 'context) (.ref view 'context)))
   (if (or (not context) (not (equal? (.ref entry 'path) (.ref context 'init-source)))) entry
     (let* ((input (.ref entry 'input))
@@ -23,19 +23,22 @@
         ((.ref build 'compiler-current)))
       (current!)
       (def (role-value input binding)
-        (def identity (.ref input 'compiler-identity))
+        (using ((input :~ object?) (binding : :symbol))
+          (def identity (.ref input 'compiler-identity))
         (unless (hash-key? interfaces identity)
           (hash-put! interfaces identity #t)
           (set! imports (cons (cons identity (.ref input 'path)) imports)))
-        `(.ref (compiled-role-values ',identity '(,binding)) ',binding))
+        `(.ref (compiled-role-values ',identity '(,binding)) ',binding)))
       (def (publication-input id)
-        (def entry (find (lambda (entry)
+        (using (id : :symbol)
+          (def entry (find (lambda (entry)
                           (and (eq? (.ref entry 'kind) 'publication)
                                (eq? (.ref entry 'owner) id))) inputs))
         (unless entry (error "compiled init is missing its selected publication" id))
-        (.ref entry 'input))
+        (.ref entry 'input)))
       (def (feature-value owner declared-owner name publication)
-        (def id (string->symbol (string-append (symbol->string owner) "/" (symbol->string name))))
+        (using ((owner : :symbol) (declared-owner : :symbol) (name : :symbol))
+          (def id (string->symbol (string-append (symbol->string owner) "/" (symbol->string name))))
         (def node (find (lambda (node) (and (eq? (.ref node 'kind) 'feature)
                                           (eq? (.ref node 'identity) id))) nodes))
         (if (not node)
@@ -52,8 +55,9 @@
                  (expected (map (lambda (key) (cons key (.ref declaration key)))
                                 '(kind feature-id owner-module-id requires optional-requires conflicts))))
             `(module-program-feature ,value ',declared-owner ',name ',expected ',id ',owner
-               ',(map (lambda (key) (.ref descriptor key))
-                      '(requires optional-requires conflicts))))))
+               ',(map (lambda (key)
+                        (if (.slot? descriptor key) (.ref descriptor key) '()))
+                      '(requires optional-requires conflicts implied-modules)))))))
       (def publications
         (map (lambda (id)
                (def node (find (lambda (node) (and (eq? (.ref node 'kind) 'module-core)
@@ -64,6 +68,19 @@
                (def features
                  (if (.slot? original 'features) (.ref original 'features) '()))
                (def names (if (list? features) features (.all-slots features)))
+               (def implied-entries
+                 (filter-map
+                  (lambda (n)
+                    (and (eq? (.ref n 'kind) 'feature)
+                         (eq? (.ref n 'owner) id)
+                         (.slot? n 'activation)
+                         (eq? (.ref n 'activation) 'implied)
+                         (let* ((fid (symbol->string (.ref n 'identity)))
+                                (sep (string-rindex fid #\/))
+                                (fname (string->symbol (substring fid (+ sep 1) (string-length fid))))
+                                (prereqs (if (.slot? n 'implied-prereqs) (.ref n 'implied-prereqs) '())))
+                           (cons fname prereqs))))
+                  nodes))
                `(,id (.o declaration: ',(.ref original 'identity)
                          publication: ,value
                          imports: ',(.ref node 'imports)
@@ -71,6 +88,9 @@
                          test-spec?: ,(and (module-source-type
                                             (path-expand "tests" (path-directory (.ref prepared 'path))))
                                           #t)
+                         ,@(if (pair? implied-entries)
+                             `(implied-features: ',implied-entries)
+                             '())
                          features: (.o ,@(map (lambda (name)
                                                `(,name ,(feature-value id (.ref original 'identity) name value))) names))))) ids))
       (def decisions
@@ -80,7 +100,8 @@
                                  (.ref (.ref row 'selection) 'selection-flags))))
                     (.ref graph 'decisions)))
       (def (flatten namespace (prefix '()))
-        (def names (.all-slots namespace))
+        (using ((namespace :~ object?) (prefix :- :list))
+          (def names (.all-slots namespace))
         ;; A named empty namespace remains addressable in a compiled init.
         (if (and (null? names) (pair? prefix))
           (list (cons prefix #f))
@@ -90,7 +111,7 @@
                    (def value (.ref namespace name))
                    (if (symbol? value)
                      (if (memq value ids) (list (cons path value)) '())
-                     (flatten value path))) names))))
+                     (flatten value path))) names)))))
       (def namespace
         (and (.slot? context 'namespace) ((.ref context 'namespace) identity)))
       (def rows
@@ -122,13 +143,15 @@
             (expand-yuanxu-program-declaration ,declaration ,(.ref entry 'path)
               (lambda ()
                 (module-program-namespace ',(.ref input 'compiler-identity)
-                  (.o ,@publications) ',decisions ',rows ',ids))))))
+                  (.o ,@publications) ',decisions ',rows ',ids
+                  global-profiles: ',(if (.slot? graph 'global-profiles) (.ref graph 'global-profiles) '())
+                  module-profiles: ',(if (.slot? graph 'module-profiles) (.ref graph 'module-profiles) '())))))))
       (current!)
       (.cc entry 'kind 'init-publication
         'input (.cc input 'compiler-forms emitted 'admit-current current!)))))
 
 ;; Both explicit publication and the official compiler use this same lowering.
-(def (init-compiler-forms path)
+(def (init-compiler-forms (path : :string))
   (or (module-compiler-init-forms path)
       (let* ((select (module-binding-action "tao3k/yuanxu/module-system/source/link" 'yuanxu-load-modules))
              (view (select (list path)))

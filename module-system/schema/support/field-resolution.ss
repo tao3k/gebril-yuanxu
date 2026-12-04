@@ -28,39 +28,32 @@
 
 ;;; Field resolution results preserve the original contributions so diagnostics can
 ;;; explain both the final graph and the inputs that produced it.
-;; : (-> PooGraphResult [PooModuleFieldContribution] PooModuleFieldResolutionResult)
-(def (yuanxu-module-field-resolution-result extension-result contributions)
+(def (yuanxu-module-field-resolution-result extension-result (contributions : :list))
   (let ((extension-result-value extension-result)
         (contributions-value contributions))
     (.o kind: yuanxu-module-field-resolution-result-kind
         extension-result: extension-result-value
         contributions: contributions-value)))
 
-;; : (-> PooModuleFieldResolutionResultCandidate Boolean)
-(def (yuanxu-module-field-resolution-result? value)
+(def (yuanxu-module-field-resolution-result? value) => :boolean
   (yuanxu-module-object-kind? value yuanxu-module-field-resolution-result-kind))
 
-;; : (-> PooModuleFieldResolutionResult PooGraphResult)
-(def (yuanxu-module-field-resolution-result-extension-result result)
+(def (yuanxu-module-field-resolution-result-extension-result (result :~ object?))
   (.ref result 'extension-result))
-;; : (-> PooModuleFieldResolutionResult [PooModuleFieldContribution])
-(def (yuanxu-module-field-resolution-result-contributions result)
+(def (yuanxu-module-field-resolution-result-contributions (result :~ object?))
   (.ref result 'contributions))
-;; : (-> PooModuleFieldResolutionResult YuanxuGraph)
-(def (yuanxu-module-field-resolution-result-root result)
+(def (yuanxu-module-field-resolution-result-root (result :~ object?))
   (yuanxu-graph-result-root
    (yuanxu-module-field-resolution-result-extension-result result)))
-;; : (-> PooModuleFieldResolutionResult Integer)
-(def (yuanxu-module-field-resolution-result-changed-passes result)
+(def (yuanxu-module-field-resolution-result-changed-passes (result :~ object?))
   (yuanxu-graph-result-changed-passes
    (yuanxu-module-field-resolution-result-extension-result result)))
-;; : (-> PooModuleFieldResolutionResult Boolean)
-(def (yuanxu-module-field-resolution-result-applied? result)
-  (yuanxu-graph-result-applied?
-   (yuanxu-module-field-resolution-result-extension-result result)))
+(def (yuanxu-module-field-resolution-result-applied? result) => :boolean
+  (if (yuanxu-graph-result-applied?
+       (yuanxu-module-field-resolution-result-extension-result result))
+    #t #f))
 
 ;; yuanxu-module-config-fast-slot-merge/in-order
-;;   : (-> Symbol PooModuleSlotMap [PooModuleFieldContribution] MaybePooModuleSlotMap)
 ;;   | doc m%
 ;;       `yuanxu-module-config-fast-slot-merge/in-order` applies field
 ;;       contributions while preserving slot order and allocating only when a
@@ -72,11 +65,10 @@
 ;;       ;; => maybe-updated-slots
 ;;       ```
 ;;     %
-(def (yuanxu-module-config-fast-slot-merge/in-order node-identity slots contributions)
+(def (yuanxu-module-config-fast-slot-merge/in-order (node-identity : :symbol) (slots : :list) (contributions : :list))
   (let ((head '())
         (tail #f)
         (seen (make-hash-table)))
-    ;; : (-> Any Any)
     (def (append-entry! entry)
       (let (cell (cons entry '()))
         (if tail
@@ -86,7 +78,6 @@
           (begin
             (set! head cell)
             (set! tail cell)))))
-    ;; : (-> Any Any)
     (def (copy-prefix! stop)
       (let copy ((remaining slots))
         (when (not (eq? remaining stop))
@@ -157,12 +148,10 @@
                             (or changed? value-changed?)))))
                 #f)))))))))
 
-;; : (-> HashTable Symbol Value)
-(def (yuanxu-module-config-slot-key-hash-ref table key)
+(def (yuanxu-module-config-slot-key-hash-ref (table :~ hash-table?) key)
   (hash-get table key))
 
 ;; yuanxu-module-config-fast-slot-merge/sparse
-;;   : (-> Symbol PooModuleSlotMap [PooModuleFieldContribution] MaybePooModuleSlotMap)
 ;;   | doc m%
 ;;       `yuanxu-module-config-fast-slot-merge/sparse` handles sparse or
 ;;       repeated slot updates with hash-indexed state while keeping append and
@@ -174,7 +163,7 @@
 ;;       ;; => maybe-updated-slots
 ;;       ```
 ;;     %
-(def (yuanxu-module-config-fast-slot-merge/sparse node-identity slots contributions)
+(def (yuanxu-module-config-fast-slot-merge/sparse (node-identity : :symbol) (slots : :list) (contributions : :list))
   (let ((seen (make-hash-table))
         (updated (make-hash-table))
         (updates (make-hash-table))
@@ -182,7 +171,6 @@
         (append-active (make-hash-table))
         (append-bases (make-hash-table))
         (append-additions (make-hash-table)))
-    ;; : (-> Any Any)
     (def (slot-value-index key current)
       (let (index (yuanxu-module-config-slot-key-hash-ref value-indexes key))
         (if index
@@ -192,13 +180,11 @@
                  (yuanxu-module-slot-list-value current)))
             (hash-put! value-indexes key next-index)
             next-index))))
-    ;; : (-> Any Any)
     (def (record-slot-value-index! key value)
       (hash-put! value-indexes
                  key
                  (yuanxu-module-slot-value-index
                   (yuanxu-module-slot-list-value value))))
-    ;; : (-> Any Any)
     (def (materialize-append-state key)
       (let ((base (yuanxu-module-config-slot-key-hash-ref
                    append-bases
@@ -209,7 +195,6 @@
         (if (null? additions)
           base
           (append base (reverse additions)))))
-    ;; : (-> Any Any)
     (def (flush-append-state! key)
       (if (yuanxu-module-config-slot-key-hash-ref append-active key)
         (let (value (materialize-append-state key))
@@ -218,12 +203,10 @@
           (record-slot-value-index! key value)
           value)
         (yuanxu-module-config-slot-key-hash-ref updates key)))
-    ;; : (-> Any Any)
     (def (resolved-slot-update key)
       (if (yuanxu-module-config-slot-key-hash-ref append-active key)
         (flush-append-state! key)
         (yuanxu-module-config-slot-key-hash-ref updates key)))
-    ;; : (-> Any Any)
     (def (append-slot-value! key current value)
       (let ((current-list (yuanxu-module-slot-list-value current))
             (extra (yuanxu-module-slot-list-value value))
@@ -253,9 +236,9 @@
              (loop (cdr remaining)
                     (cons (car remaining) additions)
                     #t)))))))
-    ;; : (-> Any Any)
     (def (materialize-existing-slots/rev remaining rows-rev)
-      (if (null? remaining)
+      (using ((remaining :- :list) (rows-rev :- :list))
+        (if (null? remaining)
         rows-rev
         (let (key (car (car remaining)))
           (materialize-existing-slots/rev
@@ -263,21 +246,21 @@
            (cons (if (yuanxu-module-config-slot-key-hash-ref updated key)
                    (cons key (resolved-slot-update key))
                    (car remaining))
-                 rows-rev)))))
-    ;; : (-> Any Any)
+                 rows-rev))))))
     (def (materialize-new-slots/rev keys rows-rev)
-      (if (null? keys)
+      (using ((keys :- :list) (rows-rev :- :list))
+        (if (null? keys)
         rows-rev
         (materialize-new-slots/rev
          (cdr keys)
          (cons (cons (car keys) (resolved-slot-update (car keys)))
-               rows-rev))))
-    ;; : (-> Any Any)
+               rows-rev)))))
     (def (materialize-updated-slots new-order)
-      (reverse
+      (using (new-order : :list)
+        (reverse
        (materialize-new-slots/rev
         (reverse new-order)
-        (materialize-existing-slots/rev slots '()))))
+        (materialize-existing-slots/rev slots '())))))
     (let init ((remaining slots))
       (cond
        ((null? remaining)
@@ -373,8 +356,7 @@
        (hash-put! seen (caar remaining) (car remaining))
        (init (cdr remaining)))))))
 
-;; : (-> PooModuleSlotMap [PooModuleFieldContribution] MaybePooModuleSlotMap)
-(def (yuanxu-module-config-fast-slot-merge node-identity slots contributions)
+(def (yuanxu-module-config-fast-slot-merge (node-identity : :symbol) (slots : :list) (contributions : :list))
   (or (yuanxu-module-config-fast-slot-merge/in-order
        node-identity
        slots
@@ -386,8 +368,7 @@
 
 ;;; The fast extension result is valid only for childless nodes; child graphs
 ;;; require the general contribution resolver to preserve nested semantics.
-;; : (-> YuanxuGraph [PooModuleFieldContribution] MaybePooGraphResult)
-(def (yuanxu-module-config-fast-extension-result base contributions)
+(def (yuanxu-module-config-fast-extension-result (base :~ object?) (contributions : :list))
   (let ((children (yuanxu-graph-root-children base))
         (node-identity (yuanxu-graph-root-id base))
         (slots (yuanxu-graph-root-payload base)))
@@ -405,8 +386,7 @@
           #f))
       #f)))
 
-;; : (-> YuanxuGraph [PooModuleFieldContribution] PooModuleFieldResolutionResult)
-(def (yuanxu-module-field-contributions-resolve base contributions)
+(def (yuanxu-module-field-contributions-resolve (base :~ object?) (contributions : :list))
   (yuanxu-module-field-resolution-result
    (or (yuanxu-module-config-fast-extension-result base contributions)
        (yuanxu-graph-resolve

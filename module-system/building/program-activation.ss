@@ -4,7 +4,7 @@ prelude: :gerbil/core
 
 ;; Reuse Gerbil's registry and synchronization, including its compiler-selected
 ;; unchecked entry. Rebinding only load-module leaves optimized callers behind.
-(def (program-activation-form linked aliases)
+(def (program-activation-form (linked : :list) (aliases : :list))
   `(let ((original-module __load-module) (linked ',linked) (aliases ',aliases))
      (define (complete! module state result)
        (mutex-lock! __load-mx)

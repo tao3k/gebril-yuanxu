@@ -1,13 +1,14 @@
 ;;; Design blocks 2-5 extracted verbatim from module 26. Test scope only.
 (def (selection-obligations pipeline context)
-  (if (and (.slot? pipeline 'selected-checks)
+  (using (pipeline :~ object?)
+    (if (and (.slot? pipeline 'selected-checks)
            (let ((names (.get pipeline selected-checks)))
              (and (list? names)
                   (every symbol? names)
                   (= (length names)
                      (length (delete-duplicates/hash names table: (make-hash-table-eq)))))))
     '()
-    (list (.o kind: 'invalid-selected-checks))))
+    (list (.o kind: 'invalid-selected-checks)))))
 
 (def PipelineSelectionContract
   (yuanxu-predicate-contract
@@ -36,7 +37,8 @@
   reserved-slots: '(pipeline responsibilities .admit .type))
 
 (def (selection-name-errors policy names)
-  (let ((protected
+  (using ((policy :~ object?) (names : :list))
+    (let ((protected
          (append (.get policy reserved-slots)
                  (.all-slots (.get policy shape responsibilities))
                  (.all-slots (.get policy selected responsibilities)))))
@@ -45,10 +47,11 @@
         (if (memq name protected)
           (cons (.o kind: 'reserved-check-name name) failures)
           failures))
-      '() names)))
+      '() names))))
 
 (def (project-selected-contract policy names)
-  (let* ((template (.get policy selected))
+  (using ((policy :~ object?) (names : :list))
+    (let* ((template (.get policy selected))
          (overrides (.get policy check-contracts))
          (selected-map
           (object<-alist
@@ -60,36 +63,40 @@
                     (.get policy default-check-contract))))
               names))))
     (.cc template 'responsibilities
-      (.+ (.get template responsibilities) selected-map))))
+      (.+ (.get template responsibilities) selected-map)))))
 
 (def (covers-responsibilities? descriptor candidate context evidence)
-  (and
-    (receipt-ok? descriptor candidate context evidence)
-    (.slot? evidence 'responsibility-evidence)
-    (let* ((contracts (.get descriptor responsibilities))
-           (required (.all-slots contracts))
-           (entries (.get evidence responsibility-evidence))
-           (actual (map (lambda (entry) (.get entry responsibility)) entries)))
-      (and
-        (= (length required) (length actual))
-        (= (length actual) (length (delete-duplicates/hash actual table: (make-hash-table-eq))))
-        (every (lambda (name) (memq name required)) actual)
-        (every
-          (lambda (entry)
-            (let ((name (.get entry responsibility)))
-              (and (.slot? candidate name)
-                   (receipt-ok? (.ref contracts name) (.ref candidate name)
-                                context entry))))
-          entries)))))
+  (using ((descriptor :~ object?) (context :~ object?))
+    (if (and
+        (receipt-ok? descriptor candidate context evidence)
+        (.slot? evidence 'responsibility-evidence)
+        (let* ((contracts (.get descriptor responsibilities))
+               (required (.all-slots contracts))
+               (entries (.get evidence responsibility-evidence))
+               (actual (map (lambda (entry) (.get entry responsibility)) entries)))
+          (and
+            (= (length required) (length actual))
+            (= (length actual) (length (delete-duplicates/hash actual table: (make-hash-table-eq))))
+            (every (lambda (name) (memq name required)) actual)
+            (every
+              (lambda (entry)
+                (let ((name (.get entry responsibility)))
+                  (and (.slot? candidate name)
+                       (receipt-ok? (.ref contracts name) (.ref candidate name)
+                                    context entry))))
+              entries))))
+    #t #f)))
 
 (def (selection-refusal descriptor candidate context failures)
-  (yuanxu-validation-evidence
+  (using ((descriptor :~ object?) (context :~ object?) (failures : :list))
+    (yuanxu-validation-evidence
     (.get descriptor identity) candidate
     (yuanxu-type-classify descriptor candidate context)
-    failures #f failures context))
+    failures #f failures context)))
 
 (def (admit-selected-profile policy candidate context)
-  (let* ((shape (.get policy shape))
+  (using ((policy :~ object?) (context :~ object?))
+    (let* ((shape (.get policy shape))
          (shape-evidence (yuanxu-contract-admit shape candidate context)))
     (if (not (covers-responsibilities? shape candidate context shape-evidence))
       (selection-refusal shape candidate context
@@ -107,4 +114,4 @@
                 'effective-contract descriptor
                 'required-checks names)
               (selection-refusal descriptor candidate context
-                (list (.o kind: 'selected-responsibility-refused evidence))))))))))
+                (list (.o kind: 'selected-responsibility-refused evidence)))))))))))

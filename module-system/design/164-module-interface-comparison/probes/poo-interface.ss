@@ -4,7 +4,8 @@
         (only-in :clan/poo/object .get .+ .slot?))
 (.def ProjectCI funflow: (use-module Funflow as ff (.o (:: @ ff))))
 (def (with-release-manifest inherited-artifacts)
-  (append inherited-artifacts '(release-manifest)))
+  (using (inherited-artifacts : :list)
+    (append inherited-artifacts '(release-manifest))))
 (.def (ManifestCI @ ProjectCI)
   funflow.profiles.gerbil-scheme.build: =>.+
   {artifact-outputs: => with-release-manifest})

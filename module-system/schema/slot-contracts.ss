@@ -30,7 +30,7 @@
 
 ;; report-kind is receipt metadata only.  Runtime admission always dispatches
 ;; through the Type protocol and never through this symbolic label.
-(def (yuanxu-contract-value-type identity predicate report-kind
+(def (yuanxu-contract-value-type identity (predicate : :procedure) report-kind
                                    . maybe-predicate-key)
   (.cc Type.
        'identity identity
@@ -40,7 +40,7 @@
        'predicate-key
        (if (null? maybe-predicate-key) identity (car maybe-predicate-key))))
 
-(def (yuanxu-contract-slot key-value slot-value value-type-value
+(def (yuanxu-contract-slot key-value (slot-value : :symbol) value-type-value
                              required-value metadata-value)
   (validate Type value-type-value)
   (.o kind: 'yuanxu.contract.slot-schema
@@ -50,34 +50,34 @@
       required?: (if required-value #t #f)
       metadata: metadata-value))
 
-(def (yuanxu-contract-slot-name slot-contract)
+(def (yuanxu-contract-slot-name (slot-contract :~ object?))
   (.ref slot-contract 'slot))
 
-(def (yuanxu-contract-slot-key slot-contract)
+(def (yuanxu-contract-slot-key (slot-contract :~ object?))
   (.ref slot-contract 'key))
 
-(def (yuanxu-contract-slot-type slot-contract)
+(def (yuanxu-contract-slot-type (slot-contract :~ object?))
   (.ref slot-contract 'value-type))
 
-(def (yuanxu-contract-slot-report-kind slot-contract)
+(def (yuanxu-contract-slot-report-kind (slot-contract :~ object?))
   (let (type (yuanxu-contract-slot-type slot-contract))
     (if (.slot? type 'report-kind) (.ref type 'report-kind) 'Type)))
 
-(def (yuanxu-contract-slot-predicate-key slot-contract)
+(def (yuanxu-contract-slot-predicate-key (slot-contract :~ object?))
   (let (type (yuanxu-contract-slot-type slot-contract))
     (if (.slot? type 'predicate-key) (.ref type 'predicate-key) 'poo-type)))
 
-(def (yuanxu-contract-slot-required? slot-contract)
-  (.ref slot-contract 'required?))
+(def (yuanxu-contract-slot-required? slot-contract) => :boolean
+  (if (.ref slot-contract 'required?) #t #f))
 
-(def (yuanxu-contract-slot-metadata slot-contract)
+(def (yuanxu-contract-slot-metadata (slot-contract :~ object?))
   (.ref slot-contract 'metadata))
 
 ;; Record owns required/optional presence and recursive Type normalization.
 ;; Extend its runtime membership protocol with the domain predicate. Its inherited
 ;; Class validator rechecks that predicate on the final normalized receiver.
-(def (yuanxu-object-contract identity-value owner-value object-kind-value predicate-value
-                             schemas metadata-value)
+(def (yuanxu-object-contract identity-value owner-value object-kind-value (predicate-value : :procedure)
+                             (schemas : :list) metadata-value)
   (let (fields
          (apply Record
            (apply append
@@ -96,16 +96,16 @@
           (lambda (candidate)
             (and ((inherited) candidate) (predicate-value candidate)))))))
 
-(def (yuanxu-object-contract-key contract)
+(def (yuanxu-object-contract-key (contract :~ object?))
   (.ref contract 'identity))
 
-(def (yuanxu-object-contract-owner contract)
+(def (yuanxu-object-contract-owner (contract :~ object?))
   (.ref contract 'owner))
 
-(def (yuanxu-object-contract-object-kind contract)
+(def (yuanxu-object-contract-object-kind (contract :~ object?))
   (.ref contract 'object-kind))
 
-(def (yuanxu-object-contract-slots contract)
+(def (yuanxu-object-contract-slots (contract :~ object?))
   (let* ((schemas (.ref contract 'slot-schemas))
          (effective (.ref contract 'effective-slots))
          (slot-names (.all-slots effective))
@@ -128,10 +128,10 @@
                schema
                (.cc schema 'value-type value-type 'required? required?)))) schemas)))
 
-(def (yuanxu-object-contract-metadata contract)
+(def (yuanxu-object-contract-metadata (contract :~ object?))
   (.ref contract 'metadata))
 
-(def (yuanxu-contract-slot->alist slot-contract)
+(def (yuanxu-contract-slot->alist (slot-contract :~ object?))
   (list (cons 'key (yuanxu-contract-slot-key slot-contract))
         (cons 'slot (yuanxu-contract-slot-name slot-contract))
         (cons 'value-kind
@@ -140,7 +140,7 @@
         (cons 'required? (yuanxu-contract-slot-required? slot-contract))
         (cons 'metadata (yuanxu-contract-slot-metadata slot-contract))))
 
-(def (yuanxu-object-contract->alist contract)
+(def (yuanxu-object-contract->alist (contract :~ object?))
   (list (cons 'key (yuanxu-object-contract-key contract))
         (cons 'owner (yuanxu-object-contract-owner contract))
         (cons 'object-kind (yuanxu-object-contract-object-kind contract))
@@ -149,5 +149,5 @@
                    (yuanxu-object-contract-slots contract)))
         (cons 'metadata (yuanxu-object-contract-metadata contract))))
 
-(def (yuanxu-contract-check-slot! slot-contract value)
+(def (yuanxu-contract-check-slot! (slot-contract :~ object?) value)
   (validate (yuanxu-contract-slot-type slot-contract) value))

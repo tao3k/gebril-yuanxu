@@ -19,7 +19,7 @@
                  ModuleBuildContract module-build-ffi-targets resolve-make-target-inputs)
         (only-in :tao3k/yuanxu/module-system/building/products
                  build-output-directory require-build-interface! call-with-selected-output-lock)
-        (only-in :clan/poo/read-route require-read-route!)
+        (only-in :clan/poo/object/read-route require-read-route!)
         (only-in :clan/poo/object .o .+ .ref .slot? object?)
         (only-in :tao3k/yuanxu/module-system/source/collection
                  yuanxu-module-source-collection-optional-entrypoint)
@@ -44,7 +44,7 @@
         :tao3k/yuanxu/module-system/source/reader-guards)
 (export reader-read-publication)
 
-(def (reader-read-publication session source-value (source-prefix #f) (consume #f) (discovered #f))
+(def (reader-read-publication (session : reader-session) source-value (source-prefix #f) (consume #f) (discovered #f))
   (with-catch
    (lambda (exception) (set! (reader-session-refused? session) #t) (raise exception))
    (lambda ()
@@ -107,20 +107,21 @@
        ;; Only the real admitted import below can enroll a Context; names or
        ;; artifact suffixes supplied by a caller cannot create this evidence.
        (def runtime-imports (make-hash-table-eq))
-       (def (runtime-context? context)
-         (or (and (module-context? context)
-                  (captured-import-context? (reader-session-compiler-contexts session) context)
-                  (let (path (module-context-path context))
-                    (and (string? path) (string=? (path-extension path) ".ssi"))))
-          (let (origin (hash-get runtime-imports context))
-           (and origin
-             (begin
-               (require-read-route! 'compiler-module-cache __module-registry #f)
-               (if (and (eq? (car origin) (expander-context-id context))
-                        (equal? (cdr origin) (module-context-path context))
-                        (eq? context (or (hash-get __module-registry (cdr origin))
-                                         (hash-get __module-registry (path-normalize (cdr origin))))))
-                 #t (error "runtime import context changed")))))))
+       (def (runtime-context? context) => :boolean
+         (if (or (and (module-context? context)
+                      (captured-import-context? (reader-session-compiler-contexts session) context)
+                      (let (path (module-context-path context))
+                        (and (string? path) (string=? (path-extension path) ".ssi"))))
+                 (let (origin (hash-get runtime-imports context))
+                   (and origin
+                        (begin
+                          (require-read-route! 'compiler-module-cache __module-registry #f)
+                          (if (and (eq? (car origin) (expander-context-id context))
+                                   (equal? (cdr origin) (module-context-path context))
+                                   (eq? context (or (hash-get __module-registry (cdr origin))
+                                                    (hash-get __module-registry (path-normalize (cdr origin))))))
+                            #t (error "runtime import context changed"))))))
+           #t #f))
        (def (publication-inputs)
          (reverse
            (if feature-inputs
@@ -157,7 +158,8 @@
              (let (input (hash-get (reader-session-kernel-inputs session) context))
                (and input (.ref input 'path))))))
        (def (write-wrapper path forms runtime-identity)
-         (let* ((name (string-append (number->string (hash-length wrappers)) "-" (path-strip-directory path)))
+         (using ((path : :string) (forms : :list) (runtime-identity : :symbol))
+           (let* ((name (string-append (number->string (hash-length wrappers)) "-" (path-strip-directory path)))
                 (target (path-expand name directory)))
            (call-with-output-file target
              (lambda (port)
@@ -171,14 +173,15 @@
                (write (string-append prefix "/" (path-strip-extension name)) port) (newline port)
                (for-each (lambda (form) (write form port) (newline port)) forms)))
            (register-reader-wrapper! artifacts target path)
-           (hash-put! wrappers path target) target))
+           (hash-put! wrappers path target) target)))
        (def (import-wrapper target reload?)
-         (unless (hash-key? artifacts (path-normalize target))
+         (using (target : :string)
+           (unless (hash-key? artifacts (path-normalize target))
            (error "reader cannot import an unregistered wrapper" target))
          ;; Only the entry has private-path authority. Its dependency imports stay
          ;; with this reader, including nested readers invoked during initialization.
          (parameterize ((current-expander-module-import publication-import))
-           (core-import-module target reload?)))
+           (core-import-module target reload?))))
        (def (record-owner! owner)
          (when (and owner (not reading-feature?))
            (let (identity (.ref owner 'identity))
@@ -187,7 +190,8 @@
                (hash-put! imported-owners identity #t)
                (set! owner-order (cons identity owner-order))))))
        (def (record-input! input)
-         (let (path (.ref input 'path))
+         (using (input :~ object?)
+           (let (path (.ref input 'path))
            (when (and feature-inputs (not reading-feature?))
              (hash-remove! feature-inputs path))
            (unless (hash-key? input-paths path)
@@ -197,9 +201,10 @@
              ;; remain the head of input-values when its context arrives.
              (hash-put! input-paths path input)
              (reader-enroll-candidate! session (.ref input 'admit-current) input)
-             (set! input-values (cons input input-values)))))
+             (set! input-values (cons input input-values))))))
        (def (record-data! file text)
-         (def asset-owner (and source-tree ((.ref source-tree 'locate-owner) file)))
+         (using ((file : :string) (text : :string))
+           (def asset-owner (and source-tree ((.ref source-tree 'locate-owner) file)))
          (def asset-root (if asset-owner (.ref asset-owner 'root) root))
          (def relative
            (let (prefix (string-append (path-strip-trailing-directory-separator asset-root) "/"))
@@ -222,14 +227,16 @@
            (record-input!
              (.o kind: 'data path: file relative-path: relative
                  owner: (if asset-owner (.ref asset-owner 'identity) (.ref prepared 'identity))
-                 source-inputs: observations admit-current: asset-current!))))
+                 source-inputs: observations admit-current: asset-current!)))))
        (def (within? directory path)
-         (string-prefix? (string-append (path-strip-trailing-directory-separator directory) "/") path))
+         (using ((directory : :string) (path : :string))
+           (if (string-prefix? (string-append (path-strip-trailing-directory-separator directory) "/") path) #t #f)))
        (def (captured-source-context path)
          ;; A declared package source may already have a native Context in
          ;; the compiler closure. Preserve that Context's generative types;
          ;; neither a guessed checkout root nor its namespace is authority.
-         (and kernel-root (within? kernel-root path)
+         (using (path : :string)
+           (and kernel-root (within? kernel-root path)
               (not (member path (.ref prepared 'role-sources)))
               (not (equal? path (.ref prepared 'build-source)))
               (begin
@@ -239,7 +246,7 @@
                     (and context
                          (captured-import-context? (reader-session-compiler-contexts session) context)
                          (equal? path (module-build-source-path context kernel-root))
-                         context))))))
+                         context)))))))
        (def (tool-context context reload?)
          (module-source-measure-operation 'reader-tool-context
            (lambda () (admit-tool-context context reload?))))
@@ -262,7 +269,8 @@
                ;; alone does not make those canonical libraries a role.
                ;; Actual publication roles (including deferred Build) must
                ;; never become implicit compiler capabilities.
-               (def path (path-normalize (.ref input 'path)))
+               (using ((input :~ object?) (execution? : :boolean))
+             (def path (path-normalize (.ref input 'path)))
                (when (or (equal? path interface-path)
                          (member path (.ref prepared 'role-sources))
                          (equal? path (.ref prepared 'build-source)))
@@ -306,7 +314,7 @@
                          (record-source-observations! (reader-session-tool-observations session) rows)
                          (when candidate
                            (record-source-observations! (candidate-support-tools candidate) rows)))))
-                   (hash-put! (reader-session-tool-paths session) path native))))
+                   (hash-put! (reader-session-tool-paths session) path native)))))
          (parameterize ((current-module-source-phase 'compiler-import))
            (call-with-module-source-read-cache
             (lambda ()
@@ -317,7 +325,8 @@
                  ((reader-session-tool-dependencies session) context kernel-root))))))
          context)
        (def (source-wrapper original-path allowed-root)
-         (let (path (path-normalize original-path))
+         (using ((original-path : :string) (allowed-root : :string))
+           (let (path (path-normalize original-path))
            (when (equal? path interface-path)
              (error "publication bootstrap cannot import its own interface" interface-path))
            (or (hash-get wrappers path)
@@ -326,14 +335,16 @@
                                            capture: (cut reader-capture-input session <...>)))))
                  (reader-add-input-guard! session input)
                  (record-input! input)
-                 (write-wrapper path (reader-body (.ref input 'compiler-forms)) (.ref input 'compiler-identity))))))
+                 (write-wrapper path (reader-body (.ref input 'compiler-forms)) (.ref input 'compiler-identity)))))))
        (def (library-kernel path)
-         (or (and kernel-root (within? kernel-root path)
+         (using (path : :string)
+           (or (and kernel-root (within? kernel-root path)
                   (or source-tree (not tree) (not (within? tree path)))
                   kernel-root)
-             (and source-tree ((.ref source-tree 'package-kernel) path))))
+             (and source-tree ((.ref source-tree 'package-kernel) path)))))
        (def (shared-context original-path owner-root reload? (shared? #t))
-         (let* ((path (path-normalize original-path))
+         (using ((original-path : :string) (owner-root : :string) (shared? : :boolean))
+           (let* ((path (path-normalize original-path))
                 (retained
                  (or (hash-get (reader-session-kernel-contexts session) path)
                      (and (reader-session-previous-context session) source-tree (not reload?)
@@ -441,11 +452,12 @@
                        ;; A retained context is usable only after its
                        ;; ACTUAL transitive input support passes afresh.
                        ((.ref input 'admit-current))))))))
-           context))
+           context)))
        ;; Read an explicit bootstrap declaration without forcing the owner's
        ;; Interface, which may itself import the FFI library.
        (def (ffi-declaration owner)
-         (def owner-root (.ref owner 'root))
+         (using (owner :~ object?)
+           (def owner-root (.ref owner 'root))
          (def build-file (path-expand "build.ss" owner-root))
          (and (eq? (module-source-type build-file) 'regular)
               (let* ((text (module-source-read build-file))
@@ -486,13 +498,14 @@
                                  import-provenance: (reader-import-provenance)
                                  source-inputs: (cut record-source-observations! observations <>))))))
                        (validate ModuleBuildContract build)
-                       (cons (module-build-ffi-targets build) (hash->list observations)))))))
+                       (cons (module-build-ffi-targets build) (hash->list observations))))))))
        (def (reader-import-provenance)
          (list (reader-session-tool-contexts session) (reader-session-tool-paths session)
                (reader-session-tool-dependencies session) (reader-session-tool-observations session)
                (reader-session-compiler-contexts session)))
        (def (load-ffi-product path owner selected observations compile)
-         (def input
+         (using ((path : :string) (owner :~ object?) (observations : :list) (compile : :procedure))
+           (def input
            (yuanxu-prepare-module-private-source (.ref owner 'root) path void
              capture: (cut reader-capture-input session <...>)))
          (def identity (.ref input 'compiler-identity))
@@ -528,9 +541,10 @@
                (current!)
                (def context (core-import-module (require-build-interface! identity output)))
                (current!)
-               context))))
+               context)))))
        (def (ffi-import path owner reload?)
-         (def compile (current-module-ffi-build))
+         (using (path : :string)
+           (def compile (current-module-ffi-build))
          (and compile owner
               (let* ((root (.ref owner 'root))
                      (inputs (reader-session-preparations session))
@@ -553,9 +567,10 @@
                                     (let (result (load-ffi-product path owner target (cdr declaration) compile))
                                       (hash-put! inputs key result)
                                       result)))
-                              context)))))))
+                              context))))))))
        (def (source-context original-path reload?)
-         (let (path (path-normalize original-path))
+         (using (original-path : :string)
+           (let (path (path-normalize original-path))
            (cond
             ((equal? path interface-path)
              (error "publication bootstrap cannot import its own interface" interface-path))
@@ -637,7 +652,7 @@
                      (when ((reader-session-candidate session))
                        (reader-open-boundary! session (list 'public-source path id known-path)))
                      (parameterize ((current-expander-module-import gerbil-import))
-                       (gerbil-import original-path #f))))))))))
+                       (gerbil-import original-path #f)))))))))))
        (def role-kind (.ref prepared 'build-role-kind))
        (def (check-build-role!)
          (case role-kind
@@ -677,23 +692,25 @@
          (def build (validate ModuleBuildContract (module-build-role-spec build-role)))
          (append (module-build-ffi-targets build) (.ref (.ref build 'defbuild-script) 'spec)))
        (def (module-build-role-spec role)
-         (unless (current-module-build-phase?)
+         (using (role :~ object?)
+           (unless (current-module-build-phase?)
            (error "Build is available only in the Module build-publication phase"))
-         (.ref role 'value))
+         (.ref role 'value)))
        (def deferred-roles (.ref prepared 'deferred-roles))
-       (def (admit-compiled-context! context)
+       (def (admit-compiled-context! context) => :boolean
          (def origin (module-context-path context))
-         (and (string? origin) (string=? (path-extension origin) ".ssi")
-           (begin
-             (reader-session-admit-native-context! session context)
-             (unless (runtime-context? context)
-               (hash-put! runtime-imports context
-                 (cons (expander-context-id context) (string-copy origin)))
-               (let (current! (lambda () (runtime-context? context)))
-                 (reader-session-add-guard! session
-                   (make-source-preparation #f #f #f #f current! #f #f))
-                 (reader-enroll-candidate! session current!)))
-             (runtime-context? context))))
+         (if (and (string? origin) (string=? (path-extension origin) ".ssi")
+                  (begin
+                    (reader-session-admit-native-context! session context)
+                    (unless (runtime-context? context)
+                      (hash-put! runtime-imports context
+                        (cons (expander-context-id context) (string-copy origin)))
+                      (let (current! (lambda () (runtime-context? context)))
+                        (reader-session-add-guard! session
+                          (make-source-preparation #f #f #f #f current! #f #f))
+                        (reader-enroll-candidate! session current!)))
+                    (runtime-context? context)))
+           #t #f))
        (def compiled-import (reader-compiled-import-observer admit-compiled-context!))
        (def (publication-import path (reload? #f))
          (def context (import-request path reload?))
@@ -825,7 +842,8 @@
                                 (module-build-source-path context kernel))))))
                  (if source (source-context source reload?) context))))))))
        (def (resolve-values/in-context path names role?)
-         (reader-current! session 'role-entry)
+         (using ((path : :string) (names : :list) (role? : :boolean))
+           (reader-current! session 'role-entry)
          (def created? (not (file-exists? directory)))
          (dynamic-wind
            (lambda () (when created? (create-directory directory)))
@@ -853,20 +871,24 @@
                    (reader-current! session 'role-return)
                    (release-reader-expansions! completed)
                    value))))
-           (lambda () (when created? (remove-reader-tree directory)))))
+           (lambda () (when created? (remove-reader-tree directory))))))
        (def (with-module-sources action)
          ;; Gerbil resolves symbolic imports before the reader's import hook.
          ;; Declared windows supply missing source for both publication and
          ;; deferred role reads while preserving the prerequisite order.
-         (if source-tree
+         (using (action : :procedure)
+           (if source-tree
            (call-with-build-source-fallbacks (.ref source-tree 'package-roots) action)
-           (action)))
+           (action))))
        (def (resolve-values path names (role? #t))
-         (with-module-sources (lambda () (resolve-values/in-context path names role?))))
+         (using ((path : :string) (names : :list) (role? : :boolean))
+           (with-module-sources (lambda () (resolve-values/in-context path names role?)))))
        (def (resolve-role role names)
-         (resolve-values (path-expand (string-append (symbol->string role) ".ss") root) names))
+         (using ((role : :symbol) (names : :list))
+           (resolve-values (path-expand (string-append (symbol->string role) ".ss") root) names)))
        (def (resolve-feature name)
-         (def path
+         (using (name : :symbol)
+           (def path
            (yuanxu-module-source-collection-optional-entrypoint
              root (.ref prepared 'identity) name
              (list "features" (symbol->string name) "interface.ss") module-source-type))
@@ -877,7 +899,7 @@
          (dynamic-wind
            (lambda () (set! reading-feature? #t))
            (lambda () (.ref (resolve-values path '(Feature) #f) 'Feature))
-           (lambda () (set! reading-feature? #f))))
+           (lambda () (set! reading-feature? #f)))))
        (def (read-interface)
         (dynamic-wind
         (lambda () (create-directory directory))

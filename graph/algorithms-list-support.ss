@@ -20,61 +20,56 @@
         edge-pairs->incoming-index
         walk-adjacency/indexed)
 
-;; : (-> [YuanxuGraphNode] [Object] [Object])
-(def (yuanxu-graph-node-ids/rev nodes ids-rev)
-  (if (null? nodes)
-    ids-rev
-    (yuanxu-graph-node-ids/rev
-     (cdr nodes)
-     (cons (yuanxu-graph-node-id (car nodes)) ids-rev))))
+(def (yuanxu-graph-node-ids/rev (nodes : :list) (ids-rev : :list))
+  (let loop ((nodes nodes) (ids-rev ids-rev))
+    (if (null? nodes)
+      ids-rev
+      (loop (cdr nodes)
+            (cons (yuanxu-graph-node-id (car nodes)) ids-rev)))))
 
-;; : (-> YuanxuGraph [Object])
-(def (yuanxu-graph-node-ids graph-value)
+(def (yuanxu-graph-node-ids (graph-value :~ yuanxu-graph?))
   (reverse
    (yuanxu-graph-node-ids/rev
     (yuanxu-graph-nodes graph-value)
     '())))
 
-;; : (-> [YuanxuGraphEdge] [[Object Object]] [[Object Object]])
-(def (yuanxu-graph-edge-pairs/rev edges pairs-rev)
-  (if (null? edges)
-    pairs-rev
-    (yuanxu-graph-edge-pairs/rev
-     (cdr edges)
-     (cons (list (yuanxu-graph-edge-from (car edges))
-                 (yuanxu-graph-edge-to (car edges)))
-           pairs-rev))))
+(def (yuanxu-graph-edge-pairs/rev (edges : :list) (pairs-rev : :list))
+  (let loop ((edges edges) (pairs-rev pairs-rev))
+    (if (null? edges)
+      pairs-rev
+      (loop (cdr edges)
+            (cons (list (yuanxu-graph-edge-from (car edges))
+                        (yuanxu-graph-edge-to (car edges)))
+                  pairs-rev)))))
 
-;; : (-> YuanxuGraph [[Object Object]])
-(def (yuanxu-graph-edge-pairs graph-value)
+(def (yuanxu-graph-edge-pairs (graph-value :~ yuanxu-graph?))
   (reverse
    (yuanxu-graph-edge-pairs/rev
     (yuanxu-graph-edges graph-value)
     '())))
 
-;; : (-> YuanxuGraph Object [Object])
-
 ;; A caller prepares one adjacency index for all views of the same graph.
-(def (graph-adjacency-ref index id)
+(def (graph-adjacency-ref (index :~ hash-table?) id)
   (or (hash-get index id) '()))
 
 ;; Structural POO graphs collapse repeated edges. Workflow views expose
 ;; the original edge order and multiplicity, so group the authored rows.
 (def (edge-pairs->adjacency-index edge-pairs endpoint neighbor)
-  (def rows (make-hash-table))
+  (using ((edge-pairs : :list) (endpoint : :procedure) (neighbor : :procedure))
+    (def rows (make-hash-table))
   (for-each
     (lambda (bucket)
       (hash-put! rows (endpoint (car bucket)) (map neighbor bucket)))
     (group-same edge-pairs key: endpoint))
-  rows)
+  rows))
 
-(def (edge-pairs->outgoing-index edge-pairs)
+(def (edge-pairs->outgoing-index (edge-pairs : :list))
   (edge-pairs->adjacency-index edge-pairs car cadr))
 
-(def (edge-pairs->incoming-index edge-pairs)
+(def (edge-pairs->incoming-index (edge-pairs : :list))
   (edge-pairs->adjacency-index edge-pairs cadr car))
 
-(def (walk-adjacency/indexed adjacency-index start-ids)
+(def (walk-adjacency/indexed (adjacency-index :~ hash-table?) (start-ids : :list))
   (let ((visited (make-hash-table))
         (pending (make-Queue)))
     (for-each (lambda (id) (enqueue! pending id)) start-ids)

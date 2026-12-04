@@ -19,17 +19,17 @@
     (error "use-module bounded body requires a POO scope" value))
   value)
 
-(def (yuanxu-profile-ref module slot)
+(def (yuanxu-profile-ref (module :~ object?) (slot : :symbol))
   (.ref module slot))
 
-(def (yuanxu-scenario-module-binding alias module)
+(def (yuanxu-scenario-module-binding (alias : :symbol) (module :~ object?))
   (let ((alias-value alias)
         (module-value module))
     (.o (kind 'yuanxu.scenario.module-binding.v1)
         (alias alias-value)
         (module module-value))))
 
-(def (yuanxu-scenario-profile-binding alias slot)
+(def (yuanxu-scenario-profile-binding (alias : :symbol) (slot : :symbol))
   (let ((alias-value alias)
         (slot-value slot))
     (.o (kind 'yuanxu.scenario.profile-binding.v1)

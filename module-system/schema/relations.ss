@@ -112,4 +112,5 @@
 ;;; C4 owns ancestry and diamond de-duplication; this slot rule only states
 ;;; the domain-specific order within that ancestry.
 (def (yuanxu-import-contributions-before inherited local)
-  (append local inherited))
+  (using ((inherited : :list) (local : :list))
+    (append local inherited)))

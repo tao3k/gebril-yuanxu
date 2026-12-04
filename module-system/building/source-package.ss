@@ -16,25 +16,28 @@ prelude: :gerbil/core
 ;; The init-owned source projection chooses its compiler inputs. std/make owns
 ;; the output directory separately; runtime consumers retain their normal path.
 ;; This is a native Gerbil dynamic extent, not another resolver or module cache.
-(def (call-with-build-input-path output action
-                                 (refuse (lambda () (error "source projection changed its compiler input context")))
+(def (call-with-build-input-path (output :? :string) (action : :procedure)
+                                 (refuse : :procedure := (lambda () (error "source projection changed its compiler input context")))
                                  source-roots: (source-roots '())
                                  make-source: (make-source #f))
   (with-build-input-path output action refuse source-roots '() make-source))
 
-(def (call-with-build-source-fallbacks roots action)
-  (with-build-input-path #f action
-    (lambda () (error "source projection changed its compiler input context"))
-    '() roots #f))
+(def (call-with-build-source-fallbacks (roots : :list) (action : :procedure)
+       (refuse : :procedure := (lambda () (error "source projection changed its compiler input context"))))
+  (with-build-input-path #f action refuse '() roots #f))
 
-(def (with-build-input-path output action refuse source-roots source-fallbacks make-source)
-  (def previous (load-path))
+(def (with-build-input-path (output :? :string) action refuse source-roots source-fallbacks (make-source :? :string))
+  (using ((action : :procedure) (refuse : :procedure) (source-roots : :list) (source-fallbacks : :list))
+    (def previous (load-path))
   (def (canonical path)
-    (path-strip-trailing-directory-separator (path-normalize (path-expand path))))
+    (using (path : :string)
+      (path-strip-trailing-directory-separator (path-normalize (path-expand path)))))
   ;; A projection can guard the native runtime order without adding a
   ;; compiler output directory. Only Make dispatch needs that fallback.
   (def destination (and output (canonical output)))
-  (def (output? path) (and destination (string=? destination (canonical path))))
+  (def (output? path)
+    (using (path : :string)
+      (if (and destination (string=? destination (canonical path))) #t #f)))
   (def inputs (append (filter (lambda (path) (not (output? path))) previous)
                      (filter output? previous)))
   (when (and destination (not (ormap output? inputs)))
@@ -68,11 +71,11 @@ prelude: :gerbil/core
       (set-load-path! previous)
       ;; An author failure cannot hide an input mutation and leave a prepared
       ;; result reusable. Restore first, then refuse on every kind of exit.
-      (unless unchanged? (refuse)))))
+      (unless unchanged? (refuse))))))
 
 ;; Gerbil accepts string and symbol package names in source headers. The
 ;; installed path-prefix helper assumes a symbol even on unchecked builds.
-(def (package-library-prefix directory)
+(def (package-library-prefix (directory : :string))
   (let (name (pgetq package: (core-library-package-plist directory)))
     (cond
      ((not name) #f)
@@ -80,7 +83,7 @@ prelude: :gerbil/core
      ((string? name) (string-append name "/"))
      (else (error "invalid Gerbil package name" directory name)))))
 
-(def (package-prelude-identity root)
+(def (package-prelude-identity (root : :string))
   ;; Gerbil owns package/header resolution. Only the root's actual prelude file
   ;; may publish an identity outside its library prefix, matching gerbil.pkg.
   (def file (path-expand "prelude.ss" root))
@@ -92,21 +95,22 @@ prelude: :gerbil/core
            identity))))
 
 (def (package-source-path root expected-package)
-  (let* ((directory (path-normalize root))
+  (using ((root : :string) (expected-package : :symbol))
+    (let* ((directory (path-normalize root))
          (metadata (path-expand "gerbil.pkg" directory))
          (properties (core-library-package-plist directory #t))
          (package (and (list? properties) (memq 'package: properties))))
     (unless (and package (pair? (cdr package))
                  (eq? (cadr package) expected-package))
       (error "build source package identity mismatch" metadata expected-package))
-    directory))
+    directory)))
 
-(def (package-build-script-path root)
+(def (package-build-script-path (root : :string))
   ;; Match Gerbil gxpkg's build: property and standard build.ss default.
   (def properties (core-library-package-plist root #t))
   (path-expand (or (and (list? properties) (pgetq build: properties)) "build.ss") root))
 
-(def (register-module-build-source! root expected-package prelude: (expected-prelude #f)
+(def (register-module-build-source! (root : :string) (expected-package : :symbol) prelude: (expected-prelude #f)
                                       add-load-path?: (add-path? #t))
   (def directory (package-source-path root expected-package))
   (def identity (package-prelude-identity directory))
@@ -129,7 +133,8 @@ prelude: :gerbil/core
 ;; confirm the candidate's identity. Do not replace the process-wide search
 ;; path: parallel Make workers use it while expanding their own imports.
 (def (owned-build-library-path identity directory)
-  (def name (symbol->string identity))
+  (using ((identity : :symbol) (directory : :string))
+    (def name (symbol->string identity))
   (def prefix (package-library-prefix directory))
   (and (or (not prefix) (string-prefix? prefix name))
     (let ()
@@ -142,12 +147,12 @@ prelude: :gerbil/core
         (cons (string-append base ".ssi")
               (if (string-empty? extension)
                 (map (cut string-append path <>) '(".ss" ".sld" ".scm"))
-                (list path)))))))
+                (list path))))))))
 
 ;; A symbolic dependency request resolves exactly once through Gerbil. Check
 ;; the resolved SSI header in that same observation; re-resolving a path just
 ;; returned by the compiler can observe another Make worker's input window.
-(def (module-build-resolve-library identity)
+(def (module-build-resolve-library (identity : :symbol))
   (def library (string->symbol (string-append ":" (symbol->string identity))))
   (def path (core-resolve-library-module-path library))
   (when (equal? (path-extension path) ".ssi")
@@ -195,19 +200,20 @@ prelude: :gerbil/core
         (load-path))))
    (else #f)))
 
-(def (module-build-source-path context package-root)
+(def (module-build-source-path context (package-root : :string))
   (module-build-library-source-path (expander-context-id context) package-root))
 
-(def (module-build-library-source-path identity package-root)
+(def (module-build-library-source-path identity (package-root : :string))
   ;; Package/build internals own source resolution, never configuration users
   ;; or dependency traversal. Consume runtime bindings and package resolution;
   ;; a public language name does not prescribe its source filename.
   (def library (and (symbol? identity)
                    (string->symbol (string-append ":" (symbol->string identity)))))
   (def root (string-append (path-strip-trailing-directory-separator (path-normalize package-root)) "/"))
-  (def (owned-source? path)
-    (and (string? path) (string-prefix? root (path-normalize path))
-         (member (path-extension path) '(".ss" ".scm" ".sld"))))
+  (def (owned-source? path) => :boolean
+    (if (and (string? path) (string-prefix? root (path-normalize path))
+             (member (path-extension path) '(".ss" ".scm" ".sld")))
+      #t #f))
   (def bound-source
     (and library (core-bound-module-prelude? library)
       (let (bound (syntax-local-e library))
@@ -241,7 +247,7 @@ prelude: :gerbil/core
 
 ;; Gerbil's package roster is authoritative for an exported ModuleSource.
 ;; Look up its source header without importing any provider code.
-(def (package-module-source-path library)
+(def (package-module-source-path (library : :symbol))
   (def text (symbol->string library))
   (def identity (string->symbol (substring text 1 (string-length text))))
   (def name (symbol->string identity))

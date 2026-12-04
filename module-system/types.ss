@@ -6,9 +6,9 @@
 ;;; Boundary: runtime Module System types and authoring role contracts.
 (import (runtime: :clan/poo/object)
         (only-in :clan/poo/type define-type Object Bool Symbol List)
-        (only-in :clan/poo/object-contract ObjectContract.)
-        (only-in :clan/poo/validation-rebinding rebind-validation)
-        (only-in :clan/poo/read-projection owned-read-derived!)
+        (only-in :clan/poo/types/object-contract ObjectContract.)
+        (only-in :clan/poo/types/validation-rebinding rebind-validation)
+        (only-in :clan/poo/object/read-projection owned-read-derived!)
         (only-in :tao3k/yuanxu/types/contracts
                  YuanxuContract. YuanxuObjectContract.
                  yuanxu-classification-evidence)
@@ -42,7 +42,8 @@
 ;; Only add lifetime enrollment; its validators, result identity, normalization,
 ;; shape checks and final obligations remain the original public protocol.
 (def (prepare-role-validation validation-fields)
-  (lambda (candidate)
+  (using (validation-fields : :procedure)
+    (lambda (candidate)
     (let (checks
         (map (lambda (entry)
                (cons (car entry)
@@ -50,7 +51,7 @@
                    (owned-read-derived! checked)
                    ((cdr entry) original checked))))
              (validation-fields candidate)))
-      (rebind-validation candidate checks))))
+      (rebind-validation candidate checks)))))
 (define-type (ModuleSourceRoleValueContract @ ObjectContract. .validation-fields)
   identity: 'module-source-role-value
   extra-fields: 'delegate

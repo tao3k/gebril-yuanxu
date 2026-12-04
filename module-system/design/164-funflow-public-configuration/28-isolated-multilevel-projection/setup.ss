@@ -2,10 +2,12 @@
 ;;; SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 (def assertions 0)
 (def (check label condition)
-  (unless condition (error "multilevel-control-failed" label))
-  (set! assertions (+ assertions 1)))
+  (using (label : :symbol)
+    (unless condition (error "multilevel-control-failed" label))
+  (set! assertions (+ assertions 1))))
 (def (report label value)
-  (write (list label value)) (newline) (force-output (current-output-port)))
+  (using (label : :symbol)
+    (write (list label value)) (newline) (force-output (current-output-port))))
 (def cold-profile 0)
 (def cold-module 0)
 (def cold-pipeline 0)
@@ -65,31 +67,36 @@
   (and (= pipeline-forces 1) (= checks-forces 1)
        (= cold-profile 0) (= cold-module 0) (= cold-pipeline 0) (= cold-check 0)))
 
-(def (empty-obligations candidate context) '())
-(def (symbols? candidate)
-  (and (list? candidate) (every symbol? candidate)
-       (= (length candidate)
-          (length (delete-duplicates/hash candidate table: (make-hash-table-eq))))))
-(def (commands? candidate)
-  (and (list? candidate) (pair? candidate) (every string? candidate)))
+(def (empty-obligations candidate context) => :null '())
+(def (symbols? candidate) => :boolean
+  (if (and (list? candidate) (every symbol? candidate)
+           (= (length candidate)
+              (length (delete-duplicates/hash candidate table: (make-hash-table-eq)))))
+    #t #f))
+(def (commands? candidate) => :boolean
+  (if (and (list? candidate) (pair? candidate) (every string? candidate)) #t #f))
 (def SymbolsContract (yuanxu-predicate-contract 'multi/symbols symbols? empty-obligations))
 (def CommandsContract (yuanxu-predicate-contract 'multi/commands commands? empty-obligations))
 (def (same-target candidate context)
-  (if (eq? candidate (.get context target)) '() (list (.o kind: 'wrong-target))))
+  (using (context :~ object?)
+    (if (eq? candidate (.get context target)) '() (list (.o kind: 'wrong-target)))))
 (def (pipeline-obligations candidate context)
-  (let* ((owner (.get context parent target))
+  (using ((candidate :~ object?) (context :~ object?))
+    (let* ((owner (.get context parent target))
          (actual (.get candidate checks))
          (expected (map (lambda (name) (.ref owner name)) (.get candidate selected-checks))))
     (if (and (eq? candidate (.get context target))
              (= (length actual) (length expected)) (every eq? actual expected))
-      '() (list (.o kind: 'stale-final-checks)))))
+      '() (list (.o kind: 'stale-final-checks))))))
 (def (check-obligations candidate context)
-  (if (and (eq? candidate (.get context target))
+  (using ((candidate :~ object?) (context :~ object?))
+    (if (and (eq? candidate (.get context target))
            (not (member "forbidden" (.get candidate commands))))
-    '() (list (.o kind: 'check-policy-refused))))
+    '() (list (.o kind: 'check-policy-refused)))))
 (def (poo-contract contract-id family fields obligations-proc)
-  (.cc YuanxuObjectContract.
-    'identity contract-id 'proto family 'responsibilities fields '.obligations obligations-proc))
+  (using ((contract-id : :symbol) (family :~ object?) (fields :~ object?) (obligations-proc : :procedure))
+    (.cc YuanxuObjectContract.
+    'identity contract-id 'proto family 'responsibilities fields '.obligations obligations-proc)))
 (def ScenarioShape
   (poo-contract 'multi/scenario-shape Scenario.
     (.o selected-profiles: SymbolsContract) same-target))
@@ -106,7 +113,8 @@
 
 ;; The small functional builder is fixture-upstream code, not a public DSL.
 (def (make-policy policy-id family shape-contract selector-slot fixed-policies default-policy scope-function obligations-proc)
-  (let ((fixed-contracts
+  (using ((policy-id : :symbol) (family :~ object?) (shape-contract :~ object?) (fixed-policies :~ object?) (scope-function : :procedure) (obligations-proc : :procedure))
+    (let ((fixed-contracts
          (object<-alist
            (map (lambda (name) (cons name (.get (.ref fixed-policies name) template)))
                 (.all-slots fixed-policies)))))
@@ -115,9 +123,10 @@
         fixed: fixed-policies
         default: default-policy
         selector: selector-slot
-        scope: scope-function)))
+        scope: scope-function))))
 (def (own-scope candidate context) candidate)
-(def (pipeline-scope candidate context) (.get context parent target))
+(def (pipeline-scope candidate context) (using (context :~ object?)
+    (.get context parent target)))
 (def CheckPolicy
   (make-policy 'multi/check Check. CheckShape #f (.o) #f own-scope check-obligations))
 (def PipelinePolicy
