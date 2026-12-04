@@ -395,7 +395,7 @@
       (let-values (((windows _mounted?) (parse-module-init (list declaration) init-file)))
         (for-each
           (lambda (window)
-            (with ([mode directory mount _profile _explicit? decisions _test-dir _binding _gprof] window)
+            (with ([mode directory mount _profile _explicit? decisions _test-dir _binding _gprof _tlayout] window)
               (when (string? directory)
                 (let ()
                   (def win-root (canonical-dir (path-expand directory init-dir)))

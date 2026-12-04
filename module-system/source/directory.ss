@@ -742,6 +742,8 @@
                                           (path-strip-directory
                                             (path-strip-trailing-directory-separator owner-root)))))
                                     (cons 'test-dir (.ref (or window intent-value) 'test-dir))
+                                    (cons 'require-owner-tests?
+                                          (.ref (or window intent-value) 'require-owner-tests?))
                                     (cons 'source-binding (if origin 'explicit 'directory))
                                     (cons 'source-tree source-tree)
                                     (cons 'init-source init-path) (cons 'generation generation-value)))))

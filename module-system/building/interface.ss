@@ -49,6 +49,8 @@
   (module-binding-action "tao3k/yuanxu/module-system/source/build" 'module-test-source-spec))
 (def test-discovery
   (module-binding-action "tao3k/yuanxu/module-system/building/test-projection" 'module-test-projection))
+(def test-layout-admitter
+  (module-binding-action "tao3k/yuanxu/module-system/building/test-projection" 'admit-module-test-layout!))
 (def test-file-source
   (module-binding-action "tao3k/yuanxu/module-system/building/test-projection" 'module-test-file-source))
 
@@ -104,7 +106,8 @@
             (.o source-root: (path-directory (path-expand source))
                 selected-graph: (test-selected-graph)
                 spec: (.get (test-source #f 'qualification) spec)
-                admit-current: (lambda () (test-source #f 'qualification)))
+                admit-layout: (lambda () (.get (test-source #f 'qualification) spec))
+                admit-current: (lambda () (test-source #f 'qualification) (void)))
             #f 'qualification))))))
   (def (admit-init-declaration! text)
     (using (text : :string)
@@ -192,6 +195,7 @@
         (append (test-spec)
                 (.get (test-source #f 'integration) spec)
                 (.get (test-source #f 'qualification) spec))
+        admit-layout: (lambda () (.get (test-source #f 'qualification) spec))
         admit-current: test-current!
         .select: test-source)))
   (def (refuse-input-context!)
@@ -247,14 +251,20 @@
                            (kind (module-source-type script)))
                       (when (and kind (not (eq? kind 'regular)))
                         (error "package build script must be a regular source" script))
-                      (build-projector
-                        (list (if command
-                                (begin
-                                  (admit-init-declaration! (module-source-read init-file))
-                                  (module-linker
-                                    (list init-file build-selection: command)))
-                                (selected!))
-                              retained root (if kind script init-file)))))))))
+                      (let (build-selection
+                             (if command
+                               (begin
+                                 (admit-init-declaration! (module-source-read init-file))
+                                 (module-linker
+                                   (list init-file build-selection: command)))
+                               (selected!)))
+                        ;; Full package build projection automatically enforces
+                        ;; the yuanxu!-declared test-tree layout (cold, no eval).
+                        (when (and (not command) (not (current-build-clean-phase?)))
+                          (test-layout-admitter (list (.get build-selection context))))
+                        (build-projector
+                          (list build-selection
+                                retained root (if kind script init-file))))))))))
           refuse-input-context!)))))
   (def (prepare-selection module-ids mount-names (package-roots? #f))
     (prepare-build (if package-roots? package-build-roots '())

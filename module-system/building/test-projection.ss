@@ -31,11 +31,14 @@
   (values (path-directory init) (string-split (cdr declared) #\/) parts)))
 
 ;; Compare the complete Loader publication with the filesystem before handing
-;; files to Gerbil. Independent suites and fixtures have separate entrypoints.
-(def (admit-module-test-layout! (context :~ object?) (published : :list)
+;; files to Gerbil. Independent suites and fixtures are declared directly in
+;; yuanxu! (:test-independent-dirs / require-owner-tests?:).
+(def (admit-module-test-layout! (context :~ object?) (published #f)
                                 independent-directories: (independent '())
                                 require-owner-tests?: (required? #f))
   (def roots (make-hash-table))
+  (def root-independent (make-hash-table))
+  (def root-allow-flat (make-hash-table))
   (def directories (make-hash-table))
   (def owners (make-hash-table))
   (def local-test-owners '())
@@ -57,30 +60,46 @@
     (def tree (path-expand "yanxu" root))
     (real-or-absent! tree)
     (hash-put! roots root tree)
-    tree))
+    (values root tree)))
+  (def (merge-strings existing additions)
+    (append existing (filter (lambda (item) (not (member item existing))) additions)))
   ;; The declaration still owns a test tree when every Module is disabled
   ;; or an auto window is empty. Orphan suites must not disappear there.
   (def intent (.ref context 'intent))
   (def init (.ref context 'init-source))
   (for-each
     (lambda (window)
-      (test-tree (path-directory init) (string-split (.ref window 'test-dir) #\/)))
+      (let-values (((root _tree)
+                    (test-tree (path-directory init) (string-split (.ref window 'test-dir) #\/))))
+        (def declared-independent
+          (if (.slot? window 'test-independent-dirs)
+            (.ref window 'test-independent-dirs)
+            '()))
+        (hash-put! root-independent root
+          (merge-strings (hash-ref root-independent root independent) declared-independent))
+        (when (and (.slot? window 'allow-root-independent-tests?)
+                   (.ref window 'allow-root-independent-tests?))
+          (hash-put! root-allow-flat root #t))))
     (if (.slot? intent 'windows) (.ref intent 'windows) (list intent)))
   (for-each
     (lambda (owner)
       (def metadata
         (yuanxu-module-source-ref-metadata ((.ref context 'locate) owner)))
       (let-values (((base test-parts owner-parts) (qualification-location context owner metadata)))
-        (def tree (test-tree base test-parts))
-        (def directory
-          (descend tree owner-parts (lambda (path) (hash-put! directories path #t))))
-        (when (hash-key? owners directory)
-          (error "two Loader owners share a test directory" directory))
-        (hash-put! owners directory owner)
-        ;; The consumer may qualify an imported module, while mandatory
-        ;; owner tests stay with the package publishing its source.
-        (when (and required? (not (assq 'imported-module-source? metadata)))
-          (set! local-test-owners (cons (cons directory owner) local-test-owners)))))
+        (let-values (((_root tree) (test-tree base test-parts)))
+          (def directory
+            (descend tree owner-parts (lambda (path) (hash-put! directories path #t))))
+          (when (hash-key? owners directory)
+            (error "two Loader owners share a test directory" directory))
+          (hash-put! owners directory owner)
+          ;; The consumer may qualify an imported module, while mandatory
+          ;; owner tests stay with the package publishing its source.
+          (def owner-required?
+            (or required?
+                (let (flag (assq 'require-owner-tests? metadata))
+                  (and flag (cdr flag)))))
+          (when (and owner-required? (not (assq 'imported-module-source? metadata)))
+            (set! local-test-owners (cons (cons directory owner) local-test-owners))))))
     (.ref context 'loader-roots))
   (def found '())
   (def (suite-name? name)
@@ -111,14 +130,18 @@
       (test-directory-files directory))))
   (hash-for-each
     (lambda (root tree)
+      (def allowed (hash-ref root-independent root independent))
+      (def allow-flat? (hash-ref root-allow-flat root #f))
       (for-each
         (lambda (name)
-          (unless (or (equal? name "yanxu") (member name independent))
-            (outside! (path-expand name root))))
+          (unless (or (equal? name "yanxu") (member name allowed))
+            (let (path (path-expand name root))
+              (unless (and allow-flat? (eq? (module-source-type path) 'regular))
+                (outside! path)))))
         (test-directory-files root))
       (scan! tree tree))
     roots)
-  (when required?
+  (when (pair? local-test-owners)
     (let (populated (make-hash-table))
       (for-each
         (lambda (file)
@@ -130,11 +153,14 @@
             (unless (hash-key? populated directory)
               (error "Loader owner has no published tests" owner directory))))
         local-test-owners)))
-  (unless (equal? (list-sort string<? found) (list-sort string<? published))
-    (error "Loader test publication does not match the test tree"
-           (filter (lambda (file) (not (member file published))) found)
-           (filter (lambda (file) (not (member file found))) published)))
-  published)
+  (if published
+    (begin
+      (unless (equal? (list-sort string<? found) (list-sort string<? published))
+        (error "Loader test publication does not match the test tree"
+               (filter (lambda (file) (not (member file published))) found)
+               (filter (lambda (file) (not (member file found))) published)))
+      published)
+    (list-sort string<? found)))
 
 ;; Explicit runtime qualification files use the same observation authority as
 ;; module suites. Callers supply files, never a separately maintained guard.
@@ -185,15 +211,21 @@
   ;; A category selects a dependency-closed product, shared with native Make.
   ;; Ordinary explicit test discovery remains narrow (and Graph-lazy); an
   ;; explicitly requested owner list remains bounded by the eligibility check.
+  (def profile-filtered?
+    (and (not owners)
+         (.slot? context 'intent)
+         (let (intent (.ref context 'intent))
+           (any (lambda (window) (and (.slot? window 'profile) (.ref window 'profile)))
+                (if (.slot? intent 'windows) (.ref intent 'windows) (list intent))))))
   (def selected-owners
     (cond (owners owners)
-          ((and (.slot? context 'intent)
-                (let (intent (.ref context 'intent))
-                  (any (lambda (window) (and (.slot? window 'profile) (.ref window 'profile)))
-                       (if (.slot? intent 'windows) (.ref intent 'windows) (list intent)))))
+          (profile-filtered?
            (.ref (.ref selection 'selected-graph) 'module-order))
           ((.slot? context 'loader-roots) (.ref context 'loader-roots))
           (else order)))
+  (def aggregate-qualification?
+    (and (eq? suite 'qualification) (not owners) (not profile-filtered?)
+         (.slot? context 'loader-roots) (.slot? context 'intent)))
   (if (and (not suite) (.slot? selection '.module-test-source))
     (let* ((sources (map (.ref selection '.module-test-source) selected-owners))
            (admit-current (lambda ()
@@ -202,9 +234,9 @@
       (.o selected-graph: (.ref selection 'selected-graph)
           spec: (foldr append '() (map (cut .ref <> 'spec) sources))
           admit-current))
-    (scan-module-test-sources selection context selected-owners suite)))
+    (scan-module-test-sources selection context selected-owners suite aggregate-qualification?)))
 
-(def (scan-module-test-sources selection context selected-owners (suite :? :symbol))
+(def (scan-module-test-sources selection context selected-owners (suite :? :symbol) (aggregate-qualification? #f))
   ;; Module-owned tests retain the publication's private inputs. Qualification
   ;; files belong to the init declaration and use only the Loader's owner
   ;; metadata here. Their build projection admits the selected Graph separately.
@@ -266,7 +298,11 @@
        (unless (and (eq? (module-source-type (car row)) (cadr row))
                     (equal? (test-directory-files (car row)) (caddr row)))
          (error "module test directory changed; use a fresh init context" (car row)))) directories)
-    (module-source-admit-current! observations "module test source changed; use a fresh init context"))
+    (module-source-admit-current! observations "module test source changed; use a fresh init context")
+    ;; Aggregate qualification automatically enforces the package's declared
+    ;; yuanxu! test-layout policy (no external Justfile/harness call required).
+    (when aggregate-qualification?
+      (admit-module-test-layout! context (reverse paths))))
   (def (current!)
     ;; Source admission retains the reader's demanded dependency observations.
     ;; It must not acquire the complete configuration Graph as a side effect.

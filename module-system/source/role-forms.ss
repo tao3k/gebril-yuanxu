@@ -136,6 +136,23 @@ prelude: :gerbil/core
     (error "test directory must be relative to the yuanxu! declaration" directory source-path))
   relative)
 
+(def (test-independent-dirs-value dirs source-path)
+  (unless (and (list? dirs)
+               (andmap (lambda (entry)
+                         (and (string? entry)
+                              (not (string-empty? entry))
+                              (not (string=? entry "yanxu"))
+                              (init-name? (string->symbol entry))))
+                       dirs))
+    (error ":test-independent-dirs requires a literal list of relative directory names"
+           dirs source-path))
+  (let loop ((rest dirs))
+    (unless (null? rest)
+      (when (member (car rest) (cdr rest))
+        (error "duplicate :test-independent-dirs entry" (car rest) source-path))
+      (loop (cdr rest))))
+  dirs)
+
 (def (valid-profile-list? value) => :boolean
   (if (and (pair? value) (list? value) (andmap init-name? value)
            (let loop ((rest value))
@@ -144,12 +161,18 @@ prelude: :gerbil/core
                       (loop (cdr rest))))))
     #t #f))
 
-(def (parse-init-window body source-path (root #f))
+(def (parse-init-window body source-path (root #f)
+                        (default-independent-dirs '())
+                        (default-require-owner-tests? #f)
+                        (default-allow-root-independent-tests? #f))
   (def window? (and root #t))
   (def mount-value #f)
   (def profile-value #f)
   (def global-profiles-value '())
   (def test-dir "t")
+  (def test-independent-dirs default-independent-dirs)
+  (def require-owner-tests? default-require-owner-tests?)
+  (def allow-root-independent-tests? default-allow-root-independent-tests?)
   (def source-export #f)
   (def seen (make-hash-table-eq))
   (let parse ((tail body) (mode-value 'explicit) (root-value (or root "modules"))
@@ -165,15 +188,31 @@ prelude: :gerbil/core
           (error "profile selection requires source and auto mode" source-path)))
       [mode-value root-value mount-value profile-value
        (or window? (and (memq 'source: options) #t)) (reverse rows) test-dir source-export
-       global-profiles-value])
+       global-profiles-value
+       [test-independent-dirs require-owner-tests? allow-root-independent-tests?]])
      ((not (pair? tail)) (error "improper init declaration" source-path))
-     ((memq (car tail) '(mode: source: mount: profile: :profiles :test-dir export:))
+     ((memq (car tail) '(mode: source: mount: profile: :profiles :test-dir
+                         :test-independent-dirs require-owner-tests?:
+                         allow-root-independent-tests?: export:))
       (let (key (car tail))
         (unless (and (pair? (cdr tail)) (not group) (null? rows) (not (memq key options)))
           (error "duplicate or misplaced init option" key source-path))
         (def value (cadr tail))
         (case key
           ((:test-dir) (set! test-dir (test-directory-value value source-path)))
+          ((:test-independent-dirs)
+           (let ((dirs (test-independent-dirs-value value source-path)))
+             (set! test-independent-dirs
+               (append test-independent-dirs
+                       (filter (lambda (d) (not (member d test-independent-dirs))) dirs)))))
+          ((require-owner-tests?:)
+           (unless (boolean? value)
+             (error "require-owner-tests?: requires a Scheme boolean" value source-path))
+           (set! require-owner-tests? value))
+          ((allow-root-independent-tests?:)
+           (unless (boolean? value)
+             (error "allow-root-independent-tests?: requires a Scheme boolean" value source-path))
+           (set! allow-root-independent-tests? value))
           ((export:)
            (unless (and window? (init-name? value))
              (error "export: requires a ModuleSource binding name in a directory window" value))
@@ -276,7 +315,10 @@ prelude: :gerbil/core
         (else #f))
     #t #f))
 
-(def (parse-init-windows body source-path)
+(def (parse-init-windows body source-path
+                         (default-independent-dirs '())
+                         (default-require-owner-tests? #f)
+                         (default-allow-root-independent-tests? #f))
   (using (body :- :list)
     (match body
     ([] '())
@@ -286,8 +328,11 @@ prelude: :gerbil/core
        (error "directory window requires a path or a public ModuleSource reference" root))
      (let split ((rest tail) (clauses '()))
        (if (or (null? rest) (eq? (car rest) ':load-modules))
-         (with ([mode directory mount profile explicit? decisions test-dir binding global-profiles]
-                (parse-init-window (reverse clauses) source-path root))
+         (with ([mode directory mount profile explicit? decisions test-dir binding global-profiles test-layout]
+                (parse-init-window (reverse clauses) source-path root
+                                   default-independent-dirs
+                                   default-require-owner-tests?
+                                   default-allow-root-independent-tests?))
            (def name
              (or mount
                  (if (string? root)
@@ -305,19 +350,51 @@ prelude: :gerbil/core
                       (ormap (lambda (row) (with ([_ _ _ _ _ _ override _] row) override))
                              decisions))
              (error "ModuleSource window cannot change the package source of a module" root))
-           (cons [mode directory name profile explicit? decisions test-dir binding global-profiles]
-                 (parse-init-windows rest source-path)))
+           (cons [mode directory name profile explicit? decisions test-dir binding global-profiles test-layout]
+                 (parse-init-windows rest source-path
+                                     default-independent-dirs
+                                     default-require-owner-tests?
+                                     default-allow-root-independent-tests?)))
          (split (cdr rest) (cons (car rest) clauses)))))
     (_ (error "expected a :load-modules window" source-path)))))
 
+(def (parse-init-header body source-path)
+  (def build-roots '())
+  (def independent-dirs '())
+  (def require-owner-tests? #f)
+  (def allow-root-independent-tests? #f)
+  (def seen '())
+  (let loop ((tail body))
+    (if (and (pair? tail)
+             (memq (car tail) '(:build-roots :test-independent-dirs
+                                require-owner-tests?: allow-root-independent-tests?:)))
+      (let ((key (car tail)))
+        (unless (and (pair? (cdr tail)) (not (memq key seen)))
+          (error "duplicate or malformed init header option" key source-path))
+        (def value (cadr tail))
+        (case key
+          ((:build-roots)
+           (unless (and (list? value) (andmap string? value))
+             (error ":build-roots requires a literal list of package-relative library names"))
+           (set! build-roots value))
+          ((:test-independent-dirs)
+           (set! independent-dirs (test-independent-dirs-value value source-path)))
+          ((require-owner-tests?:)
+           (unless (boolean? value)
+             (error "require-owner-tests?: requires a Scheme boolean" value source-path))
+           (set! require-owner-tests? value))
+          ((allow-root-independent-tests?:)
+           (unless (boolean? value)
+             (error "allow-root-independent-tests?: requires a Scheme boolean" value source-path))
+           (set! allow-root-independent-tests? value)))
+        (set! seen (cons key seen))
+        (loop (cddr tail)))
+      (values tail build-roots independent-dirs require-owner-tests? allow-root-independent-tests? seen))))
+
 (def (module-init-build-roots (declaration : :pair))
-  (let (body (cdr declaration))
-    (if (and (pair? body) (eq? (car body) ':build-roots))
-      (begin
-        (unless (and (pair? (cdr body)) (list? (cadr body)) (andmap string? (cadr body)))
-          (error ":build-roots requires a literal list of package-relative library names"))
-        (cadr body))
-      '())))
+  (let-values (((_rest build-roots _ind _req _root _seen)
+                (parse-init-header (cdr declaration) #f)))
+    build-roots))
 
 (def (parse-module-init (forms : :list) source-path)
   ;; A native Gerbil header lets init import before the package prelude
@@ -331,13 +408,9 @@ prelude: :gerbil/core
                                     (memq (car form) '(import export yuanxu!)))) forms)
     (error "init.ss contains non-declarative forms" source-path))
   (def declaration (car declarations))
-  (def body (cdr declaration))
-  (def build-roots
-    (if (and (pair? body) (eq? (car body) ':build-roots))
-      (let (entries (module-init-build-roots declaration))
-        (set! body (cddr body))
-        entries)
-      '()))
+  (let-values (((body build-roots default-independent-dirs default-require-owner-tests?
+                 default-allow-root-independent-tests? header-seen)
+                (parse-init-header (cdr declaration) source-path)))
   (def (check-build-roots-disjoint! window-roots)
     (using (window-roots : :list)
       (def base (if source-path (path-directory source-path) (current-directory)))
@@ -357,8 +430,18 @@ prelude: :gerbil/core
     (begin
       (when (memq ':load-modules body)
         (error "options belong inside a :load-modules window" source-path))
-      (let (window (parse-init-window body source-path))
-        (with ([_ directory _ _ _ _ _ _ _] window)
+      ;; In single-window mode, reject duplicate declaration of a header option in the window body.
+      (for-each
+        (lambda (key)
+          (when (and (memq key '(:test-independent-dirs require-owner-tests?: allow-root-independent-tests?:))
+                     (memq key body))
+            (error "duplicate or misplaced init option" key source-path)))
+        header-seen)
+      (let (window (parse-init-window body source-path #f
+                                      default-independent-dirs
+                                      default-require-owner-tests?
+                                      default-allow-root-independent-tests?))
+        (with ([_ directory _ _ _ _ _ _ _ _] window)
           (when (string? directory)
             (let* ((base (path-strip-trailing-directory-separator
                            (if source-path (path-directory source-path) (current-directory))))
@@ -366,12 +449,15 @@ prelude: :gerbil/core
               (unless (string=? root base)
                 (check-build-roots-disjoint! (list root))))))
         (values (list window) #f)))
-    (let ((windows (parse-init-windows body source-path))
+    (let ((windows (parse-init-windows body source-path
+                                       default-independent-dirs
+                                       default-require-owner-tests?
+                                       default-allow-root-independent-tests?))
           (names (make-hash-table)) (roots (make-hash-table))
           (bindings (make-hash-table-eq)))
       (for-each
         (lambda (window)
-          (with ([_ directory name _ _ _ _ binding _] window)
+          (with ([_ directory name _ _ _ _ binding _ _] window)
             (def key (string-downcase (symbol->string name)))
             (def root
               (if (string? directory)
@@ -393,10 +479,10 @@ prelude: :gerbil/core
                     (hash-key? names (string-downcase (symbol->string binding))))
             (error "ModuleSource export conflicts with an init binding" binding)))
         (hash-keys bindings))
-      (values windows #t))))
+      (values windows #t)))))
 
 (def (module-init-windows (forms : :list) (source-path #f))
   (let-values (((windows mounted?) (parse-module-init forms source-path)))
     (if mounted?
-      (map (lambda (window) (with ([_ _ mount _ _ _ _ binding _] window) (cons mount binding))) windows)
+      (map (lambda (window) (with ([_ _ mount _ _ _ _ binding _ _] window) (cons mount binding))) windows)
       '())))
