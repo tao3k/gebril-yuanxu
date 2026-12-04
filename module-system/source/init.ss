@@ -116,10 +116,10 @@
                           (.o enabled?: (not disabled?))))))
   (def (intent window)
     (with ([mode root mount profile root-explicit? rows test-dir source-export g-profiles
-            [test-independent-dirs require-owner-tests? allow-root-independent-tests?]] window)
+            [test-independent-dirs require-owner-tests? allow-root-independent-tests? test-layout-declared?]] window)
       (.o mode root mount profile root-explicit? init-source: source-path
           test-dir source-export global-profiles: g-profiles
-          test-independent-dirs require-owner-tests? allow-root-independent-tests?
+          test-independent-dirs require-owner-tests? allow-root-independent-tests? test-layout-declared?
           decisions: (map decision rows))))
   (let-values (((windows mounted?) (parse-module-init forms source-path)))
     (def intents (map intent windows))

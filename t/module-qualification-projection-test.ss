@@ -319,7 +319,21 @@
         "(error \"build must never evaluate tests\")\n")
       (let-values (((good-exports _getter) (yuanxu-init-build init declaration)))
         (check (.get good-exports std-make-spec) ? pair?)
-        (check ((.get good-exports tests admit-layout)) ? pair?)))
+        (check ((.get good-exports tests admit-layout)) ? pair?))
+      ;; A library-only yuanxu! without :test-dir does not fail std-make-spec on
+      ;; an undeclared ./t, while demanding tests qualification still fails closed.
+      (def lib-only-decl '(yuanxu! :load-modules "./modules" mode: explicit mount: Test (json-schema)))
+      (write-source init
+        (call-with-output-string
+          (lambda (port)
+            (display "(import (only-in :tao3k/yuanxu/lang yuanxu!))\n" port)
+            (write lib-only-decl port)
+            (newline port))))
+      (write-source stray "(error \"build must never evaluate tests\")\n")
+      (let-values (((lib-exports _getter) (yuanxu-init-build init lib-only-decl)))
+        (check (.get lib-exports std-make-spec) ? pair?)
+        (check-exception (.get lib-exports tests qualification spec)
+          (refusal-as "module test is outside the Loader test tree"))))
 
     (test-case "malformed yuanxu! test-layout options fail closed"
       (for-each

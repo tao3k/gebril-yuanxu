@@ -259,8 +259,20 @@
                                    (list init-file build-selection: command)))
                                (selected!)))
                         ;; Full package build projection automatically enforces
-                        ;; the yuanxu!-declared test-tree layout (cold, no eval).
-                        (when (and (not command) (not (current-build-clean-phase?)))
+                        ;; the yuanxu!-declared test-tree layout (cold, no eval)
+                        ;; whenever the declaration opts into Yuanxu test layout
+                        ;; (:test-dir, :test-independent-dirs, or require-owner-tests?:).
+                        (when (and (not command)
+                                   (not (current-build-clean-phase?))
+                                   (let* ((ctx (.get build-selection context))
+                                          (intent (.ref ctx 'intent))
+                                          (wins (if (.slot? intent 'windows)
+                                                  (.ref intent 'windows)
+                                                  (list intent))))
+                                     (ormap (lambda (w)
+                                              (and (.slot? w 'test-layout-declared?)
+                                                   (.ref w 'test-layout-declared?)))
+                                            wins)))
                           (test-layout-admitter (list (.get build-selection context))))
                         (build-projector
                           (list build-selection
