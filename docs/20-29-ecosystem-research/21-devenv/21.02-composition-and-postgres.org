@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 21.02 devenv Modules: Composition, PostgreSQL and Hidden Maintenance
 #+language: en
 #+property: DOCUMENT_ID 21.02
 #+date: [2026-10-17]
-#+property: STATUS moving-source-and-primary-documents-not-a-service-run
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE moving-source-and-primary-documents-not-a-service-run
 
 * Composition is part of the public interface
 

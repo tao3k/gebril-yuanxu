@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,7 +9,8 @@
 #+property: DOCUMENT_ID 11.72
 #+date: [2026-12-05]
 #+filetags: :config-language:poo:record:json:
-#+property: STATUS json-proto-implemented-first-consumer-sandbox-profile
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE json-proto-implemented-first-consumer-sandbox-profile
 
 * Decision
 
@@ -54,7 +59,7 @@ The two forms are halves of one mechanism, not competing generations.
 Rules:
 
 1. A complete value with one Contract and no layer composition: use
-   =.new/checked= (for example =UiEmacsScope= in marlin-agent-core).
+   =.new/checked= (for example =UiEmacsScope= in external-agent-runtime).
 2. A reusable fragment, or several parents: use =.def= with a prototype list.
    Include the Contract prototype as the last parent when its defaults matter.
 3. Publish once: through the Interface =scope-contract= or
@@ -178,7 +183,7 @@ A diagnostic carries the source path, the JSON Pointer
 Decided 2026-12-05: =json-proto= is owned by Yuanxu Core =modules/json-schema=,
 next to =read-schema=. Layered configuration is part of the module system, so
 the mechanism and its tests live in Yuanxu; consumers (Agentic AI Lab,
-marlin-agent-core) only own use cases. Export from Record to JSON Schema (for
+external-agent-runtime) only own use cases. Export from Record to JSON Schema (for
 editor completion and Agent structured output) is a separate follow-up in the
 same module; until it exists, a hand-written JSON Schema beside a Record is a
 second source of truth and is not accepted.
@@ -336,5 +341,5 @@ Implemented and tested (2026-12-05):
 Not done: Record to JSON Schema export (still a follow-up; until it exists a
 hand-written schema is a second source of truth), RFC acceptance of the
 =json-proto= macro, and typed Records for the other Lab Profiles and for
-marlin-agent-core. The sandbox Contract covers the three recipe shapes of the
+external-agent-runtime. The sandbox Contract covers the three recipe shapes of the
 current profile, not every field the legacy alist can express.

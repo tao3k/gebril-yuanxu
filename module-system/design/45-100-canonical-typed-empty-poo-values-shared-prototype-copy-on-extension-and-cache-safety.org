@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -654,5 +658,5 @@ uses isolated destructive construction internally.
 - [[file:45-83-profile-revisions-live-upgrade-and-module-reload-boundaries.org][45-83 - Profile Revisions, Live Upgrade, and Module Reload Boundaries]]
 - [[file:45-87-live-continuation-capabilities-continuable-conditions-and-portable-suspension-boundary.org][45-87 - Live Continuation Capabilities, Continuable Conditions, and Portable Suspension Boundary]]
 - [[file:45-97-poo-module-object-construction-export-projection-and-responsibility-attachment-algebra.org][45-97 - POO Module Object Construction, Export Projection, and Responsibility Attachment Algebra]]
-- [[file:45-98-gerbil-poo-boundary-and-agentic-ai-lab-adapter-minimization.org][45-98 - gerbil-poo Runtime Boundary and Agentic AI Lab Adapter Minimization]]
+- [[file:45-98-gerbil-poo-boundary-and-downstream-consumer-adapter-minimization.org][45-98 - gerbil-poo Runtime Boundary and Agentic AI Lab Adapter Minimization]]
 - [[file:45-99-module-domain-prototype-minimal-projection-and-derived-closure-contract.org][45-99 - Module Domain Prototype Minimal Projection and Derived Closure Contract]]

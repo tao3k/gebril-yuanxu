@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.09 Contract field demand and receiver-bound cache replay
 #+language: en
 #+property: DOCUMENT_ID 32.09
-#+property: STATUS design-with-isolated-read-qualification
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE design-with-isolated-read-qualification
 #+date: [2026-10-18]
 
 * Decision and evidence identity

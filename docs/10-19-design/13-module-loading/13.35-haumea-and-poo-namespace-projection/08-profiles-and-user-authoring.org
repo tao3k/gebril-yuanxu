@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #+title: 13.35 Profiles, downstream selection and user authoring
 #+language: en
-#+property: STATUS modular-design-and-qualification
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE modular-design-and-qualification
 
 [[file:../13.35-haumea-and-poo-namespace-projection.org][13.35 index]]
 
@@ -11,7 +16,7 @@
 The Lab qualification consumer declares =governance= in its own
 =init.ss= source window. The selected owner lives in
 =modules/governance/publication= so existing Gerbil imports of
-=agentic-ai-lab/modules/governance/interface= keep their identities.
+=downstream-consumer/modules/governance/interface= keep their identities.
 The owner's Build role declares that public library root. The same
 init export supplies the visible namespace and =std-make-spec=.
 The downstream build adds its own application roots and installs the
@@ -107,8 +112,8 @@ products, and checks A's cleanup against B's product hashes.
 Ordinary public libraries also need an owner compilation declaration.
 =library-roots= strings retain nearest-package-relative paths; a symbol names
 a native library in that owner's already declared package kernel. Nix declares
-=library-roots: '(agentic-ai-lab/nix-contracts)=. OpenTofu declares
-=library-roots: '(agentic-ai-lab/opentofu-contracts)=, whose native imports
+=library-roots: '(downstream-consumer/nix-contracts)=. OpenTofu declares
+=library-roots: '(downstream-consumer/opentofu-contracts)=, whose native imports
 include =services= and =nix-contracts=. The existing confined public-library
 projection checks native package/header identities and source currentness,
 including when its runtime Context is a downstream hot product. It never

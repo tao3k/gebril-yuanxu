@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+title: 169 Source-Role Responsibility Audit and Executable Role Contract
 #+date: [2026-12-05]
-#+property: STATUS step-1-implemented-report-mode-default-consumer-migration-pending
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE step-1-implemented-report-mode-default-consumer-migration-pending
 
 * Why this belongs to Yuanxu
 
@@ -48,7 +53,7 @@ authoring admission, not this script. Native library directories under
 | Repository | =func.ss= (admitted) | =funs.ss= | =funcs.ss= |
 |------------+---------------------+-----------+------------|
 | Agentic AI Lab =modules=, =profiles= | 6 | 26 | 1 |
-| marlin-agent-core =scheme= | 0 | 0 | 30 |
+| external-agent-runtime =scheme= | 0 | 0 | 30 |
 | Yuanxu =modules= | 1 | 0 | 0 |
 
 57 of 64 function files are not admitted as the function role: they receive
@@ -63,9 +68,9 @@ that happen to carry a role-like name.
 | Agentic AI Lab | config | 32 | 9 | 32 functions, 14 macros, 12 =defpoo-module-config-*= generators |
 | Agentic AI Lab | func/funs | 33 | 7 | generics, methods, structs, prototype generators |
 | Agentic AI Lab | types | 37 | 3 | generics, POO values; 212 helper functions beside 133 type declarations |
-| marlin-agent-core | objects | 40 | 9 | project-local declaration macros (=defasp-language=, =deftool=, ...) |
-| marlin-agent-core | config | 35 | 9 | functions, =defui-hydra= |
-| marlin-agent-core | funcs | 30 | 4 | POO values |
+| external-agent-runtime | objects | 40 | 9 | project-local declaration macros (=defasp-language=, =deftool=, ...) |
+| external-agent-runtime | config | 35 | 9 | functions, =defui-hydra= |
+| external-agent-runtime | funcs | 30 | 4 | POO values |
 | all three | interface | 84 | 0 | none: every managed Interface is imports plus one =.def= |
 
 Largest Agentic AI Lab examples: =modules/funflow/control-plane/config.ss=
@@ -133,7 +138,7 @@ bypass the contract.
 | 1 | Core: single role name, =syntax= role, =admitted-form-classes=, report-only diagnostics, tests | implemented 2026-12-05 (see Implementation status) |
 | 2 | Rename =funs.ss=/=funcs.ss= to =func.ss= and fix imports | 57 files, mechanical |
 | 3 | Agentic AI Lab: move functions out of =objects.ss= and =config.ss= into =func.ss=; macros into =syntax.ss= | 33 files; start with the five largest |
-| 4 | marlin-agent-core: classify declaration macros; move =config.ss= functions | 18 files |
+| 4 | external-agent-runtime: classify declaration macros; move =config.ss= functions | 18 files |
 | 5 | Switch the gate to error | Core policy change |
 
 Step 2 changes which files receive role admission and the default prelude, so
@@ -171,4 +176,4 @@ summary yet.
 The table of enforced mechanisms is read from source. The measured counts come
 from a heuristic classifier and are not a gate. Step 1 is implemented in Core
 and tested against stock Profiles and temporary Modules. No consumer Module
-(Agentic AI Lab, marlin-agent-core) has been migrated or enforced.
+(Agentic AI Lab, external-agent-runtime) has been migrated or enforced.

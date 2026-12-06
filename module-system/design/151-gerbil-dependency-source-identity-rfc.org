@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -201,7 +205,7 @@ When the package path selects a subdirectory of a Git checkout, =sourceSnapshotD
 Schema identity:
 
 #+begin_example
-agentic-ai-lab.gerbil.dependency-source-resolution-receipt.1
+downstream-consumer.gerbil.dependency-source-resolution-receipt.1
 #+end_example
 
 The receipt MUST carry:
@@ -352,6 +356,6 @@ or user-change overwrite is an acceptable qualification step.
    =gerbil-bazel= owner repository.
 2. Keep the identified replay =3/3= and isolated negative-path =4/4= suites
    green in the =gerbil-bazel= owner repository.
-3. Bind agentic-ai-lab's generated source repositories to the resolution receipt.
+3. Bind downstream-consumer's generated source repositories to the resolution receipt.
 4. Re-run the exact ABI 0.3 Scheme/C focused labels.
 5. Record the source-resolution receipt and test results in RFC150.

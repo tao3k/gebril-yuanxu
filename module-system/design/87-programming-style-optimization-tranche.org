@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: guide
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -101,7 +105,7 @@ conversion are allowed only at a named receipt or runtime-projection boundary.
 
 The target P1 owner graph is concrete:
 
-- =objects-spec= owns =agentic-ai-lab-tool-spec=, its checked construction,
+- =objects-spec= owns =downstream-consumer-tool-spec=, its checked construction,
   predicates, accessors, and projection;
 - =objects-handoff= owns the handoff manifest and its runtime-boundary
   projection;

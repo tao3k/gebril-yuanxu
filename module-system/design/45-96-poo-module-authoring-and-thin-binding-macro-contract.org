@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -49,13 +53,13 @@ Parser-owned ASP discovery currently identifies:
 
 - =use-composition= as a macro owner in
   =src/module-system/profile-composition/use-syntax.ss=;
-- the historical =agentic-ai-lab-composition-module-binding= helper (the current
+- the historical =downstream-consumer-composition-module-binding= helper (the current
   inert binding owner is =core/profile-composition/bindings.ss=);
 - composition accessors and builders as internal implementation surfaces;
 - no emitted owner for =defmodule=, =define-module=, or =module!=.
 
 The direct selector bridge from =use-composition= to
-=agentic-ai-lab-composition-module-binding= is not proven. Exact selector queries for
+=downstream-consumer-composition-module-binding= is not proven. Exact selector queries for
 both owners currently fail with the exact ASP diagnostic: =current source snapshot omitted exact-selector owner bytes=.
 
 Therefore:
@@ -201,9 +205,9 @@ Module authors construct a complete POO object.
 Composition users select an exported ProfileBundle:
 
 #+begin_src scheme
-(user-composition crewai-system
+(user-composition example-crew-framework-system
   (compose profiles
-    (use-module crewai production)))
+    (use-module example-crew-framework production)))
 #+end_src
 
 The ordinary composition form does not expose Module construction.
@@ -271,13 +275,13 @@ it.
 The following names are current implementation evidence, not approved public
 Module authoring APIs:
 
-- =agentic-ai-lab-composition-module-binding=;
-- =agentic-ai-lab-composition-profile-binding=;
-- =agentic-ai-lab-composition-object/profile-bindings=;
-- =agentic-ai-lab-composition-modules=;
-- =agentic-ai-lab-composition-profiles=;
-- =agentic-ai-lab-composition-stages=;
-- =agentic-ai-lab-composition-stage-clauses=.
+- =downstream-consumer-composition-module-binding=;
+- =downstream-consumer-composition-profile-binding=;
+- =downstream-consumer-composition-object/profile-bindings=;
+- =downstream-consumer-composition-modules=;
+- =downstream-consumer-composition-profiles=;
+- =downstream-consumer-composition-stages=;
+- =downstream-consumer-composition-stage-clauses=.
 
 Their current alist, clause, or staging assumptions do not constrain the new
 architecture.
@@ -480,7 +484,7 @@ Implementation work is not admitted until:
 
 - [ ] exact selector owner bytes are available for =use-composition=;
 - [ ] exact selector owner bytes are available for
-  =agentic-ai-lab-composition-module-binding=;
+  =downstream-consumer-composition-module-binding=;
 - [ ] the current bridge between those owners is proven or rejected;
 - [ ] the pinned =gerbil-poo= public primitives are cited by exact identity;
 - [ ] Module object construction is mapped to verified POO primitives;

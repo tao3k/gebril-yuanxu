@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: RFC 163 -- Standard Module, Lazy Industry Packs, and Conformance Receipts
 #+author: Agentic AI Lab Team
 #+date: 2026-09-17
 #+startup: overview
 #+property: SDD_KIND architecture-decision
-#+property: STATUS proposed
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE proposed
 
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -710,7 +715,7 @@ Profile-specialized boundary.
 
 *** 10.06.163.108 Cross-industry Profile Case qualification
 
-Core exposes =agentic-ai-lab-standard-compose-profiles= as a pure domain-neutral
+Core exposes =downstream-consumer-standard-compose-profiles= as a pure domain-neutral
 Case boundary.  It accepts ordered =AgenticAILabStandardConstraintProfile= values,
 deduplicates exact edition and dependency identities through runtime hash
 tables, preserves Profile order, invokes the existing exact resolver once, and
@@ -948,7 +953,7 @@ without a source change and no stable receipt could bind the result.
 
 ** 10.06.163.170 References
 
-- [[file:04-agentic-ai-lab-module-system-design.org][Agentic AI Lab Module System Design]]
+- [[file:04-downstream-consumer-module-system-design.org][Agentic AI Lab Module System Design]]
 - [[file:40-module-registry-scale-architecture.org][Module Registry Scale Architecture]]
 - [[file:44-current-project-programming-style.org][Current Project Programming Style]]
 - [[file:89-poo-lazy-evaluation-research.org][POO Runtime Lazy Evaluation Research]]

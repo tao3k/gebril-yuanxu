@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+title: Two-Tier Yuanxu Interface: Pure POO Slot-Observation & C4 Profile Convergence (`Tags` / `Profiles` / Native Slots)
 #+date: [2026-11-24]
-#+property: STATUS design-locked-ready-for-implementation
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE design-locked-ready-for-implementation
 
 * Motivation: Zero Invented Condition DSLs — Trust Native POO + =slot-observation=
 

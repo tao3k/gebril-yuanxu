@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 23.06 Terraform Module Research 05: Implications for Our Module System
 #+language: en
 #+property: DOCUMENT_ID 23.06
 #+date: [2026-10-17]
-#+property: STATUS architecture-inferences-not-implemented-by-this-study
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE architecture-inferences-not-implemented-by-this-study
 
 * The engineering problem
 

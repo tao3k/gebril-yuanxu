@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.30 Checker Identity, Issuance and Metadata Dispatch
 #+language: en
 #+startup: overview
@@ -42,9 +46,9 @@ selection, not a compatibility runtime. No package is uninstalled or rewritten.
 | =replay-slot-reads!= | Calls each token's stored =current?=, visits dependencies, then checks visited records again | No checker-authentication gate precedes that call |
 
 Relevant implementations are
-[[file:../../../../.gerbil/pkg/github.com/tao3k/gerbil-poo/object.ss][object.ss]],
-[[file:../../../../.gerbil/pkg/github.com/tao3k/gerbil-poo/slot-observation.ss][slot-observation.ss]] and
-[[file:../../../../.gerbil/pkg/github.com/tao3k/gerbil-poo/mop.ss][mop.ss]].
+=object.ss=,
+=slot-observation.ss= and
+=mop.ss=.
 Runtime replay is identity-based DFS; this work does not replace its ordering or
 claim to order the final =hash-keys= sweep across executions.
 =without-observation= suppresses observation/precheck parameters; it is not a

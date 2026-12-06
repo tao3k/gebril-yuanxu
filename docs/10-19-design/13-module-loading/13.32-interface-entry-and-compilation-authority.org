@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 13.32 Interface Configuration, Init Exports and POO Demand
 #+language: en
 #+date: [2026-11-03]
-#+property: STATUS contract-correction-focused-implementation
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE contract-correction-focused-implementation
 
 * Corrected authority: Interface is loader configuration
 

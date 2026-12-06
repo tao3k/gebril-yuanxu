@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: Configuration-System Research Agenda
 #+language: en
 #+date: [2026-10-17]
-#+property: STATUS research-agenda-independent-dossiers-not-complete
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE research-agenda-independent-dossiers-not-complete
 
 * Research question
 

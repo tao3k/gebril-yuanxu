@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 21.03 devenv: Maintainer Responsibilities Behind the Small User Interface
 #+language: en
 #+property: DOCUMENT_ID 21.03
-#+property: STATUS analysis-of-existing-service-study-no-new-execution
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE analysis-of-existing-service-study-no-new-execution
 
 * Question and evidence owner
 

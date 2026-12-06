@@ -1,14 +1,19 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #+title: 13.35 Weaver identities and package installation
 #+language: en
-#+property: STATUS modular-design-and-qualification
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE modular-design-and-qualification
 
 [[file:../13.35-haumea-and-poo-namespace-projection.org][13.35 index]]
 
 * Root-qualified Module identity: Lab and Weaver
 
-The native identities =agentic-ai-lab/modules/governance/interface= and
+The native identities =downstream-consumer/modules/governance/interface= and
 =hardenedlinux/weaver/scheme/governance/interface= are different. Both
 Interfaces may declare the relative name =governance=. A namespace mount
 does not rename the owner, and a same-named leaf in another root is not a
@@ -74,7 +79,7 @@ package checkout and keeps its existing local names:
 
 #+begin_src scheme
 (yuanxu!
-  :load-modules "modules" package: "github.com/tao3k/agentic-ai-lab"
+  :load-modules "modules" package: "github.com/tao3k/downstream-consumer"
   mode: explicit mount: Lab
   (governance)
   :load-modules "./scheme" mode: explicit mount: Weaver
@@ -87,7 +92,7 @@ Its existing =build.ss= owns the Cedar FFI compiler/linker options and the
 cross-language fixture library roots. The init build input boundary resolves
 declared =package:= checkouts through Gerbil, after existing prerequisites
 and before downstream output. It restores the caller path at each exit.
-Native imports admit the demanded Lab Cedar and loop-engine/control sources
+Native imports admit the demanded Lab Cedar and example-control-loop/control sources
 into the same build graph. Each imported source retains its original compiler
 identity and source checks. Module declarations, compiler library imports and
 external Rust/C prerequisites retain distinct owners.
@@ -108,7 +113,7 @@ checkout edit or installer replacement is used. The gate requires:
 
 | Boundary | Acceptance |
 |----------+-----------------|
-| Real specification | 40 targets, 4 selected declarations, zero business scopes. Lab contributes exactly 5 Governance roles, 1 Cedar library and 7 loop-engine/control libraries. |
+| Real specification | 40 targets, 4 selected declarations, zero business scopes. Lab contributes exactly 5 Governance roles, 1 Cedar library and 7 example-control-loop/control libraries. |
 | A and B cold builds | Every compiler event and installed =.ssi= matches that specification |
 | Hot B | Zero compilation events |
 | Clean A | Only A's selected products removed; unrelated sentinel survives; B hashes unchanged |
@@ -128,8 +133,8 @@ released pins and native dependency-install acceptance remain separate gates.
 An independent native build used private source snapshots and the existing
 Gerbil prerequisite manifests. Its input search path contained compiled
 prerequisites and downstream output. The Lab checkout was resolved by the
-init package window. The native =gerbil pkg build github.com/tao3k/agentic-ai-lab=
-produced only =agentic-ai-lab/services=. Weaver's =gerbil build= then compiled
+init package window. The native =gerbil pkg build github.com/tao3k/downstream-consumer=
+produced only =downstream-consumer/services=. Weaver's =gerbil build= then compiled
 exactly the 40 targets above. The 13 Lab targets matched the native output
 interfaces. Hot =gerbil build= compiled zero targets, and the isolated
 business process consumed the selected products successfully. The final

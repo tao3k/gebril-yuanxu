@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -27,7 +31,7 @@ proofs without reimplementing the upstream =gerbil-poo= fixed-point algebra.
 
 * Decision
 
-This RFC stabilizes =agentic-ai-lab.lean-declaration-closure.v1= only.
+This RFC stabilizes =downstream-consumer.lean-declaration-closure.v1= only.
 Runtime-watchdog binding, memory attribution, phase timing, and bounded proof-root
 selection are backward-compatible v1 refinements.  They do not authorize a v2
 schema, a second closure identity, or a competing proof-transport path.
@@ -89,7 +93,7 @@ runtime-watchdog separation, and Lean proof map are specified independently in
 
 This split is normative: progress, deterministic budget, runtime watchdog, and
 recovery authority remain separate evidence owners.  The refinement remains on
-=agentic-ai-lab.lean-declaration-closure.v1=.
+=downstream-consumer.lean-declaration-closure.v1=.
 
 * Progress classification coherence
 

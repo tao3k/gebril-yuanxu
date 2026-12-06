@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.38 Config Languages 37: Shared Value Types and Private Domain Contracts
 #+property: DOCUMENT_ID 11.38
-#+property: STATUS source-reviewed-design-only-no-loader
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE source-reviewed-design-only-no-loader
 
 * Problem: String and object shape are not domain types
 

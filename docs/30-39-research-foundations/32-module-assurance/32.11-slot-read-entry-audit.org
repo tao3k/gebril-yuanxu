@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.11 POO read entries and the production guard removal gate
 #+language: en
 #+property: DOCUMENT_ID 32.11
-#+property: STATUS qualification-blocked
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE qualification-blocked
 #+date: [2026-10-18]
 
 * Decision

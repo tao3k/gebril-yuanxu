@@ -1,10 +1,15 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
+#+TITLE: 10.06.86 Doom Emacs Core Module Boundary Research
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 * 10.06.86 Doom Emacs Core Module Boundary Research
 ** 10.06.86.10 Purpose
-This note is the current Doom Emacs calibration document for =agentic-ai-lab='s module
+This note is the current Doom Emacs calibration document for =downstream-consumer='s module
 system.  It is intentionally more concrete than the short module-system design
 summary.  Agents should read this document before changing module kernel,
 factor, plugin, macro, or fixture semantics.
@@ -16,7 +21,7 @@ model:
 - what Doom exposes as user-facing module and feature selection;
 - how macros make authoring concise without being the semantic owner;
 - how diagnostics and sync commands keep the module graph operable;
-- how =agentic-ai-lab= should map those lessons into Gerbil POO values and
+- how =downstream-consumer= should map those lessons into Gerbil POO values and
   functional composition.
 
 ** 10.06.86.20 Evidence Snapshot
@@ -116,7 +121,7 @@ The important part is where ownership changes:
 - operations own reconciliation and diagnostics;
 - runtime/editor behavior is the final consumer, not the module definition.
 
-The equivalent =agentic-ai-lab= shape should be:
+The equivalent =downstream-consumer= shape should be:
 
 #+begin_src text
 use-module / use-composition declaration
@@ -163,7 +168,7 @@ a working system.  They select modules and flags.  They may extend through
 documented surfaces.  They do not rebuild the loader, registry, package sync, or
 diagnostic model per configuration.
 
-For =agentic-ai-lab=, this means every serious module must have a closed kernel.  The
+For =downstream-consumer=, this means every serious module must have a closed kernel.  The
 kernel is not a convenience profile.  It is the contract that makes a module
 remain one thing across user profiles, plugin extensions, runtime projections,
 and test fixtures.
@@ -179,7 +184,7 @@ Useful feature properties:
 - it is known to diagnostics;
 - it does not require users to override core mechanics.
 
-For =agentic-ai-lab= this maps to public module factors:
+For =downstream-consumer= this maps to public module factors:
 
 - public factors are declared by the module owner;
 - public factors have defaults and validation;
@@ -199,7 +204,7 @@ The Doom lesson is that package and module extension behavior becomes robust
 only when the system knows how to sync, diagnose, and contextualize it.  Merely
 allowing users to run arbitrary code is not a module system.
 
-For =agentic-ai-lab= a plugin should:
+For =downstream-consumer= a plugin should:
 
 - attach to a declared extension slot;
 - publish capability and projection contracts;
@@ -218,9 +223,9 @@ The plugin should not:
 
 ** 10.06.86.70 What Macros Should Learn From Doom
 Doom uses macros because a large Lisp-family system needs a compact authoring
-surface.  =agentic-ai-lab= should copy the discipline, not the exact syntax.
+surface.  =downstream-consumer= should copy the discipline, not the exact syntax.
 
-Good macro properties for =agentic-ai-lab=:
+Good macro properties for =downstream-consumer=:
 
 - a macro has one owner and one authoring purpose;
 - expansion produces ordinary Gerbil bindings, POO descriptors, profile values,
@@ -258,7 +263,7 @@ functional values.  It is not the owner of the runtime.
 | Macro helpers | Gerbil declarative/procedural macros | Macros compress authoring and expand into normal POO/functional values. |
 
 ** 10.06.86.90 Agent Decision Procedure
-When an Agent changes =agentic-ai-lab= module semantics, use this procedure:
+When an Agent changes =downstream-consumer= module semantics, use this procedure:
 
 1. Identify the module owner.
    If the change is generic mechanics, the owner is =src/module-system/*=.  If
@@ -308,7 +313,7 @@ Do not copy these Doom traits directly:
 - user configuration that can replace core registry mechanics;
 - terminology that exposes internal implementation pieces as user choices.
 
-=agentic-ai-lab= is a Scheme control plane for policy, composition, and runtime
+=downstream-consumer= is a Scheme control plane for policy, composition, and runtime
 projection.  It should absorb Doom's boundary discipline while staying
 POO, data-first, receipt-driven, and runtime-neutral.
 
@@ -349,7 +354,7 @@ The implementation implication is:
 
 ** 10.06.86.120 Relationship To Agent Framework Research
 This Doom research is not an agent-framework audit.  Its value for AgentTeams,
-AutoGen, CrewAI, LangGraph, OpenRath, and Codex-style role kernels is the
+AutoGen, example-crew-framework, example-graph-framework, OpenRath, and Codex-style role kernels is the
 module boundary:
 
 - keep the execution substrate generic;
@@ -386,7 +391,7 @@ This does not invent a second registry or tier system. It mirrors Doom's
 load paths, and profile-owned enablement. Agentic AI Lab keeps one descriptor,
 source-ref, ordering, and diagnostic model.
 
-The current =agentic-ai-lab= design still needs implementation-level checks for:
+The current =downstream-consumer= design still needs implementation-level checks for:
 
 - kernel-factor visibility: normal =use-module= should inherit kernels without
   exposing them as user-composed profiles;

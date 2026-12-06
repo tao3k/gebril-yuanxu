@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -13,13 +17,13 @@ The contribution exports its domain module interfaces. It owns neither a
 module-source object nor a second module list. Agentic AI Lab owns the trusted
 contribution registry:
 #+begin_src scheme
-(make-agentic-ai-lab-contribution-registry-entry
+(make-downstream-consumer-contribution-registry-entry
  'lambda-episteme
  "https://github.com/tao3k/lambda-episteme.git"
  "ab31bde9cbd09465798991bd91e3a8400f651d6e"
  "packages/lambda-episteme" "modules"
  '(decision-kind diataxis healthcare ontology))
-(make-agentic-ai-lab-contribution-registry-entry
+(make-downstream-consumer-contribution-registry-entry
  'lambda-aitia
  "https://github.com/tao3k/lambda-aitia.git"
  "9363bed3a50729cdfe08ceb5144c350eea6003b3"
@@ -29,7 +33,7 @@ contribution registry:
 
 Agentic AI Lab's default PackageSpec is the clean-image bootstrap: six stable
 framework entrypoints and zero catalog targets. =build.ss= imports only ASP's
-Build API because importing a =:agentic-ai-lab= loader before the package exists is a
+Build API because importing a =:downstream-consumer= loader before the package exists is a
 self-dependency that fails in a hermetic Bazel image. After bootstrap, module
 selection resolves through the ordered POO load path. Available
 =modules/<module-name>/interface.ss= roots remain catalog data, so adding
@@ -59,7 +63,7 @@ discovery to each direct =modules/<module-name>/= tree and therefore applies
 the same reader-runtime owner-import admission to contributor roles. Aggregate
 framework imports return the structured
 =yuanxu.module-owner-import-observation.v1= diagnostic and fail with
-=AGENTIC-AI-LAB-MODULE-E008= before a contribution reaches runtime compilation.
+=downstream-consumer-MODULE-E008= before a contribution reaches runtime compilation.
 The loader admits exactly the module's public =interface.ss=; Gerbil
 imports close over its internal
 roles before ASP =package-source-stage= hands the entrypoint to =std/make=.
@@ -77,7 +81,7 @@ embed the repository that provides the implementation.
 
 Agentic AI Lab constructs =module-source-collection= POO objects from registered or
 explicit roots. A =module-load-path= is an immutable POO composition of those
-collections. The default path contains =agentic-ai-lab-maintained=. The official
+collections. The default path contains =downstream-consumer-maintained=. The official
 contribution path adds Agentic AI Lab's trusted registry; Lambda itself adds no
 registry. Lookup stops at the first collection containing the module,
 so a caller needing private overrides constructs a path with its user source
@@ -214,7 +218,7 @@ lives under an owner namespace such as =profiles/tao3k/promotion.ss= and records
 its owner and feature set on the POO object.
 
 The root Agentic AI Lab contributor builder validates this shape before invoking ASP.
-Any other top-level =*.ss= file is rejected with =AGENTIC-AI-LAB-UI-E002= rather than
+Any other top-level =*.ss= file is rejected with =downstream-consumer-UI-E002= rather than
 silently compiled as an unclassified example. Each role directory is a separate
 observable ASP source stage. =init.ss= is loaded before discovered Modules,
 Profiles and Scenarios; =config.ss= closes the sequence. The child repository
@@ -233,7 +237,7 @@ exists. A new =types.ss=, =funs.ss=, standard leaf, or other Scheme source is
 automatically included in its owning module stage.
 
 Each stage uses the selected entrypoint's containing directory as =srcdir= and
-retains the full =agentic-ai-lab/<contribution>/modules/<name>= prefix. The adapter
+retains the full =downstream-consumer/<contribution>/modules/<name>= prefix. The adapter
 prints =source-stage-start= before invoking ASP and =source-stage-complete=
 afterward, with elapsed time and receipt count. This makes a cold or stalled
 module attributable without changing ASP or upstream =std/make=.
@@ -243,7 +247,7 @@ Contribution tests are a separate lane. Agentic AI Lab maps a selected
 recursively discovered =*-test.ss= files, or maps an exact test file to its own
 stage, and delegates currentness and compilation to =std/make=.
 The stage source is the selected file's directory and its install prefix retains
-the complete =agentic-ai-lab/<contribution>/t/...= namespace. This prevents the
+the complete =downstream-consumer/<contribution>/t/...= namespace. This prevents the
 repository root from shadowing compiled production dependencies and prevents a
 missing prefix from recompiling an unchanged file. No child PackageSpec,
 dependency parser, scheduler, or generated list of test files is introduced.

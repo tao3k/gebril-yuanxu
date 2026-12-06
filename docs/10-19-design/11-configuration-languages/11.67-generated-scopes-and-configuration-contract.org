@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.67 OpenTofu Generation 03: Concrete Generated Scopes and Configuration Contract
 #+property: DOCUMENT_ID 11.67
-#+property: STATUS runtime-scheme-design-only-not-installed
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE runtime-scheme-design-only-not-installed
 
 * Snapshots and Demands are derived, not user-maintained registries
 

@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -93,7 +97,7 @@ does not justify a new object, cache, scheduler, or conversion protocol.
 
 * Presentation V1 contract
 
-The loop-engine-only and workflow-CI-focused presentations SHALL:
+The example-control-loop-only and workflow-CI-focused presentations SHALL:
 
 - expose one public constructor each;
 - use =object<-fun= for the large data-keyed slot vocabulary;
@@ -114,7 +118,7 @@ and memory evidence. A green P50 with a red P95 remains a red gate and is
 reported as such.
 
 The =user-interface-presentation-batch-projection= Scenario fixes 20 samples
-and eight real loop-engine declarations. The first runtime =object<-fun=
+and eight real example-control-loop declarations. The first runtime =object<-fun=
 implementation recorded P50 =2.670049 ms= and P95 =23.614168 ms= under the
 existing 100 ms ceiling. The preceding artificial =.mix= split recorded P50
 =11.957884 ms= and P95 =115.020991 ms=, proving that inheritance without an

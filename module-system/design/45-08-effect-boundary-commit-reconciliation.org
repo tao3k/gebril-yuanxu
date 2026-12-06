@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -43,9 +47,9 @@ Current Agentic AI Lab source owners preserve the correct handoff boundary:
 
 | Source owner | Observed fact | What it proves |
 |-
-| =modules/memory-core/durable/store-operation.ss= | Runtime owner is =marlin-agent-core=; handoff records =runtime-executed #f=. | Agentic AI Lab plans and hands off operations; it does not claim execution. |
+| =modules/memory-core/durable/store-operation.ss= | Runtime owner is =external-agent-runtime=; handoff records =runtime-executed #f=. | Agentic AI Lab plans and hands off operations; it does not claim execution. |
 | =modules/memory-core/durable/store-operation-bridge.ss= | Store, graph, workflow, artifact, and sandbox operations are projected to handoff receipts. | Operation intent crosses an explicit boundary. |
-| =modules/loop-engine/runtime-intent.ss= | Runtime manifests remain =runtime-executed #f= and batch status is =not-executed=. | Scheme emits runtime intent rather than executing it. |
+| =modules/example-control-loop/runtime-intent.ss= | Runtime manifests remain =runtime-executed #f= and batch status is =not-executed=. | Scheme emits runtime intent rather than executing it. |
 | =t/durable-runtime-store-operation-test.ss= | Eight operation receipts and the Marlin handoff are checked as not executed. | The non-execution boundary is tested; runtime linearizability is not. |
 
 A qualifying Marlin runtime receipt MUST bind:
@@ -77,7 +81,7 @@ flowchart LR
 
 The current evidence state is =runtime-implementation-unobserved=. The formal
 contract is proved, while concrete runtime linearizability remains blocked on
-the =marlin-agent-core= owner and its durable arbitration receipt. Agentic AI Lab MUST
+the =external-agent-runtime= owner and its durable arbitration receipt. Agentic AI Lab MUST
 NOT close this gap by implementing a parallel Scheme arbiter or another POO
 library.
 

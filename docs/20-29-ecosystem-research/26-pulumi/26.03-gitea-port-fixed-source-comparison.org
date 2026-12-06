@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 26.03 Gitea/PostgreSQL Port Changes: Pulumi Source and Preview Boundaries
 #+language: en
 #+property: DOCUMENT_ID 26.03
 #+date: [2026-10-17]
-#+property: STATUS pinned-sdk-source-reviewed-no-engine-run
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE pinned-sdk-source-reviewed-no-engine-run
 
 * Version, references and evidence
 

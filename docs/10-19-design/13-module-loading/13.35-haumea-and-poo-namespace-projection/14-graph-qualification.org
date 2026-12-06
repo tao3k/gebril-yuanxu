@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: qualification-report
+:END:
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 13.35 Graph algorithm implementation and qualification Goal
 #+language: en
 #+date: [2026-11-08]
-#+property: STATUS active-goal
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE active-goal
 
 [[file:../13.35-haumea-and-poo-namespace-projection.org][13.35 index]] ·
 [[file:13-dynamic-graph-repair.org][Algorithm and proof contracts]]

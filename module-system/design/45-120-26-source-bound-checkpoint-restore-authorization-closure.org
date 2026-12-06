@@ -1,3 +1,8 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
+#+TITLE: Status
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -188,7 +193,7 @@ useful history, but its pre-fence owner digest is not a current-source receipt.
 | =independentlyClosedRestoreOwnersCompose= | 1 | 0.374 s |
 
 All seven roots produced
-=agentic-ai-lab.axle-exact-declaration-closure.v1= with =okay=true= against
+=downstream-consumer.axle-exact-declaration-closure.v1= with =okay=true= against
 the current owner source.  The receipt proves that a restore request and its
 authorization bind the same canonical root, runtime epoch, and active fence
 token; an epoch-only restore coordinate is not accepted.

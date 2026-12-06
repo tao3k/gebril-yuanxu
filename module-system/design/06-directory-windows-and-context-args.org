@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: Directory Windows and Shared Module Arguments
 #+language: en
 #+date: [2026-10-17]
-#+property: STATUS design-only-not-implemented
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE design-only-not-implemented
 
 * Purpose and decisions
 

@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 10.04 Designing the Module System: Interfaces, Context and Contributions
 #+language: en
 #+property: DOCUMENT_ID 10.04
 #+date: [2026-10-17]
-#+property: STATUS research-synthesis-no-syntax-or-implementation-freeze
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE research-synthesis-no-syntax-or-implementation-freeze
 
 * Object of design
 

@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.22 Selected Packages and Scenario Binding
 #+property: DOCUMENT_ID 12.22
 #+language: en
 #+date: [2026-10-17]
-#+property: STATUS source-audit-and-target-design-not-implemented
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE source-audit-and-target-design-not-implemented
 
 * Decision and evidence boundary
 
@@ -178,7 +183,7 @@ intent; that is a real UX defect, not a benefit of dynamic typing or POO.
 * Ecosystem comparison and acceptance questions
 
 The [[file:../../20-29-ecosystem-research/21-devenv/21.04-service-package-and-command-ownership.org][devenv/NixOS source comparison]] shows maintained package-to-process ownership.
-Our own [[file:../../../../devenv.nix][devenv.nix]] already derives Schema and engine from awsSchema, but exposes the
+Our own =devenv.nix= already derives Schema and engine from awsSchema, but exposes the
 collection through an environment variable and the engine as a package. It is a
 development configuration, not proof of an automatic Scheme Graph join. It also
 currently selects AWS only; it cannot silently satisfy the Null example.

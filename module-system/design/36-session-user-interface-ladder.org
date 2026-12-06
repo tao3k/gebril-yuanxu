@@ -1,3 +1,8 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
+#+TITLE: 10.06.36 Session User Interface Ladder
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -30,10 +35,10 @@ Users can now write:
   (session-graph custom-session-root custom-session-branch))
 #+end_src
 This expands to the existing POO object layer:
-- =agentic-ai-lab-session-chunk= for receipt rows;
-- =agentic-ai-lab-session-lineage= as a mixin prototype;
-- =agentic-ai-lab-session-default-placement= for report-only sandbox catalog resolution;
-- =agentic-ai-lab-session-value= for C4 composition of lineage and placement;
+- =downstream-consumer-session-chunk= for receipt rows;
+- =downstream-consumer-session-lineage= as a mixin prototype;
+- =downstream-consumer-session-default-placement= for report-only sandbox catalog resolution;
+- =downstream-consumer-session-value= for C4 composition of lineage and placement;
 - =agenticAiLabSessionGraphPresentation= for graph receipts.
 ** 10.06.36.30 Boundary
 The new syntax is intentionally small:

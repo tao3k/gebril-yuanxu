@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 10.07 Guestbook: JSON and Scheme Data to Contracted Domain Objects
 #+language: en
 #+property: DOCUMENT_ID 10.07
 #+date: [2026-10-17]
-#+property: STATUS design-only-runtime-json-api-source-inspected-no-new-adapter-implemented
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE design-only-runtime-json-api-source-inspected-no-new-adapter-implemented
 
 * Two layers and two independent sources of Contracts
 

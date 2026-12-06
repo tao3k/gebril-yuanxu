@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -272,7 +276,7 @@ Actual closure:
 * Verification receipt
 
 - Focused Lean module: 137 jobs passed.
-- Lean declaration closure: schema =agentic-ai-lab.lean-declaration-closure.v1=, 31 declarations, one owner module.
+- Lean declaration closure: schema =downstream-consumer.lean-declaration-closure.v1=, 31 declarations, one owner module.
 - Local Python verification: two deadline tests passed; safe local suite passed 70 tests with eight external gates deselected.
 - Whitespace validation: tracked diff and all four new owner-coverage artifacts passed =git diff --check=.
 - Bounded AXLE execution: owner-source extraction was cancelled at 39,999 ms and rejected with =axle-operation-deadline-exceeded=.

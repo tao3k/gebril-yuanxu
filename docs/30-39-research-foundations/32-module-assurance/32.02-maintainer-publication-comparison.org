@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.02 Maintainer Responsibilities: Contribution Coverage, Source Binding and Plan Applicability
 #+language: en
 #+property: DOCUMENT_ID 32.02
 #+date: [2026-10-17]
-#+property: STATUS source-backed-responsibility-comparison-unexecuted-upstream-adapters
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE source-backed-responsibility-comparison-unexecuted-upstream-adapters
 
 * Scope, fixed references and reading order
 

@@ -1,10 +1,15 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+title: 11.21 Config Languages 20: JsonSchema and Guestbook Role-File Design Review
 #+property: DOCUMENT_ID 11.21
 #+date: [2026-10-16]
-#+property: STATUS design-examples-not-runtime-files-no-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE design-examples-not-runtime-files-no-loader
 
 * Scope and target bindings
 

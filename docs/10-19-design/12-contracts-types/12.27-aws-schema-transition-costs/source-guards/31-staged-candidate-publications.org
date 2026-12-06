@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: Candidate Publication Support and Complete Graph Commit
 #+property: DOCUMENT_ID 12.27.44
 #+language: en
-#+property: STATUS source-read-qualified-capacity-open
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE source-read-qualified-capacity-open
 
 * Decision and semantic boundary
 

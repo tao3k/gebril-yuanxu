@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 10.10 Gitea/PostgreSQL: Runtime Module Binding and Effective Configuration
 #+language: en
 #+property: DOCUMENT_ID 10.10
-#+property: STATUS domain-design-with-implemented-core-boundary-in-10.13
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE domain-design-with-implemented-core-boundary-in-10.13
 #+date: [2026-10-17]
 
 * Domain implementation successor

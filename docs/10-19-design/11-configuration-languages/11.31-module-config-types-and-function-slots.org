@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,7 +9,8 @@
 #+property: DOCUMENT_ID 11.31
 #+date: [2026-10-16]
 #+filetags: :config-language:modules:config:types:nix:design:
-#+property: STATUS converged-design-only-not-implemented-no-loader
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE converged-design-only-not-implemented-no-loader
 
 * One runtime interface, distinct source responsibilities
 

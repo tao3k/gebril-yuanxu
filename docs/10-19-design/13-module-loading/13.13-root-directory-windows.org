@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 13.13 Root Init Directory Windows
 #+property: DOCUMENT_ID 13.13
 #+language: en
-#+property: STATUS implemented-bounded-windows-focused-qualification-no-runtime-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-bounded-windows-focused-qualification-no-runtime-loader
 
 * One repository selection
 

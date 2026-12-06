@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.12 MOP read records and source-bound admission
 #+language: en
 #+property: DOCUMENT_ID 32.12
-#+property: STATUS integrated-consumer-qualified
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE integrated-consumer-qualified
 #+date: [2026-10-18]
 
 * Ownership and source authority

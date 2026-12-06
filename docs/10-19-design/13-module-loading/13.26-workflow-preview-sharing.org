@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 13.26 Unified Preview Ownership: Closure, Diagnostics and Doctor
 
 * Architecture and complete refactor boundary
@@ -25,14 +29,14 @@ the one runtime modules slot; ordinary metadata passes over its list remain.
 #+begin_src scheme
 ;; Existing evaluation object:
 config: module
-modules: (agentic-ai-lab-module-closure (list config))
-module-ids: (agentic-ai-lab-module-names modules)
+modules: (downstream-consumer-module-closure (list config))
+module-ids: (downstream-consumer-module-names modules)
 ;; Phase order, projections and aggregate diagnostics also consume modules.
 
 ;; Existing doctor object:
 config: root-module
-evaluation: (agentic-ai-lab-module-evaluate config)
-doctor-report: (agentic-ai-lab-module-doctor/closed (.get evaluation modules))
+evaluation: (downstream-consumer-module-evaluate config)
+doctor-report: (downstream-consumer-module-doctor/closed (.get evaluation modules))
 module-ids: (.get evaluation module-ids)
 #+end_src
 
@@ -71,13 +75,13 @@ modules/workflow/scenario/configuration/module-runtime-presentation.ss.
 #+begin_src scheme
 ;; Inside the existing evaluation object:
 root-validation-receipts:
-(agentic-ai-lab-module-option-validation-receipts config)
+(downstream-consumer-module-option-validation-receipts config)
 validation-receipts:
-(agentic-ai-lab-module-append-projection
+(downstream-consumer-module-append-projection
   modules
   (lambda (current)
     (if (eq? current config) root-validation-receipts
-      (agentic-ai-lab-module-option-validation-receipts current))))
+      (downstream-consumer-module-option-validation-receipts current))))
 #+end_src
 
 The root is identified by actual object identity, not an invented name-to-result
@@ -99,10 +103,10 @@ Those views now depend on the workflow's runtime lexical config slot:
 #+begin_src scheme
 ;; Inside the existing workflow object:
 config: module
-runtime-module: (agentic-ai-lab-module-apply config)
-evaluation: (agentic-ai-lab-module-evaluate config)
-root-options: (agentic-ai-lab-module-option-configs config)
-option-schemas: (agentic-ai-lab-module-option-schemas config)
+runtime-module: (downstream-consumer-module-apply config)
+evaluation: (downstream-consumer-module-evaluate config)
+root-options: (downstream-consumer-module-option-configs config)
+option-schemas: (downstream-consumer-module-option-schemas config)
 root-validation-receipts: (.get evaluation root-validation-receipts)
 validation-receipts: (.get evaluation validation-receipts)
 #+end_src

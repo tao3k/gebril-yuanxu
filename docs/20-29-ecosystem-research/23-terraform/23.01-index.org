@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: index
+:END:
 #+title: 23.01 Terraform: Independent Module-System Research
 #+language: en
 #+property: DOCUMENT_ID 23.01
 #+date: [2026-10-17]
-#+property: STATUS pinned-source-audit-not-a-plan-or-deployment-receipt
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE pinned-source-audit-not-a-plan-or-deployment-receipt
 
 * Research purpose and result
 

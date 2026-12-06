@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 12.21 Scenario Execution and Configuration Validation
 #+property: DOCUMENT_ID 12.21
 #+language: en
-#+property: STATUS implementation-with-focused-qualification
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implementation-with-focused-qualification
 
 * Integration limit
 

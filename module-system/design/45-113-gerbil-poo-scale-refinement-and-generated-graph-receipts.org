@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: qualification-report
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -250,7 +254,7 @@ information.
 
 ** Current User Interface evidence versus target surface
 
-The four current User Interface cases — CrewAI, LangChain, LangGraph, and the
+The four current User Interface cases — example-crew-framework, example-chain-framework, example-graph-framework, and the
 tool-calling agent loop — all use the correct outer name
 ~use-composition~.  They still exercise the old clause-parser implementation:
 
@@ -265,8 +269,8 @@ For one selected aggregate Profile, the target needs no redundant ~compose~
 wrapper:
 
 #+begin_src scheme
-(use-composition crewai
-  (use-module crewai as crew
+(use-composition example-crew-framework
+  (use-module example-crew-framework as crew
     (profiles production)))
 #+end_src
 
@@ -277,7 +281,7 @@ pure value-level operation:
 (use-composition production-system
   (compose profiles
     base-profile
-    (use-module crewai as crew
+    (use-module example-crew-framework as crew
       (profiles production))
     observability-profile))
 #+end_src
@@ -423,7 +427,7 @@ is normalized before encoding.
 
 #+begin_src text
 $ op("semantic-preimage")(b) := (
-    "agentic-ai-lab/profile-bundle/semantic/v1",
+    "downstream-consumer/profile-bundle/semantic/v1",
     op("definition-id")(b.module),
     op("instance-id")(b.module),
     op("ordered-map")(op("revision-id"), b.profiles),
@@ -435,7 +439,7 @@ $ op("semantic-id")(b)
     := H(op("canonical-encode")(op("semantic-preimage")(b))) $
 
 $ op("activation-preimage")(b, g) := (
-    "agentic-ai-lab/profile-bundle/activation/v1",
+    "downstream-consumer/profile-bundle/activation/v1",
     op("semantic-id")(b),
     op("generation-id")(g),
 ) $
@@ -644,7 +648,7 @@ Local verification receipts:
 - local Lean environment — ~4.31.0~;
 - AXLE Python package — UV optional dependency ~axiom-axle~, resolved to
   ~1.4.0~ in this verification;
-- project AXLE entry — ~uv run --extra axle agentic-ai-lab-axle-verify FILE...~;
+- project AXLE entry — ~uv run --extra axle downstream-consumer-axle-verify FILE...~;
 - project AXLE entry self-validation — ~ScaleParametricModuleGraph~ accepted,
   request ~a51af5a9-e4e1-4a8b-ab13-7d8caf197fc8~; wrapper and focused test
   source pass Ruff;
@@ -806,7 +810,7 @@ semantic identity, but it is an explicit input to activation identity.
 
 #+begin_src text
 #let semantic-preimage(definition, instance, profiles, imports, capability) = (
-  domain: "agentic-ai-lab.profile-bundle.semantic.v1",
+  domain: "downstream-consumer.profile-bundle.semantic.v1",
   definition: definition,
   instance: instance,
   profiles: profiles,
@@ -815,7 +819,7 @@ semantic identity, but it is an explicit input to activation identity.
 )
 
 #let activation-preimage(semantic, generation) = (
-  domain: "agentic-ai-lab.profile-bundle.activation.v1",
+  domain: "downstream-consumer.profile-bundle.activation.v1",
   semantic: semantic,
   generation: generation,
 )
@@ -943,7 +947,7 @@ The semantic preimage has the following fixed positional schema:
   normalized-import-revisions,
   capability-contract,
 ) = (
-  "agentic-ai-lab/profile-bundle/semantic",
+  "downstream-consumer/profile-bundle/semantic",
   1,
   module-definition,
   module-instance,
@@ -953,7 +957,7 @@ The semantic preimage has the following fixed positional schema:
 )
 
 #let activation-v1(semantic-identity, generation-identity) = (
-  "agentic-ai-lab/profile-bundle/activation",
+  "downstream-consumer/profile-bundle/activation",
   1,
   semantic-identity,
   generation-identity,

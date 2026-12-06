@@ -1,10 +1,15 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 12.11 Platform Context, Configuration Evolution and Publication Currentness
 #+property: DOCUMENT_ID 12.11
 #+language: en
 #+date: [2026-10-17]
-#+property: STATUS local-core-coordinator-no-module-adapter-or-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE local-core-coordinator-no-module-adapter-or-loader
 
 * Purpose: keep the checked configuration and the published configuration together
 

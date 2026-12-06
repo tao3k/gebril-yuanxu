@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: index
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 12.01 Contracts and Types
 #+property: DOCUMENT_ID 12.01
 #+language: en
-#+property: STATUS local-public-and-json-schema-contracts-no-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE local-public-and-json-schema-contracts-no-loader
 
 * Current package-binding audit
 

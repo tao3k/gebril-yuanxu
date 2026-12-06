@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -66,9 +70,9 @@ interpreted by =user-composition=.
 The ordinary user surface remains flat:
 
 #+begin_src scheme
-(user-composition crewai-system
+(user-composition example-crew-framework-system
   (compose profiles
-    (use-module crewai production)))
+    (use-module example-crew-framework production)))
 #+end_src
 
 The responsibilities hidden by this concise selection remain observable
@@ -78,7 +82,7 @@ not erase semantics.
 The corresponding conceptual projection is:
 
 #+begin_example
-select(crewai, production)
+select(example-crew-framework, production)
   -> ProfileBundle
   -> low-level Profiles
   -> responsibility objects
@@ -466,11 +470,11 @@ The following alternatives are rejected:
 
 ** Case preservation
 
-- [ ] CrewAI preserves all declared Profiles and responsibilities.
-- [ ] LangChain preserves all declared Profiles and responsibilities.
-- [ ] LangGraph preserves all declared Profiles and responsibilities.
+- [ ] example-crew-framework preserves all declared Profiles and responsibilities.
+- [ ] example-chain-framework preserves all declared Profiles and responsibilities.
+- [ ] example-graph-framework preserves all declared Profiles and responsibilities.
 - [ ] Tool-calling preserves all declared Profiles and responsibilities.
-- [ ] LangGraph does not gain an implicit observability Profile.
+- [ ] example-graph-framework does not gain an implicit observability Profile.
 - [ ] Each ordinary case uses one aggregate Module selection.
 - [ ] Cross-case composition preserves instance and responsibility identity.
 
@@ -507,7 +511,7 @@ truth.
 - [[file:45-96-poo-module-authoring-and-thin-binding-macro-contract.org][45-96 - POO-Runtime Module Authoring and Thin Binding Macro Contract]]
 
 - [[file:44-current-project-programming-style.org][44 - Current Project Programming Style]]
-- [[file:45-85-poof-proof-adoption-and-agentic-ai-lab-correspondence-obligations.org][45-85 - POOF Proof Adoption and Agentic AI Lab Correspondence Obligations]]
+- [[file:45-85-poof-proof-adoption-and-downstream-consumer-correspondence-obligations.org][45-85 - POOF Proof Adoption and Agentic AI Lab Correspondence Obligations]]
 - [[file:45-89-poo-control-condition-decision-and-capability-algebra.org][45-89 - POO-Runtime Control Condition, Decision, and Capability Algebra]]
 - [[file:45-90-poo-control-policy-composition-priority-conflict-and-veto-resolution.org][45-90 - POO Control Policy Composition, Priority, Conflict, and Veto Resolution]]
 - [[file:45-91-control-policy-profile-projection-and-user-composition-interface.org][45-91 - Control Policy Profile Projection and User Composition Interface]]

@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.36 Config Languages 35: AWS Role Ownership and Final Scenario Admission
 #+property: DOCUMENT_ID 11.36
-#+property: STATUS design-only-not-executed-no-loader
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE design-only-not-executed-no-loader
 
 * Correction: data, objects and Contracts are separate responsibilities
 

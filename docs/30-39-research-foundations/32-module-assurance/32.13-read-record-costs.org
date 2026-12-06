@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.13 Read recording, replay and nested admission costs
 #+language: en
 #+property: DOCUMENT_ID 32.13
-#+property: STATUS work-counts-qualified-timing-exploratory
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE work-counts-qualified-timing-exploratory
 #+date: [2026-10-18]
 
 * Question and fixed controls

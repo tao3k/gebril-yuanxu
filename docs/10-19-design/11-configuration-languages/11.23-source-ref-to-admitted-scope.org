@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,7 +9,8 @@
 #+property: DOCUMENT_ID 11.23
 #+date: [2026-10-16]
 #+filetags: :config-language:module-system:publication:guestbook:design:
-#+property: STATUS proposed-link-protocol-no-implementation-no-loader
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE proposed-link-protocol-no-implementation-no-loader
 
 * Where the file actually is, and what users should see
 
@@ -152,9 +157,9 @@ Schema or mutate a registry. Runtime linking consumes the normalized publication
 yuanxu-load-modules is the single facade over these phases, not permission to
 collapse them into macro-time I/O.
 
-Do not treat the existing agentic-ai-lab-module constructor as a Type value. A type slot
+Do not treat the existing downstream-consumer-module constructor as a Type value. A type slot
 would need an actual admitted Type/Contract and a defined consumer; spelling
-/type: agentic-ai-lab-module/ does not provide that. ModulePublicationContract below
+/type: downstream-consumer-module/ does not provide that. ModulePublicationContract below
 checks the proposed normalized publication. Existing SemanticModuleContract has a
 different shape and cannot silently substitute for it.
 

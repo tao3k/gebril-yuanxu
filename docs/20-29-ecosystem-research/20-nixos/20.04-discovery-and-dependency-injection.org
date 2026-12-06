@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 20.04 NixOS Module Discovery and Dependency Injection
 #+language: en
 #+property: DOCUMENT_ID 20.04
 #+date: [2026-10-17]
-#+property: STATUS pinned-source-analysis-no-local-evaluation
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE pinned-source-analysis-no-local-evaluation
 
 * Research question and source boundary
 

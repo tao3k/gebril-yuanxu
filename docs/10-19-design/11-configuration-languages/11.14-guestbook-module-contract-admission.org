@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,14 +9,15 @@
 #+property: DOCUMENT_ID 11.14
 #+date: [2026-10-16]
 #+filetags: :config-language:modules:guestbook:contracts:design:
-#+property: STATUS design-only-no-module-or-loader-implementation
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE design-only-no-module-or-loader-implementation
 
 The public design name YuanxuObjectContract. follows the [[file:11.01-index.org][chapter naming policy]];
 its Core export rename is pending. This example does not introduce an alias.
 
 * Correct the abstraction boundary
 
-[[file:../../../../docs/10-19-design/10.08-config-languages/12-guestbook-schema-profile-plan-chain.org][Module 12]] inventories existing schema functions. Those are implementation
+=Module 12= inventories existing schema functions. Those are implementation
 owners, not the ordinary configuration interface. Publish the capability through
 a maintained JsonSchema module scope; Guestbook contributors consume that scope;
 application users consume Guestbook. A user changing an image must not decode a
@@ -25,10 +30,10 @@ but does not resolve an unbound module name from the filesystem.
 
 * What the existing module system actually does
 
-[[https://github.com/tao3k/agentic-ai-lab/blob/7ab549d060c98b9a0997f6f1879da3d0eec4b07d/src/authoring/module-source-collection.ss][yuanxu-load-modules]] accepts a source collection object and projects the
+[[https://github.com/tao3k/downstream-consumer/blob/7ab549d060c98b9a0997f6f1879da3d0eec4b07d/src/authoring/module-source-collection.ss][yuanxu-load-modules]] accepts a source collection object and projects the
 collection's conventional interface.ss SourceRefs. Collection discovery lists its
 module directories; a selected module can instead be located by key without
-projecting every interface. [[https://github.com/tao3k/agentic-ai-lab/blob/7ab549d060c98b9a0997f6f1879da3d0eec4b07d/src/authoring/source-registry.ss][User tree source policy]] independently names init.ss
+projecting every interface. [[https://github.com/tao3k/downstream-consumer/blob/7ab549d060c98b9a0997f6f1879da3d0eec4b07d/src/authoring/source-registry.ss][User tree source policy]] independently names init.ss
 and config.ss. These are source selection/discovery mechanisms, not evaluation
 of all implementation bodies or a raw path-to-lexical-binding macro.
 
@@ -57,7 +62,7 @@ slots, but an eager interface import can still load implementations. Startup,
 first-selected-schema cost and warm reuse require measured controls; naming a
 Lazy Loader does not prove fast startup for ten thousand modules.
 
-The [[file:../../../../docs/10-19-design/10.08-config-languages/14-directory-module-tree-design.org][typed directory/tree revision]] addresses this limitation directly: init.ss
+The =typed directory/tree revision= addresses this limitation directly: init.ss
 entry admission, hierarchical namespace projection and selected-demand boundaries.
 It is a proposed successor source protocol, not an implemented Loader change.
 

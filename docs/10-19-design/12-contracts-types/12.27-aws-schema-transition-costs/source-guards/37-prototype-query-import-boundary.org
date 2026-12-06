@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 12.27.50 Prototype Query Import Boundary And Declaration Qualification
 #+property: DOCUMENT_ID 12.27.50
 #+language: en
-#+property: STATUS sixteen-module-qualified-thousand-incomplete
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE sixteen-module-qualified-thousand-incomplete
 
 * Remove a construction dependency from a read-only operation
 

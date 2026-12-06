@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 10.08 Guestbook Construction: Runtime Contract Metadata, Bindings and Publication
 #+language: en
 #+property: DOCUMENT_ID 10.08
 #+date: [2026-10-17]
-#+property: STATUS concrete-design-listings-not-imported-compiled-or-runtime-validated
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE concrete-design-listings-not-imported-compiled-or-runtime-validated
 
 * Scope and source authority
 

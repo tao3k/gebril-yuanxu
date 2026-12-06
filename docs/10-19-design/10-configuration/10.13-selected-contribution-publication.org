@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 10.13 Core Selected Contribution Admission and Publication
 #+language: en
 #+property: DOCUMENT_ID 10.13
 #+date: [2026-10-17]
-#+property: STATUS implemented-current-core-source-tested-no-product-loader-integration
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-current-core-source-tested-no-product-loader-integration
 
 * Domain implementation successor
 

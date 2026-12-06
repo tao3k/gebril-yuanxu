@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,14 +9,15 @@
 #+property: DOCUMENT_ID 11.16
 #+date: [2026-10-16]
 #+filetags: :config-language:modules:contracts:design:
-#+property: STATUS complete-bounded-design-code-not-implemented-or-executed
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE complete-bounded-design-code-not-implemented-or-executed
 
 The public design name YuanxuObjectContract. follows the [[file:11.01-index.org][chapter naming policy]];
 its Core export rename is pending. This example does not introduce an alias.
 
 * Ownership and executable boundary
 
-This concretizes [[file:../../../../docs/10-19-design/10.08-config-languages/14-directory-module-tree-design.org][the directory/tree proposal]]. The public result is a POO
+This concretizes =the directory/tree proposal=. The public result is a POO
 object. The directory resolver performs filesystem I/O and source admission;
 Contracts validate the resulting immutable metadata. Directory projection must not
 invent another runtime object system or import module bodies during macro expansion.

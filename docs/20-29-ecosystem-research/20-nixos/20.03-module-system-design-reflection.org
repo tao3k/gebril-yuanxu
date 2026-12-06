@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 20.03 NixOS Module System: What Our Architecture Must Account For
 #+language: en
 #+property: DOCUMENT_ID 20.03
-#+property: STATUS analysis-of-existing-source-study-no-new-reproduction
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE analysis-of-existing-source-study-no-new-reproduction
 
 * Question and evidence owner
 

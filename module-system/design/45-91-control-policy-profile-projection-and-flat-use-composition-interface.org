@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -121,7 +125,7 @@ The author may:
 - construct a new higher-order Profile that contributes the policy.
 
 The advanced interface is the POO interface adopted through
-[[file:45-85-poof-proof-adoption-and-agentic-ai-lab-correspondence-obligations.org][45-85]].
+[[file:45-85-poof-proof-adoption-and-downstream-consumer-correspondence-obligations.org][45-85]].
 It is not a second policy DSL.
 
 Executable examples of that advanced path must wait until the exact
@@ -649,7 +653,7 @@ Implementation may begin only when:
 * References
 
 - [[file:44-current-project-programming-style.org][44: current project programming style]]
-- [[file:45-85-poof-proof-adoption-and-agentic-ai-lab-correspondence-obligations.org][45-85: POOF proof adoption and Agentic AI Lab correspondence obligations]]
+- [[file:45-85-poof-proof-adoption-and-downstream-consumer-correspondence-obligations.org][45-85: POOF proof adoption and Agentic AI Lab correspondence obligations]]
 - [[file:45-86-poo-conservative-extension-criterion-and-cross-module-obligations.org][45-86: POO conservative-extension criterion]]
 - [[file:45-89-poo-control-condition-decision-and-capability-algebra.org][45-89: POO control object algebra]]
 - [[file:45-90-poo-control-policy-composition-priority-conflict-and-veto-resolution.org][45-90: control-policy resolution]]
