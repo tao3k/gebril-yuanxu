@@ -918,7 +918,24 @@
             (delete-duplicates/hash filtered from-end?: #t))
           (delete-duplicates/hash
             (append explicit-roots (foldr append '() (map mount-roots command-mounts))))))
+      (def (selected-interface-path id)
+        (using (id : :symbol)
+          (let* ((row (decision-row id))
+                 (window (key-window id))
+                 (local-id (key-name id))
+                 (owner-root (if row (row-root row) (if window (window-root window) root-path)))
+                 (declared (and row (.ref row 'source-root)))
+                 (module-dir
+                  (if declared
+                    (path-expand declared (path-directory init-path))
+                    (foldl (lambda (part dir) (path-expand part dir))
+                           owner-root (source-parts local-id)))))
+            (path-expand "interface.ss" module-dir))))
       (.o generation: generation-value module-ids: selected-values selected: selected-values
+          ;; Pure path projection for selected modules: avoids eager directory
+          ;; snapshots, style-policy validation and sources-hash registration.
+          selected-interface-paths:
+          (map (lambda (id) (cons id (selected-interface-path id))) selected-values)
           loader-roots:
           (cond
            (build-selection (command-roots))

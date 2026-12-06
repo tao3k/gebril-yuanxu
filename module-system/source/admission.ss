@@ -20,7 +20,11 @@
                  SourceInspectionPolicy. yuanxu-module-owner-import-datum-observations)
         (only-in :tao3k/yuanxu/module-system/authoring/admission
                  call-with-module-authoring-read-scope
+                 yuanxu-module-authoring-role
                  yuanxu-module-authoring-source-admit)
+        (only-in :tao3k/yuanxu/module-system/authoring/form-classes
+                 yuanxu-role-form-class-mode yuanxu-role-form-diagnostics
+                 yuanxu-role-file-diagnostics)
         (only-in :tao3k/yuanxu/module-system/authoring/roles make-default-module-authoring-profile
                  ModuleAuthoringProfileContract))
 (export yuanxu-module-required-role-files yuanxu-module-allowed-entrypoint-roles
@@ -68,9 +72,21 @@
            datums)
     #t #f)))
 
+;; A library reference to this Module's own role ends with its parent
+;; directory and name, for example "profiles/sandbox/interface". The bare Module
+;; name is not enough: a Profile named sandbox may import the unrelated
+;; modules/sandbox/interface without reversing any role dependency.
+(def (yuanxu-module-qualified-name module-name module-root)
+  (let* ((root (path-strip-trailing-directory-separator module-root))
+         (parent (path-strip-directory
+                  (path-strip-trailing-directory-separator (path-directory root)))))
+    (string-append parent "/"
+                   (if (symbol? module-name) (symbol->string module-name) module-name))))
+
 (def (yuanxu-module-dependency-direction-validate! module-name module-root read-datums)
   (using ((module-root : :string) (read-datums : :procedure))
-    (let ((layers '((types objects func config interface build)
+    (let ((qualified-name (yuanxu-module-qualified-name module-name module-root))
+          (layers '((types objects func config interface build)
                   (func objects config interface build)
                   (objects config interface build)
                   (config interface build)
@@ -86,7 +102,7 @@
              (for-each
               (lambda (forbidden-role)
                 (when (yuanxu-module-top-form-references-role?
-                       datums 'import module-name
+                       datums 'import qualified-name
                        (symbol->string forbidden-role))
                   (error "YUANXU-MODULE-E007 reversed module role dependency"
                          module-name source-role forbidden-role)))
@@ -135,6 +151,25 @@
     (call-with-current-slot-reads reads void))
   value))
 
+(def (yuanxu-module-role-form-validate! interface module-name role path datums)
+  ;; report mode keeps placement as evidence; enforce mode refuses it.
+  (let (role-object (yuanxu-module-authoring-role interface role))
+    (when (eq? (yuanxu-role-form-class-mode role-object) 'enforce)
+      (let (diagnostics (yuanxu-role-form-diagnostics interface role-object datums))
+        (unless (null? diagnostics)
+          (error "YUANXU-MODULE-E010 role contains forms outside its responsibility"
+                 module-name role path (car diagnostics)))))))
+
+(def (yuanxu-module-role-file-validate! interface module-name module-root)
+  (let (func-role (yuanxu-module-authoring-role interface 'func))
+    (when (eq? (yuanxu-role-form-class-mode func-role) 'enforce)
+      (let (diagnostics
+            (yuanxu-role-file-diagnostics interface func-role
+              (lambda (file) (and (module-source-type (path-expand file module-root)) #t))))
+        (unless (null? diagnostics)
+          (error "YUANXU-MODULE-E011 function role file name is not canonical"
+                 module-name module-root (car diagnostics)))))))
+
 (def (yuanxu-module-role-authoring-validate! policy module-name module-root reader read-datums)
   ;; Interface creation validates the authoring Profile and its child roles.
   ;; Their temporary evidence belongs to the SAME region as datum dispatch.
@@ -161,14 +196,17 @@
               (module-source-measure-operation 'source-authoring-role
                 (lambda ()
                   (yuanxu-module-authoring-source-admit
-                    interface (if (eq? role 'func) 'funs role) (read-datums path)))))
+                    interface role (read-datums path)))))
             (unless accepted?
               (error "YUANXU-MODULE-E009 role violates Interface authoring Contract"
-                     module-name role path diagnostic)))
+                     module-name role path diagnostic))
+            (yuanxu-module-role-form-validate!
+              interface module-name role path (read-datums path)))
           (filter
             (lambda (role)
               (reader (path-expand (module-role-file role) module-root) #f))
-            yuanxu-module-allowed-entrypoint-roles)))))))
+            yuanxu-module-allowed-entrypoint-roles))
+        (yuanxu-module-role-file-validate! interface module-name module-root))))))
 
 
 (def (yuanxu-module-source-admit! policy module-name module-root reader)
@@ -266,7 +304,7 @@
          (profile (.ref policy 'authoring)))
     (append (list policy profile (.ref policy 'source-policy))
         (filter object?
-          (map (cut .ref profile <>) '(executor types objects funs config interface build))))))
+          (map (cut .ref profile <>) '(executor types objects func syntax config interface build))))))
 (def default-style-policy-current
   (module-source-object-policy (module-source-style-policy-support)))
 (def (module-source-style-policy-current?) => :boolean

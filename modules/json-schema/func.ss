@@ -9,8 +9,10 @@
         (only-in "json-schema-normalize.ss" yuanxu-json-schema-normalize)
         (only-in "json-schema-receipt.ss" yuanxu-json-schema->contract-artifact yuanxu-json-schema-contract-artifact?)
         (only-in "json-schema-validate.ss" yuanxu-json-schema-contract-artifact-validate)
-        (only-in "json-schema-contract.ss" yuanxu-json-schema->contract))
-(export read-schema normalize-schema compile-schema schema-contract validate-schema)
+        (only-in "json-schema-contract.ss" yuanxu-json-schema->contract)
+        (only-in "json-proto.ss" json-proto json-proto-at json-proto-datum json-proto-text))
+(export read-schema normalize-schema compile-schema schema-contract validate-schema
+        json-proto json-proto-at json-proto-datum json-proto-text)
 (bind-deferred-interfaces "./json-schema-source.ss")
 
 (def schema-reader

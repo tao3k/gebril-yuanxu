@@ -26,6 +26,8 @@
         (only-in :tao3k/yuanxu/module-system/source/role-forms module-feature-interface? module-build-role-kind module-build-declaration?)
         :tao3k/yuanxu/module-system/source/admission
         :tao3k/yuanxu/module-system/source/preparation
+        (only-in :tao3k/yuanxu/module-system/source/role-preludes
+                 current-yuanxu-role-preludes yuanxu-synthesized-role-prelude-path?)
         (only-in :tao3k/yuanxu/module-system/source/build-binding
                  current-module-build-resolver current-module-build-phase? current-module-ffi-build)
         (only-in :tao3k/yuanxu/module-system/source/deferred-declaration
@@ -773,6 +775,14 @@
                (def context (import-wrapper resolved reload?))
                (when (equal? resolved interface-wrapper) (set! interface-context context))
                context)))
+          ((and resolved (yuanxu-synthesized-role-prelude-path? resolved))
+           (module-source-measure-operation 'reader-wrapper-expansion
+             (lambda ()
+               ;; Core-synthesized per-role prelude for this selection epoch.
+               ;; Keep publication-import active so its selected-module imports
+               ;; resolve through the same source/compiled admission boundary.
+               (parameterize ((current-expander-module-import publication-import))
+                 (core-import-module resolved reload?)))))
           ((and resolved (string=? (path-extension resolved) ".ss"))
            (module-source-measure-operation 'reader-source-import
              (lambda () (source-context resolved reload?))))
@@ -872,14 +882,17 @@
                    (release-reader-expansions! completed)
                    value))))
            (lambda () (when created? (remove-reader-tree directory))))))
+       (def publication-role-preludes (current-yuanxu-role-preludes))
        (def (with-module-sources action)
          ;; Gerbil resolves symbolic imports before the reader's import hook.
          ;; Declared windows supply missing source for both publication and
-         ;; deferred role reads while preserving the prerequisite order.
+         ;; deferred role reads while preserving the prerequisite order and
+         ;; the owning selection epoch's collected role-preludes.
          (using (action : :procedure)
-           (if source-tree
-           (call-with-build-source-fallbacks (.ref source-tree 'package-roots) action)
-           (action))))
+           (parameterize ((current-yuanxu-role-preludes publication-role-preludes))
+             (if source-tree
+               (call-with-build-source-fallbacks (.ref source-tree 'package-roots) action)
+               (action)))))
        (def (resolve-values path names (role? #t))
          (using ((path : :string) (names : :list) (role? : :boolean))
            (with-module-sources (lambda () (resolve-values/in-context path names role?)))))

@@ -49,6 +49,7 @@
     "module-system/source/build-binding.ss"
     "module-system/source/module-prelude.ss"
     "module-system/source/config-prelude.ss"
+    "module-system/source/role-preludes.ss"
     "module-system/authoring/import-policy.ss"
     "types/facts.ss"
     "modules/json-schema/json-schema-receipt.ss"

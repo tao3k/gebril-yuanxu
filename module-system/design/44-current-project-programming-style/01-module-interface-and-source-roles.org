@@ -112,6 +112,10 @@ current. Never remove those checks while simplifying a scope declaration.
 
 * Pending design revision: published Module role shell
 
+The measured role misuse and the proposed executable role contract are in
+[[file:../169-source-role-responsibility-audit.org][169 Source-Role Responsibility Audit]]. It also records that Core admits
+=func.ss= while this module writes =funs.ss=.
+
 The [[file:../01-source-roles.org][Core Module source-role design]] specifies a stronger target for published
 reusable Modules: required types.ss (Types/Contracts), objects.ss and interface.ss,
 with config.ss, func.ss and build.ss optional. interface may assemble the detailed public

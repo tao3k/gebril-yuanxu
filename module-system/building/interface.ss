@@ -6,6 +6,7 @@
                  call-with-build-input-path call-with-build-source-fallbacks package-build-script-path
                  package-library-prefix register-module-build-source!)
         (only-in :tao3k/yuanxu/module-system/source/role-forms module-init-build-roots)
+        (only-in :tao3k/yuanxu/module-system/source/role-preludes yuanxu-selected-graph-role-preludes)
 
         (only-in :tao3k/yuanxu/module-system/source/build-binding
                  current-module-ffi-build current-module-build-selection)
@@ -490,6 +491,7 @@
   (def exports
     (.o build: (prepare-build package-build-roots)
         std-make-spec: (build-spec build)
+        role-preludes: (yuanxu-selected-graph-role-preludes (.get (selected!) selected-graph))
         .make-spec-for:
         (lambda ((module-ids '()) mounts: (mount-names '()) package-roots?: (package-roots? #f))
           (build-spec (prepare-selection module-ids mount-names package-roots?)))

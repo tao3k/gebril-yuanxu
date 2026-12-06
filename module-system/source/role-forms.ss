@@ -95,7 +95,7 @@ prelude: :gerbil/core
                            (substring name (+ separator 1) (string-length name)))
             name)
           ".exports")))))
-(def yuanxu-module-allowed-entrypoint-roles '(types objects func config interface build))
+(def yuanxu-module-allowed-entrypoint-roles '(types objects func syntax config interface build))
 (def (module-role-file (role : :symbol))
   (string-append (symbol->string role) ".ss"))
 (def yuanxu-module-required-role-files

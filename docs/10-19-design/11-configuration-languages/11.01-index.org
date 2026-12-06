@@ -300,3 +300,7 @@ scope. Loader implementation is excluded.
 - [[file:11.71-functional-kernel-alignment.org][71 Functional Kernel Ownership and Funflow Alignment]]:
   corrects the incomplete migration claim and distinguishes functional semantics,
   Ops interpretation, real domain consumers and still-unqualified runtime parity.
+- [[file:11.72-layered-configuration-json-layers-and-final-admission.org][72 Layered Configuration, JSON Layers and Final Admission]]:
+  three authoring layers over one carrier, =.def= composition versus
+  =.new/checked= admission, the audited Record/JSON facts, a configuration
+  Contract standard, the proposed =json-proto= and user cases.

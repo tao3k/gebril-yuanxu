@@ -13,7 +13,7 @@
                  make-semantic-module))
 (export SemanticModule. ModuleSourceRole.
         ModuleAuthoringProfile. ModuleAuthoringExecutor.
-        TypesSourceRole. ObjectsSourceRole. FunsSourceRole.
+        TypesSourceRole. ObjectsSourceRole. FuncSourceRole. SyntaxSourceRole.
         ConfigSourceRole.
         InterfaceSourceRole. BuildSourceRole.
         SemanticModuleContract
@@ -27,11 +27,21 @@
 (def ModuleAuthoringExecutor.
   (.o identity: 'module-authoring/default-executor))
 
-(def (yuanxu-module-source-role identity-value recommended-forms-value forbidden-slot-verbs-value forbidden-root-forms-value freedom-value)
+;;; admitted-form-classes names the top-level form classes (see
+;;; authoring/form-classes.ss) that the role may contain; #f leaves the role
+;;; unrestricted. form-class-mode is report (placement is advisory evidence)
+;;; or enforce (a form outside the role's responsibility refuses admission).
+;;; declared-form-classes maps a project declaration macro to the class of its
+;;; expansion, so generators can be placed instead of escaping classification.
+(def (yuanxu-module-source-role identity-value recommended-forms-value forbidden-slot-verbs-value forbidden-root-forms-value freedom-value
+                                admitted-form-classes: (admitted-classes-value #f))
   (using ((identity-value : :symbol) (recommended-forms-value : :list) (forbidden-slot-verbs-value : :list) (forbidden-root-forms-value : :list) (freedom-value : :symbol))
     (validate ModuleSourceRoleContract
     (.o (:: @ ModuleSourceRole.)
         identity: identity-value
+        admitted-form-classes: admitted-classes-value
+        form-class-mode: 'report
+        declared-form-classes: '()
         recommended-forms: recommended-forms-value
         forbidden-slot-verbs: forbidden-slot-verbs-value
         forbidden-root-forms: forbidden-root-forms-value
@@ -49,21 +59,31 @@
 (def TypesSourceRole.
   (yuanxu-module-source-role
    'types '(define-type def defstruct) '(add remove replace delete) '()
-   'open-with-boundary-contracts))
+   'open-with-boundary-contracts
+   admitted-form-classes:
+   '(module-shell type-declaration type-value native-struct function value)))
 (def ObjectsSourceRole.
   (yuanxu-module-source-role
    'objects '(.def .o .defgeneric defmethod) '(add remove replace delete) '()
-   'open-runtime-poo))
-(def FunsSourceRole.
+   'open-runtime-poo
+   admitted-form-classes: '(module-shell poo-declaration poo-value dispatch value)))
+(def FuncSourceRole.
   (yuanxu-module-source-role
-   'funs '(def lambda) '(add remove replace delete) '()
-   'open-pure-functions))
+   'func '(def lambda) '(add remove replace delete) '()
+   'open-pure-functions
+   admitted-form-classes: '(module-shell function value)))
+(def SyntaxSourceRole.
+  (yuanxu-module-source-role
+   'syntax '(defrules defsyntax) '(add remove replace delete) '()
+   'open-module-macros
+   admitted-form-classes: '(module-shell macro)))
 (def ConfigSourceRole.
   (yuanxu-module-source-role
    'config '(def .new .def .o use-module)
    '(add remove replace delete)
    '(stage graph loop prove handoff provider runtime)
-   'composition-only))
+   'composition-only
+   admitted-form-classes: '(module-shell poo-declaration poo-value value)))
 
 (def InterfaceSourceRole.
   (yuanxu-module-source-role
@@ -84,7 +104,8 @@
         executor: (.mix ModuleAuthoringExecutor.)
         types: TypesSourceRole.
         objects: ObjectsSourceRole.
-        funs: FunsSourceRole.
+        func: FuncSourceRole.
+        syntax: SyntaxSourceRole.
         config: ConfigSourceRole.
         interface: InterfaceSourceRole.
         build: BuildSourceRole.))

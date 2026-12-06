@@ -78,13 +78,14 @@
                       (def binding (make-module-source 'id 'mount))
                       (export binding))))))
        (when (ormap (lambda (mount)
-                      (memq mount '(tests std-make-spec admit-current))) mounts)
+                      (memq mount '(tests std-make-spec role-preludes admit-current))) mounts)
          (raise-syntax-error #f "mount conflicts with an init export" stx))
        (with-syntax
          ((exports-binding
             (datum->syntax (syntax ctx)
               (module-init-export-name (expander-context-id owner))))
           (make-spec-binding (datum->syntax (syntax ctx) 'std-make-spec))
+          (role-preludes-binding (datum->syntax (syntax ctx) 'role-preludes))
           (exports-base base-exports)
           (compiled-program (or program #'#f))
           (compiled-selection? (if program #'#t #'#f))
@@ -116,7 +117,13 @@
                (identifier-rules ()
                  (id (identifier? #'id)
                      (.ref exports-value 'std-make-spec))))
-             (export exports-binding make-spec-binding)
+             ;; Per-role prelude collection is projected symmetrically with
+             ;; std-make-spec from the same init-owned selection.
+             (defsyntax role-preludes-binding
+               (identifier-rules ()
+                 (id (identifier? #'id)
+                     (.ref exports-value 'role-preludes))))
+             (export exports-binding make-spec-binding role-preludes-binding)
              mount-export ...
              source-export-form ...
              ;; Runtime runtime modules have one result, not projection values.

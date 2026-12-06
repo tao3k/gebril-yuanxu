@@ -131,7 +131,7 @@
               (when (ormap (lambda (spec)
                              (and (string? spec)
                                   (member (path-strip-directory spec)
-                                    '("types.ss" "objects.ss" "config.ss" "func.ss"))))
+                                    '("types.ss" "objects.ss" "config.ss" "func.ss" "syntax.ss"))))
                            (cdar forms))
                 (error "explicit role imports use native expansion"))
               (loop (cdr forms)))

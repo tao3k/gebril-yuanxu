@@ -8,6 +8,7 @@
 (.def JsonSchema
   identity: 'json-schema
   tags: '(schema validation)
+  role-prelude: (.o config: '((only-in "./json-proto.ss" json-proto)))
   core:
   (.o scope-contract: JsonSchemaScopeContract
       exports: JsonSchemaScope)

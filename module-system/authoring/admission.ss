@@ -35,7 +35,7 @@
                  module-source-measure-operation)
         (only-in :tao3k/yuanxu/module-system/authoring/roles
                  ModuleAuthoringExecutor. ModuleSourceRole. ConfigSourceRole.
-                 TypesSourceRole. ObjectsSourceRole. FunsSourceRole.
+                 TypesSourceRole. ObjectsSourceRole. FuncSourceRole. SyntaxSourceRole.
                  InterfaceSourceRole. BuildSourceRole.))
 
 (export ModuleAuthoringAnalysisProtocol
@@ -488,7 +488,7 @@
 (def authoring-body-site (make-slot-cache 'body))
 (def authoring-primary-site (make-slot-cache '%direct-primary))
 (def stock-source-roles
-  (list TypesSourceRole. ObjectsSourceRole. FunsSourceRole.
+  (list TypesSourceRole. ObjectsSourceRole. FuncSourceRole. SyntaxSourceRole.
         ConfigSourceRole. InterfaceSourceRole. BuildSourceRole.))
 (def stock-role-policy-current?
   (module-source-object-policy

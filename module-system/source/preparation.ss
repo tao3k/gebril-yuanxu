@@ -21,6 +21,8 @@
         (only-in :tao3k/yuanxu/module-system/bootstrap/body-inclusion include-module-body)
         (only-in :tao3k/yuanxu/module-system/source/config-prelude)
         (only-in :tao3k/yuanxu/module-system/source/module-prelude)
+        (only-in :tao3k/yuanxu/module-system/source/role-preludes
+                 yuanxu-active-role-preludes yuanxu-role-prelude-for-role yuanxu-role-prelude-for-file)
         (only-in :std/list/list find)
         (only-in :std/io/tempfile call-with-temporary-directory make-temporary-file-name)
         (only-in :gerbil/runtime/gambit current-readtable)
@@ -425,7 +427,7 @@
                                  (cdr row))) deferred))))
           (append
            (if shared-prelude?
-             '(prelude: :tao3k/yuanxu/module-system/source/config-prelude)
+             (list 'prelude: (yuanxu-role-prelude-for-role (yuanxu-active-role-preludes) 'interface))
              (list 'prelude: (car compiler-info)))
            (list 'package: (substring id-text 0 (- (string-length id-text) (string-length suffix)))
                  'namespace: (caddr compiler-info)
@@ -580,11 +582,11 @@
           source-inputs: (cons (cons source-path text) (package-source-inputs packages))
           compiler-forms:
           (append (cond
-                    ((and (not tool?)
+                    ((and (not tool?) default-prelude?
                           (member (path-strip-directory source-path)
-                            '("types.ss" "objects.ss" "func.ss" "config.ss" "build.ss"))
-                          default-prelude?)
-                     '(prelude: :tao3k/yuanxu/module-system/source/module-prelude))
+                            '("types.ss" "objects.ss" "func.ss" "syntax.ss" "config.ss" "build.ss"))
+                          (yuanxu-role-prelude-for-file source-path))
+                     => (lambda (role-prelude) (list 'prelude: role-prelude)))
                     (prelude (list 'prelude: prelude))
                     (else '()))
                   (list 'package: (path-strip-trailing-directory-separator

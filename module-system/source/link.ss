@@ -16,6 +16,8 @@
         (only-in :tao3k/yuanxu/module-system/feature/scope
                  compose-module-features module-feature-scope-contract)
         :tao3k/yuanxu/module-system/source/preparation
+        (only-in :tao3k/yuanxu/module-system/source/role-preludes
+                 current-yuanxu-role-preludes yuanxu-collect-context-role-preludes)
         :tao3k/yuanxu/module-system/source/directory
         (only-in :tao3k/yuanxu/module-system/source/reader-support call-with-publication-reads
                  merge-publication-root-segments)
@@ -317,30 +319,41 @@
            (unless (original-current? (.ref context 'generation))
              (error "stale module scope generation" (.ref context 'generation))))
          (.ref reader slot)))
+       (def collected-role-preludes #f)
+       (def (resolve-role-preludes!)
+         (unless collected-role-preludes
+           (set! collected-role-preludes
+                 (call-with-module-source-read-cache
+                   (lambda () (yuanxu-collect-context-role-preludes context)))))
+         collected-role-preludes)
+       (def (with-role-preludes thunk)
+         (parameterize ((current-yuanxu-role-preludes resolve-role-preludes!))
+           (thunk)))
        (def context
          (module-source-measure-operation 'directory-context
            (lambda ()
              (module-directory-context source
-               (lambda args (apply (reader-ref 'read) args))
+               (lambda args (with-role-preludes (lambda () (apply (reader-ref 'read) args))))
                publication-prepares-source?: #t build-selection: build-selection))))
        (def original-current? (.ref context 'current?))
        (.+ (link-module-context
         (.+ context (.o publication-inputs:
                        (lambda args (apply (reader-ref 'inputs) args))
                        publication-preparation:
-                       (lambda args (apply (reader-ref 'preparation) args))
+                       (lambda args (with-role-preludes (lambda () (apply (reader-ref 'preparation) args))))
                        current?: (lambda (generation)
                                   (when reader ((.ref reader 'admit-current)))
                                   (original-current? generation))))
         #f #f module-view #f #f
-        (lambda args (apply (reader-ref 'read-located) args)) original-current?
-        (lambda args (apply (reader-ref 'read-candidate) args))
+        (lambda args (with-role-preludes (lambda () (apply (reader-ref 'read-located) args)))) original-current?
+        (lambda args (with-role-preludes (lambda () (apply (reader-ref 'read-candidate) args))))
         (.ref context 'candidate-current?)
         (lambda (input (path #f))
           (and context-construction-intact? reader ((reader-ref 'metadata-state) input path)))
         (lambda ()
           (and context-construction-intact? reader ((reader-ref 'read-only-current?))))
-        (.ref context '%candidate-guard))
+        (.ref context '%candidate-guard)
+        resolve-role-preludes!)
          (.o .refresh:
            (lambda ()
              ;; A fresh directory graph owns selection, publication and every
@@ -358,7 +371,8 @@
                           (source-publications #f) (source-prepared #f) (read-located #f)
                           (location-current? #f) (candidate-read #f) (candidate-location-current? #f)
                           (input-metadata-state #f) (reader-read-only-current? #f)
-                          (directory-candidate-guard #f))
+                          (directory-candidate-guard #f)
+                          (role-prelude-resolver #f))
   (observe-link-stage 'context-admission
     (lambda () (admit-module-value! ModuleScopeContextContract context-value context-value)))
   (let ((cache (make-hash-table))
@@ -1012,10 +1026,16 @@
     ;; admit-current before publishing/using a Graph; cached slots are not live IO.
     (def (build-selected graph selection)
       (using (graph :~ object?)
-        (build-graph-producer
-        (list graph prepare with-source-metadata prepared-input-state
-          (make-linked-prepared-guards graph
-            (cut with-prepared-guards graph selection <> <> <> <> <>))))))
+        (let (run
+              (lambda ()
+                (build-graph-producer
+                  (list graph prepare with-source-metadata prepared-input-state
+                    (make-linked-prepared-guards graph
+                      (cut with-prepared-guards graph selection <> <> <> <> <>))))))
+          (if role-prelude-resolver
+            (parameterize ((current-yuanxu-role-preludes role-prelude-resolver))
+              (run))
+            (run)))))
     (def (module-leaf id)
       (using (id : :symbol)
         (or (hash-get leaves id)

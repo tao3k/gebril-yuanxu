@@ -23,7 +23,7 @@
 (def (exercise weak)
   (do ((index 0 (1+ index))) ((= index 100))
     (let* ((datum `(def (sample x) (quote ,(make-u8vector 65536 0))))
-           (admission (yuanxu-module-authoring-admit-datum Interface 'funs datum)))
+           (admission (yuanxu-module-authoring-admit-datum Interface 'func datum)))
       (check-equal? (yuanxu-module-authoring-admission-accepted? admission) #t)
       (hash-put! weak datum #t)))
   (void))

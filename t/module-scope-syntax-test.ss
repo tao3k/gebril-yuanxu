@@ -168,7 +168,7 @@
         forbidden-forms: '() forbid-raw-behavior-hooks?: #f
         forbid-raw-query-initializers?: #f repair-operators: '() freedom: 'open)
       (.def (Authoring @ ModuleAuthoringProfile.)
-        executor: (.o) types: Role objects: Role funs: Role config: Role interface: Role)
+        executor: (.o) types: Role objects: Role func: Role syntax: Role config: Role interface: Role)
       (def Module
         (make-semantic-module
           (yuanxu-semantic-identity 'test 'funflow) Authoring

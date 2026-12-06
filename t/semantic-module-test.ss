@@ -32,7 +32,7 @@
 (def authoring
   (validate ModuleAuthoringProfileContract
     (.o (:: @ ModuleAuthoringProfile.) executor: (.o)
-        types: role objects: role funs: role
+        types: role objects: role func: role syntax: role
         config: role interface: role)))
 
 (def module-system-semantic-test
@@ -66,8 +66,8 @@
       (def admitted (yuanxu-contract-admit ModuleAuthoringProfileContract authoring context))
       (def children (.ref admitted 'responsibility-evidence))
       (check-equal? (.ref admitted 'accepted?) #t)
-      ;; Executor plus five Roles remain contextual children, not scalar receipts.
-      (check-equal? (length children) 6)
+       ;; Executor plus six Roles (incl. syntax) remain contextual children.
+      (check-equal? (length children) 7)
       (for-each
         (lambda (child)
           (check-equal? (eq? (.ref child 'context) context) #t)

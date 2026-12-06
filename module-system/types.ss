@@ -90,7 +90,8 @@
   (.o executor: SemanticObject
       types: ModuleSourceRoleContract
       objects: ModuleSourceRoleContract
-      funs: ModuleSourceRoleContract
+      func: ModuleSourceRoleContract
+      syntax: ModuleSourceRoleContract
       config: ModuleSourceRoleContract
       interface: ModuleSourceRoleContract))
 
