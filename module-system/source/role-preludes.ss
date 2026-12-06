@@ -403,12 +403,16 @@
                     (begin
                       (write `(import :gerbil/core
                                       :clan/poo/object
+                                      (only-in :tao3k/yuanxu/module-system/source/module-import-syntax
+                                               use-modules define-module-importer)
                                       ,@clauses
                                       (phi: +1 :gerbil/core)
                                       (phi: +2 :gerbil/core)) port)
                       (newline port)
                       (write `(export (except-out (import: :gerbil/core) object? make-object)
                                       (import: :clan/poo/object)
+                                      use-modules
+                                      define-module-importer
                                       ,@exported-syms
                                       (phi: +1 (import: :gerbil/core))
                                       (phi: +2 (import: :gerbil/core))

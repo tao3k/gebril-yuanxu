@@ -9,6 +9,7 @@ package: tao3k/yuanxu
 ;;; `prelude:` in `gerbil.pkg`) and explicitly import `:tao3k/yuanxu/lang` in
 ;;; the entry/declaration files that actually need Yuanxu forms.
 (import "./module-system/selection/init-syntax.ss"
+        "./module-system/source/module-import-syntax.ss"
         (only-in "./module-system/source/autoload-declarations.ss"
                  define-yuanxu-module-declaration yuanxu-module-declaration YuanxuLibraryModule)
         (only-in "./module-system/source/module-binding.ss" module-binding-value))
@@ -19,7 +20,9 @@ package: tao3k/yuanxu
         yuanxu-build-autoloads
         define-yuanxu-module-declaration
         yuanxu-module-declaration
-        YuanxuLibraryModule)
+        YuanxuLibraryModule
+        use-modules
+        define-module-importer)
 
 ;; A library entry can compile to a direct call into a deferred linked module.
 ;; Activate it before crossing that boundary. Gerbil's loader resolves its
