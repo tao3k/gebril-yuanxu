@@ -308,7 +308,7 @@ Existing source evidence:
 Still proposed: no-selection use-module, authoritative maintained defaults,
 slot-context instance naming, default-binding-to-Loader integration, recursive
 contract-driven construction and selected effective composition/admission.
-Current [[file:../../profile-composition/selection-syntax.ss][use-module syntax]] requires at least one exported Profile and otherwise
+Current [[file:../../profile-composition/profile-bundle.ss][Profile selection]] requires at least one exported Profile and otherwise
 uses Module identity as its default instance name; the new behavior is not an
 existing zero-argument overload. The internal explicit export lists below stand
 for owner-defined defaults and must be resolved on demand, not embedded as an
@@ -1212,7 +1212,7 @@ existing guarantees of .def, brace or validate.
 ** Evidence and qualification
 
 Inspected owners: [[file:../../types.ss][Contract/responsibility admission]],
-[[file:../../profile-composition/selection-syntax.ss][use-module]],
+[[file:../../profile-composition/profile-bundle.ss][profile-bundle]],
 [[file:../../profile-composition/profile-bundle.ss][Core composition]],
 =Bundle-to-Scenario root= and
 =current user Profiles=.

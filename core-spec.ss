@@ -104,8 +104,6 @@ prelude: :gerbil/core
     "module-system/projection/option-validation"
     "profile-composition/bindings"
     "profile-composition/profile-bundle"
-    "profile-composition/scope-declaration"
-    "profile-composition/selection-syntax"
     "syntax/path-slots"
     "module-system/observability/diagnostics"
     "composition/lineage"

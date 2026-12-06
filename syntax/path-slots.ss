@@ -4,10 +4,8 @@
 ;;; Bounded authoring syntax. The runtime object kernel keeps literal slot names.
 (import (prefix-in (only-in :clan/poo/object .o .def .o/ctx) runtime-)
         (prefix-in (only-in :clan/poo/brace @method) runtime-)
-        (only-in :tao3k/yuanxu/profile-composition/selection-syntax use-module)
         (only-in :tao3k/yuanxu/configuration/slot-origin source-object-slots)
-        (for-syntax :gerbil/expander
-                    :tao3k/yuanxu/profile-composition/scope-declaration))
+        (for-syntax :gerbil/expander))
 (export .def .o @method)
 
 (begin-syntax
@@ -81,14 +79,7 @@
     (and (identifier? operator) (free-identifier=? operator #'=>.+)))
 
   (def (lower-slot-assignment name value)
-    ;; Generated leaf slots have the same lexical source-binding constraints
-    ;; as ordinary slots. Keep one admission path for both forms.
-    (let ((bounded (bounded-module-use-parts value #'use-module)))
-      (when (and bounded (eq? (syntax-e name) (syntax-e (car bounded))))
-        (raise-syntax-error #f
-          "module source conflicts with lexical slot; use a distinct source binding (for example Funflow)"
-          (car bounded)))
-      (with-syntax ((name name) (value value)) #'(name value))))
+    (with-syntax ((name name) (value value)) #'(name value)))
 
   (def (lower-path-spec name tail dotted? leaf)
     (if dotted?

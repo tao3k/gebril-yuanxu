@@ -8,7 +8,6 @@
         (only-in :tao3k/yuanxu/ops/interface Ops)
         (only-in :tao3k/yuanxu/ops/types OpsScopeContract)
         (only-in :tao3k/yuanxu/module-system/interface yuanxu-load-modules)
-        (only-in :tao3k/yuanxu/profile-composition/selection-syntax use-module)
         (only-in :tao3k/yuanxu/observability/testing-case yuanxu-test-case))
 (export ops-module-publication-test)
 (def core-root (path-expand ".." (path-directory (this-source-file))))
@@ -22,9 +21,8 @@
         (lambda (directory)
           (let* ((marker (path-expand "started" directory))
                  (Operation
-                   (use-module Ops as ops
-                     (.o (:: @ (.get ops prototypes Script))
-                       command: (list "touch" marker)))))
+                   (.o (:: @ (.get Ops prototypes Script))
+                     command: (list "touch" marker))))
             (check-equal? (procedure? (.get Operation .run)) #t)
             (check-equal? (file-exists? marker) #f)
             (check-equal? (.get (.call Operation .run) status) 0)

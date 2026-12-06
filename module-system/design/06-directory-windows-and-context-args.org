@@ -51,7 +51,7 @@ changes; it is not a claim about the committed Core revision alone.
 | [[file:../source/declaration.ss][Publication declaration]] | Generates core.link; injects core.requires aliases into core.exports | The same arguments in objects/config/types/func, without role-specific patches |
 | [[file:../source/link.ss][Scope linking]] | Source/publication/scope admission, active-cycle rejection, generation-local caches | Cross-window identity and dependency-linked contextual role frames |
 | [[file:../source/selection.ss][Selected graph]] | Explicit-required-owner rejection, retained disable/feature decisions, existing Feature resolver | Package-provided built-ins distinct from selectable user owners |
-| [[file:../../profile-composition/selection-syntax.ss][use-module]] | Bounded alias and named Profile selection | Reassess convenience after args injection; do not confuse selection with loading |
+| [[file:../../profile-composition/profile-bundle.ss][yuanxu-select-module-profiles]] | Pure functional named Profile selection (retired =use-module= macro) | Direct POO scope bindings replace bounded alias macro |
 
 The current bounded use-module accepts an identifier for its scope argument.
 An expression such as (use-module (.get modules ops) as ops ...) is not supported.

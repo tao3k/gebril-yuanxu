@@ -37,7 +37,7 @@ projecting every interface. [[https://github.com/tao3k/downstream-consumer/blob/
 and config.ss. These are source selection/discovery mechanisms, not evaluation
 of all implementation bodies or a raw path-to-lexical-binding macro.
 
-[[file:../../../profile-composition/selection-syntax.ss][Bounded use-module]] expands to a hygienic lexical binding of the existing
+Historical bounded =use-module= (retired in favor of direct POO lexical bindings) expanded to a hygienic lexical binding of the existing
 scope via yuanxu-module-scope. [[file:../../../profile-composition/bindings.ss][That function]] checks object identity/shape and
 returns the object; it does not import a file, resolve a catalog name, force source
 slots or create admission evidence. Keep these responsibilities separate.

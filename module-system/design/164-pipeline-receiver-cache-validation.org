@@ -62,7 +62,7 @@ implemented by this change. Those integration and latency requirements remain.
 
 * Bounded scope plus path integration (2026-10-15)
 
-[[file:../../t/module-scope-syntax-test.ss][Nine bounded-scope cases]] now also exercise upstream Profile construction from
+Historical bounded-scope cases (=t/module-scope-syntax-test.ss=, retired with =use-module=) exercised upstream Profile construction from
 the same runtime scope's prototypes and downstream Scenario derivation from that
 scope, followed by all four path refinements after the parent checks are cached.
 They verify runtime source handle identity, alias scope/hygiene, single source/body

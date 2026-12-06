@@ -79,7 +79,7 @@
    admitted-form-classes: '(module-shell macro)))
 (def ConfigSourceRole.
   (yuanxu-module-source-role
-   'config '(def .new .def .o use-module)
+   'config '(def .new .def .o)
    '(add remove replace delete)
    '(stage graph loop prove handoff provider runtime)
    'composition-only
