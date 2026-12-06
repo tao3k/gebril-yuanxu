@@ -8,8 +8,7 @@ prelude: :gerbil/core
 ;; owned libraries. Gerbil resolves their imports when compiling. Selected
 ;; Module targets come from init.exports.
 (def core-spec
-  '("module-system/source/module-import-syntax"
-    "lang"
+  '("lang"
     "prelude"
     "core-spec"
     "ops/config"

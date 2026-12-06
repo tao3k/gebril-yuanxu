@@ -20,10 +20,10 @@
         yuanxu-role-file-diagnostics)
 
 (def module-shell-heads
-  '(import export declare include extern begin-foreign begin-annotation use-modules))
+  '(import export declare include extern begin-foreign begin-annotation))
 (def macro-heads
   '(defrules defrule defsyntax defsyntax-for-match defsyntax-case defsyntax-class
-    define-syntax define-syntax-rule begin-syntax define-module-importer))
+    define-syntax define-syntax-rule begin-syntax))
 (def dispatch-heads '(.defgeneric defgeneric .defmethod defmethod .defmethod-bundle))
 (def struct-heads '(defstruct defclass define-record-type))
 (def binding-heads '(def define def* define-values defvalues))
