@@ -7,4 +7,4 @@
  prelude: :tao3k/yuanxu/prelude
  depend:
  ;; Graph, protected reads and the unified MOP from Gerbil-POO.
- ("github.com/tao3k/gerbil-poo@ba99d2d70aa5ea65132edae2bd00a3044b64e4b8"))
+ ("github.com/tao3k/gerbil-poo@bec014339e2c3cf04ccffbfeadcfe9093b05c5b5"))
