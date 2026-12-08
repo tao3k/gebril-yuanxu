@@ -8,8 +8,10 @@
                  package-prelude-identity call-with-build-source-fallbacks)
         (only-in :tao3k/yuanxu/module-system/building/program-publication project-program-init)
         (only-in :gerbil/expander core-import-module core-resolve-library-module-path
-                 expander-context-id module-context-path import-module current-expander-compiling?)
-        (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module call-with-build-stage package-library-spec/source-context call-with-source-closure-registry)
+                 expander-context-id module-context? module-context-path import-module current-expander-compiling?)
+        (only-in :tao3k/yuanxu/module-system/building/source-closure
+                 for-each-build-module call-with-build-stage
+                 package-static-library-closure call-with-source-closure-registry)
         (only-in :tao3k/yuanxu/module-system/building/products build-output-directory
                  current-build-source-directory call-with-selected-output-lock
                  selected-output-source-directory artifact-files)
@@ -199,47 +201,59 @@
                      (lambda ()
                        (retained-build-entries retained root package-prefix graph-entries
                          programs?: #t capture: capture-retained))))))
-         ;; Expand actual native imports once. Keep explicit source objects and
-         ;; their constructor-issued state; only missing dependencies need new
-         ;; inputs, and no source-state procedure comes from an author field.
+         ;; Discover native import closure statically (O(V+E), zero full-body
+         ;; macro expansion unless an entry invokes a risky import macro).
          (additional-spec
-          (let* ((names (map (lambda (target) (if (string? target) target (cadr target))) retained))
-                 (source-prefix
-                   (string-append (path-strip-trailing-directory-separator (path-normalize root)) "/"))
-                 (program? (ormap (lambda (row) (and (pair? row) (eq? (car row) exe:))) retained)))
-            (def (local-source? context) => :boolean
-              (let (path (module-context-path context))
-                (if (and (string? path) (string=? (path-extension path) ".ss")
-                         (string-prefix? source-prefix (path-normalize path)))
-                  #t #f)))
-            (def seen (and program? (make-hash-table-eq)))
-            (def closure
-              (call-with-source-closure-registry
-                (lambda () (and program? #t))
-                (lambda ()
-                  (package-library-spec/source-context root (string->symbol package-prefix)
-                    (map (lambda (name) (string-append name ".ss")) names)
-                    void
-                    (lambda (context)
-                      (if (local-source? context) context
-                          (begin
-                            (when program?
-                              (for-each-build-module context
-                                (lambda (dependency)
-                                  (set! retained-contexts (cons dependency retained-contexts)))
-                                seen))
-                            #f)))))))
-            (filter
-              (lambda (name)
-                (and (not (member name names))
-                     ;; An inferred library row carries no options of its own.
-                     ;; Preserve explicit options on a target the Module owns.
-                     (not (and make-target-index
-                               (ormap (lambda (target)
-                                        (or (string? target) (eq? (car target) gxc:)))
-                                 (hash-ref make-target-index
-                                   (path-expand (string-append name ".ss") root) '()))))))
-              closure)))
+          (if (null? retained)
+            '()
+            (let* ((names (map (lambda (target) (if (string? target) target (cadr target))) retained))
+                   (program? (ormap (lambda (row) (and (pair? row) (eq? (car row) exe:))) retained))
+                   (pkg-sym (string->symbol package-prefix))
+                   (ext-roots (and program? (make-hash-table-eq))))
+              (def (resolve-local-package identity)
+                (let ((name (and (symbol? identity) (symbol->string identity))))
+                  (and name
+                       (or (eq? identity language) (string-prefix? identity-prefix name))
+                       (let* ((rel (if (eq? identity language) "prelude"
+                                     (substring name (string-length identity-prefix) (string-length name))))
+                              (p (path-normalize (path-expand (string-append rel ".ss") root))))
+                         (and (file-exists? p) (cons p #t))))))
+              (def closure
+                (call-with-source-closure-registry
+                  (lambda () (and program? #t))
+                  (lambda ()
+                    (let ((res
+                            (package-static-library-closure root pkg-sym
+                              (map (lambda (name) (string-append name ".ss")) names)
+                              resolve-local-package
+                              (lambda (_id _path _pay) (void))
+                              on-external!: (if ext-roots
+                                              (lambda (mod-sym) (hash-put! ext-roots mod-sym #t))
+                                              void))))
+                      (when ext-roots
+                        (let ((ext-seen (make-hash-table-eq)))
+                          (hash-for-each
+                            (lambda (mod-sym _present)
+                              (let ((ctx (with-catch (lambda (_) #f)
+                                           (lambda () (core-import-module mod-sym)))))
+                                (when (module-context? ctx)
+                                  (for-each-build-module ctx
+                                    (lambda (dependency)
+                                      (set! retained-contexts (cons dependency retained-contexts)))
+                                    ext-seen))))
+                            ext-roots)))
+                      res))))
+              (filter
+                (lambda (name)
+                  (and (not (member name names))
+                       ;; An inferred library row carries no options of its own.
+                       ;; Preserve explicit options on a target the Module owns.
+                       (not (and make-target-index
+                                 (ormap (lambda (target)
+                                          (or (string? target) (eq? (car target) gxc:)))
+                                   (hash-ref make-target-index
+                                     (path-expand (string-append name ".ss") root) '()))))))
+                closure))))
          (retained
           (append additional-spec
             (map (lambda (target)

@@ -11,7 +11,9 @@
                  make-prelude-context current-expander-module-prelude
                  current-expander-path current-expander-marks current-expander-phi
                  current-import-expander-phi current-export-expander-phi raise-syntax-error)
-        (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module package-library-spec/source-context call-with-source-closure-registry)
+        (only-in :tao3k/yuanxu/module-system/building/source-closure
+                 for-each-build-module package-library-spec/source-context
+                 package-static-library-closure call-with-source-closure-registry)
         (only-in :tao3k/yuanxu/module-system/building/source-package
                  package-prelude-identity call-with-build-source-fallbacks)
         (only-in :tao3k/yuanxu/module-system/building/program-products make-target-spec program-targets make-target? resolve-make-target-inputs StdMakeRowContract)
@@ -348,7 +350,7 @@
     ;; Package public entries belong to their declaring Module. Gerbil supplies
     ;; the actual import graph; the existing preparer guards every local source.
     ;; Owner-relative roots remain confined and keep their explicit options.
-    (def (add-library! library-seen-by-package declared-source-by-package prelude-by-root
+    (def (add-library! library-seen-by-package scan-memo risk-memo ssi-cache prelude-by-root
                        publication sources owner contributor (program-source #f))
       (using ((publication :~ object?) (sources : :list) (owner : :symbol) (contributor : :symbol))
         (def directory (path-directory (.ref publication 'path)))
@@ -372,16 +374,11 @@
           (let (id (package-prelude-identity package-root))
             (hash-put! prelude-by-root package-root id)
             id)))
-      (def declared-source-cache
-        (or (hash-get declared-source-by-package package-key)
-            (let (table (make-hash-table-eq))
-              (hash-put! declared-source-by-package package-key table)
-              table)))
       (def walk-seen
         (if program-source
-          (make-hash-table-eq)
+          (make-hash-table)
           (or (hash-get library-seen-by-package package-key)
-              (let (table (make-hash-table-eq))
+              (let (table (make-hash-table))
                 (hash-put! library-seen-by-package package-key table)
                 table))))
       (def (owned? identity) => :boolean
@@ -392,19 +389,22 @@
       (def local-package
         (.o (package := package) (root := package-root)
             (owner := owner) (contributor := contributor)))
-      (def (context-package context)
-        (def identity (expander-context-id context))
+      (def (identity-package identity)
         (and (symbol? identity)
           (let (selected (selected-native-package identity))
             (cond ((and selected (not (eq? package (.ref selected 'package)))) selected)
                   ((owned? identity) local-package)
                   (else selected)))))
-      (def (context-source context native-package)
+      (def (identity-source identity native-package)
         (using (native-package :~ object?)
           (confined-build-path (.ref native-package 'root)
-          (build-target-name (expander-context-id context)
-            (symbol->string (.ref native-package 'package))
-            (and (eq? native-package local-package) language)))))
+            (build-target-name identity
+              (symbol->string (.ref native-package 'package))
+              (and (eq? native-package local-package) language)))))
+      (def (resolve-package identity)
+        (let (native-package (identity-package identity))
+          (and native-package
+               (cons (identity-source identity native-package) native-package))))
       (for-each
         (lambda (entry)
           (def path (confined-build-path package-root entry))
@@ -414,54 +414,46 @@
           (when (hash-get make-targets path)
             (add-source! path owner contributor input (not (equal? path program-source)))))
         entries)
-      (def (admit-context context)
-        (when program-source (set! borrowed-contexts (cons context borrowed-contexts)))
-        (def identity (expander-context-id context))
-        (let (native-package (context-package context))
-         (when native-package
-          (let* ((path (context-source context native-package))
-                 (actual (module-context-path context)))
-            (unless (and (string? actual) (equal? path (path-normalize actual)))
-              (error "public library compiler source differs from declared package" identity path actual))
-            ;; The executable root was enrolled above. Its imports are
-            ;; libraries unless they were independently declared as programs.
-            ;; The selected Module already owns and guards its publication.
-            ;; An import of that same source adds a dependency, not a Build target.
-            (unless (or (equal? path program-source)
-                        (let (existing (hash-get by-path path))
-                          (and existing
-                               (eq? 'publication (.ref existing 'kind))
-                               (eq? identity (.ref existing 'compiler-identity)))))
-              (add-source! path (.ref native-package 'owner) (.ref native-package 'contributor))
-              ;; Reached selected-package libraries are actual products even
-              ;; when an installed copy exists. Preserve explicit FFI/options.
-              (unless (hash-key? make-targets path)
-                (hash-put! make-targets path (list gxc: (symbol->string identity)))))))))
-      (def (declared-source-context context)
-        (if (hash-key? declared-source-cache context)
-          (hash-ref declared-source-cache context)
-          (let ((identity (expander-context-id context))
-                (actual (module-context-path context)))
-            (def native-package (context-package context))
-            (def resolved
-              (if (and native-package (string? actual)
-                       (string=? (path-extension actual) ".ssi"))
-                ;; A compiled dependency may be this consumer's hot product.
-                ;; Expand the confined source before traversing its imports.
-                (let* ((path (context-source context native-package))
-                       (source (core-import-module path)))
-                  (unless (eq? identity (expander-context-id source))
-                    (error "public library compiler identity differs from declared package" identity path))
-                  source)
-                context))
-            (hash-put! declared-source-cache context resolved)
-            resolved)))
+      (def (admit-source! identity path native-package)
+        ;; The executable root was enrolled above. Its imports are
+        ;; libraries unless they were independently declared as programs.
+        ;; The selected Module already owns and guards its publication.
+        ;; An import of that same source adds a dependency, not a Build target.
+        (unless (or (equal? path program-source)
+                    (let (existing (hash-get by-path path))
+                      (and existing
+                           (eq? 'publication (.ref existing 'kind))
+                           (eq? identity (.ref existing 'compiler-identity)))))
+          (add-source! path (.ref native-package 'owner) (.ref native-package 'contributor))
+          ;; Reached selected-package libraries are actual products even
+          ;; when an installed copy exists. Preserve explicit FFI/options.
+          (unless (hash-key? make-targets path)
+            (hash-put! make-targets path (list gxc: (symbol->string identity))))))
+      (def program-externals (and program-source (make-hash-table-eq)))
       (call-with-build-source-fallbacks (list package-root)
         (lambda ()
-          (package-library-spec/source-context package-root package
+          (package-static-library-closure package-root package
             (map (cut path-default-extension <> ".ss") entries)
-            admit-context declared-source-context
-            seen: walk-seen)))))
+            resolve-package admit-source!
+            seen: walk-seen
+            scan-memo: scan-memo
+            risk-memo: risk-memo
+            ssi-cache: ssi-cache
+            on-external!: (if program-externals
+                            (lambda (mod-sym) (hash-put! program-externals mod-sym #t))
+                            void))
+          (when program-externals
+            (let ((ext-seen (make-hash-table-eq)))
+              (hash-for-each
+                (lambda (mod-sym _present)
+                  (let ((ctx (with-catch (lambda (_) #f)
+                               (lambda () (core-import-module mod-sym)))))
+                    (when (module-context? ctx)
+                      (for-each-build-module ctx
+                        (lambda (dep)
+                          (set! borrowed-contexts (cons dep borrowed-contexts)))
+                        ext-seen))))
+                program-externals)))))))
     (def (add-package! owner contributor projection)
       (using ((owner : :symbol) (contributor : :symbol))
         (admit-module-value! ExternalPackageContributionContract projection selected-value)
@@ -642,11 +634,13 @@
         (lambda () (pair? borrowed-contexts))
         (lambda ()
           (let ((library-seen-by-package (make-hash-table))
-                (declared-source-by-package (make-hash-table))
+                (scan-memo (make-hash-table))
+                (risk-memo (make-hash-table))
+                (ssi-cache (make-hash-table-eq))
                 (prelude-by-root (make-hash-table)))
             (for-each
               (lambda (request)
-                (apply add-library! library-seen-by-package declared-source-by-package prelude-by-root request))
+                (apply add-library! library-seen-by-package scan-memo risk-memo ssi-cache prelude-by-root request))
               (coalesce-library-demands (reverse library-demands)))))))
     (set! library-demands '())
     (set! selected-library-packages #f)

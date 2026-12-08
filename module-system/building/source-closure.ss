@@ -4,16 +4,22 @@
 ;;; This owner deliberately imports only the Gerbil. It can discover the Core
 ;;; build-tool closure before any application Module has been compiled.
 (import (only-in :gerbil/expander core-import-module current-expander-context make-top-context
-                 current-expander-module-import expander-context-id
+                 current-expander-module-import expander-context-id expander-context-table
+                 core-read-module/sexp core-resolve-library-module-path
                  module-context? module-context-import module-context-path module-context-export
                  core-context-prelude prelude-context? prelude-context-import
                  prelude-context-path __module-registry
                  module-import? module-import-source module-export? module-export-context
-                 import-set? import-set-source)
+                 module-export-name module-export-phi module-export-key
+                 import-set? import-set-source syntax-binding? import-binding?
+                 syntax->datum syntax-e)
+        (only-in :gerbil/runtime/gambit current-readtable)
+        (only-in :gerbil/runtime/syntax __*readtable*)
         (only-in "./source-package.ss" module-build-source-path module-build-library-source-path module-build-import-identity package-prelude-identity))
 (export yuanxu-bootstrap-spec for-each-build-module build-module-dependencies
         yuanxu-bootstrap-contexts yuanxu-reader-contexts
         package-library-spec package-library-spec/source-context
+        package-static-library-closure
         call-with-source-closure-registry
         call-with-build-expansion-accounting
         call-with-build-stage)
@@ -159,6 +165,533 @@
                " seconds=" (- (real-time) started) " targets=" (length targets))
     (force-output))
   (reverse targets)))
+
+;; ---------------------------------------------------------------------------
+;; Static S-exp Library Closure (O(V+E), zero full-body macro expansion unless
+;; a module actually invokes a potentially import-generating macro or custom
+;; prelude). Uses Gerbil's official `core-read-module/sexp` directly — zero
+;; cross-invocation cache, zero custom loader, zero `.ssi` requirement for
+;; local/selected source modules.
+;; ---------------------------------------------------------------------------
+
+(def +standard-safe-preludes+
+  '(:gerbil/core
+    :gerbil/polydactyl
+    :tao3k/yuanxu/prelude
+    :tao3k/yuanxu/lang
+    :tao3k/yuanxu/module-system/source/module-prelude
+    :tao3k/yuanxu/module-system/source/config-prelude))
+
+(def +safe-non-import-top-heads+
+  '(import export include %#include extern declare begin %#begin
+    begin-syntax %#begin-syntax begin-annotation begin-foreign
+    cond-expand %#cond-expand module %#module
+    def define defvalues defstruct defclass defmethod definterface defgeneric
+    defsyntax defrules defrule defalias defmacro define-syntax define-values
+    define-record-type deftype definline defconst defcall-actor defproto
+    define-type .def .defgeneric .defmethod .define-method-combination .defmethod-bundle
+    interface implement @implement
+    let let* letrec let-values let*-values when unless if cond case set!
+    for-each do parameterize with-catch using provide void values error displayln))
+
+(def +macro-def-heads+
+  '(defsyntax defrules defrules* defrule defmacro define-syntax define-macro
+    defsyntax-call defsyntax/unhygienic))
+
+(def +import-expander-def-heads+
+  '(defsyntax-for-import defsyntax-for-import-export))
+
+(def +import-risk-symbols+
+  '(import %#import import-module eval-syntax))
+
+(def (datum-contains-any? x syms)
+  (cond
+   ((symbol? x) (and (memq x syms) #t))
+   ((pair? x) (or (datum-contains-any? (car x) syms) (datum-contains-any? (cdr x) syms)))
+   ((vector? x)
+    (let lp ((i 0) (n (vector-length x)))
+      (and (< i n) (or (datum-contains-any? (vector-ref x i) syms) (lp (+ i 1) n)))))
+   (else #f)))
+
+(def (eval-cond-expand-test test features)
+  (cond
+   ((eq? test 'else) #t)
+   ((symbol? test) (and (memq test features) #t))
+   ((pair? test)
+    (case (car test)
+      ((and) (andmap (lambda (t) (eval-cond-expand-test t features)) (cdr test)))
+      ((or)  (ormap  (lambda (t) (eval-cond-expand-test t features)) (cdr test)))
+      ((not) (and (pair? (cdr test)) (not (eval-cond-expand-test (cadr test) features))))
+      (else #f)))
+   (else #f)))
+
+(def (resolve-rel-ss-path rel dir)
+  (let* ((base (if (string-suffix? ".ss" rel) rel (string-append rel ".ss"))))
+    (path-normalize (path-expand base dir))))
+
+(def (resolve-include-path rel dir)
+  (let ((p (path-normalize (path-expand rel dir))))
+    (cond
+     ((file-exists? p) p)
+     ((file-exists? (string-append p ".ss")) (string-append p ".ss"))
+     ((file-exists? (string-append p ".scm")) (string-append p ".scm"))
+     (else p))))
+
+(def (read-all-sexps path)
+  (parameterize ((current-readtable __*readtable*))
+    (call-with-input-file path
+      (lambda (port)
+        (let lp ((acc '()))
+          (let ((form (read port)))
+            (if (eof-object? form)
+              (reverse acc)
+              (lp (cons form acc)))))))))
+
+(def (join-group-import prefix sub)
+  (let ((p (cond ((symbol? prefix) (symbol->string prefix))
+                 ((string? prefix) prefix)
+                 (else #f)))
+        (s (cond ((symbol? sub) (symbol->string sub))
+                 ((string? sub) sub)
+                 (else #f))))
+    (and p s
+         (let ((joined (if (and (> (string-length p) 0)
+                                (char=? (string-ref p (- (string-length p) 1)) #\/))
+                         (string-append p s)
+                         (string-append p "/" s))))
+           (if (and (> (string-length joined) 0) (char=? (string-ref joined 0) #\:))
+             (string->symbol joined)
+             joined)))))
+
+;; Extract static import descriptors from one `(import ...)` spec.
+;; Each entry is `(vector target kind bindings phi)` where:
+;;   target   : colon-symbol `:pkg/mod` or canonical relative `.ss` path string
+;;   kind     : 'all | 'only | 'except | 'prefix | 'rename
+;;   bindings : filter metadata for foreign macro-export inspection
+;;   phi      : integer phase (0 = runtime/phase-0)
+(def (collect-import-spec spec dir phi add-dep! mark-dynamic!)
+  (def (emit-target! raw kind bindings p)
+    (cond
+     ((symbol? raw)
+      (let ((s (symbol->string raw)))
+        (cond
+         ((and (> (string-length s) 1) (char=? (string-ref s 0) #\:))
+          (add-dep! (vector raw kind bindings p)))
+         ((or (string-prefix? "./" s) (string-prefix? "../" s))
+          (add-dep! (vector (resolve-rel-ss-path s dir) kind bindings p)))
+         (else (mark-dynamic!)))))
+     ((string? raw)
+      (add-dep! (vector (resolve-rel-ss-path raw dir) kind bindings p)))
+     (else (mark-dynamic!))))
+  (def (walk s kind bindings p)
+    (cond
+     ((or (symbol? s) (string? s))
+      (emit-target! s kind bindings p))
+     ((pair? s)
+      (case (car s)
+        ((for-syntax for-template)
+         (for-each (lambda (sub) (walk sub 'all #f (+ p 1))) (cdr s)))
+        ((runtime:)
+         (for-each (lambda (sub) (walk sub 'all #f 0)) (cdr s)))
+        ((phi:)
+         (if (and (pair? (cdr s)) (integer? (cadr s)))
+           (for-each (lambda (sub) (walk sub 'all #f (+ p (cadr s)))) (cddr s))
+           (mark-dynamic!)))
+        ((only-in)
+         (if (pair? (cdr s))
+           (if (eq? kind 'all)
+             (let ((pairs (filter-map
+                            (lambda (item)
+                              (cond
+                               ((symbol? item) (cons item item))
+                               ((and (pair? item) (pair? (cdr item))
+                                     (symbol? (car item)) (symbol? (cadr item)))
+                                (cons (cadr item) (car item)))
+                               (else #f)))
+                            (cddr s))))
+               (walk (cadr s) 'only pairs p))
+             (walk (cadr s) 'all #f p))
+           (mark-dynamic!)))
+        ((except-in)
+         (if (pair? (cdr s))
+           (if (eq? kind 'all)
+             (walk (cadr s) 'except (filter symbol? (cddr s)) p)
+             (walk (cadr s) 'all #f p))
+           (mark-dynamic!)))
+        ((prefix-in)
+         (if (and (pair? (cdr s)) (pair? (cddr s)))
+           (let* ((pfx-raw (caddr s))
+                  (pfx (cond ((symbol? pfx-raw) (symbol->string pfx-raw))
+                             ((string? pfx-raw) pfx-raw)
+                             (else #f))))
+             (if pfx
+               (if (eq? kind 'all)
+                 (walk (cadr s) 'prefix pfx p)
+                 (walk (cadr s) 'all #f p))
+               (mark-dynamic!)))
+           (mark-dynamic!)))
+        ((rename-in)
+         (if (pair? (cdr s))
+           (if (eq? kind 'all)
+             (let ((pairs (filter-map
+                            (lambda (item)
+                              (and (pair? item) (pair? (cdr item))
+                                   (symbol? (car item)) (symbol? (cadr item))
+                                   (cons (cadr item) (car item))))
+                            (cddr s))))
+               (walk (cadr s) 'rename pairs p))
+             (walk (cadr s) 'all #f p))
+           (mark-dynamic!)))
+        ((in: struct-in)
+         (if (pair? (cdr s))
+           (walk (cadr s) 'all #f p)
+           (mark-dynamic!)))
+        ((group-in)
+         (if (and (pair? (cdr s)) (pair? (cddr s)))
+           (let ((prefix (cadr s)))
+             (for-each
+               (lambda (sub)
+                 (let ((joined (join-group-import prefix sub)))
+                   (if joined
+                     (walk joined kind bindings p)
+                     (mark-dynamic!))))
+               (cddr s)))
+           (mark-dynamic!)))
+        ((eval:)
+         (mark-dynamic!))
+        (else
+         ;; Unrecognized import expander macro — fall back soundly.
+         (mark-dynamic!))))
+     (else (mark-dynamic!))))
+  (walk spec 'all #f phi))
+
+;; Pure S-exp scan of one `.ss` source file authenticated via Gerbil's own
+;; `core-read-module/sexp`. Returns a vector:
+;;   #(identity prelude deps unknown-heads local-import-macro? dynamic-import? reexports-imports?)
+(def (scan-static-module-source canonical)
+  (let-values (((prelude identity _namespace body) (core-read-module/sexp canonical)))
+    (def deps '())
+    (def unknown-heads '())
+    (def local-import-macro? #f)
+    (def dynamic-import? #f)
+    (def reexports-imports? #f)
+    (def features (##cond-expand-features))
+    (def includes-seen (make-hash-table))
+    (def (add-dep! d) (set! deps (cons d deps)))
+    (def (mark-dynamic!) (set! dynamic-import? #t))
+    (def (note-unknown-head! sym)
+      (unless (memq sym unknown-heads)
+        (set! unknown-heads (cons sym unknown-heads))))
+    (when prelude
+      (cond
+       ((symbol? prelude)
+        (let ((ps (symbol->string prelude)))
+          (let ((colon-sym (if (and (> (string-length ps) 0) (char=? (string-ref ps 0) #\:))
+                             prelude
+                             (string->symbol (string-append ":" ps)))))
+            (add-dep! (vector colon-sym 'all #f 0))
+            (unless (memq colon-sym +standard-safe-preludes+)
+              (set! dynamic-import? #t)))))
+       ((string? prelude)
+        (add-dep! (vector (resolve-rel-ss-path prelude (path-directory canonical)) 'all #f 0))
+        (set! dynamic-import? #t))
+       (else (set! dynamic-import? #t))))
+    (def (walk-forms forms dir)
+      (for-each
+        (lambda (raw)
+          (let ((form (syntax->datum raw)))
+            (when (pair? form)
+              (let ((head (car form)))
+                (cond
+                 ((or (eq? head 'import) (eq? head '%#import))
+                  (for-each (lambda (sp) (collect-import-spec sp dir 0 add-dep! mark-dynamic!))
+                            (cdr form)))
+                 ((or (eq? head 'include) (eq? head '%#include))
+                  (if (and (pair? (cdr form)) (string? (cadr form)))
+                    (let ((inc (resolve-include-path (cadr form) dir)))
+                      (unless (hash-key? includes-seen inc)
+                        (hash-put! includes-seen inc #t)
+                        (if (file-exists? inc)
+                          (walk-forms (read-all-sexps inc) (path-directory inc))
+                          (mark-dynamic!))))
+                    (mark-dynamic!)))
+                 ((memq head '(begin %#begin begin-syntax %#begin-syntax))
+                  (walk-forms (cdr form) dir))
+                 ((eq? head 'begin-annotation)
+                  (when (pair? (cdr form))
+                    (walk-forms (cddr form) dir)))
+                 ((memq head '(module %#module))
+                  (when (pair? (cdr form))
+                    (walk-forms (cddr form) dir)))
+                 ((memq head '(cond-expand %#cond-expand))
+                  (let lp ((clauses (cdr form)))
+                    (when (pair? clauses)
+                      (let ((cl (car clauses)))
+                        (if (and (pair? cl) (eval-cond-expand-test (car cl) features))
+                          (walk-forms (cdr cl) dir)
+                          (lp (cdr clauses)))))))
+                 ((or (eq? head 'export) (eq? head '%#export))
+                  (when (datum-contains-any? (cdr form) '(import:))
+                    (set! reexports-imports? #t)))
+                 ((memq head +import-expander-def-heads+)
+                  (set! local-import-macro? #t))
+                 ((memq head +macro-def-heads+)
+                  (when (datum-contains-any? (cdr form) +import-risk-symbols+)
+                    (set! local-import-macro? #t)))
+                 ((memq head +safe-non-import-top-heads+)
+                  (void))
+                 ((symbol? head)
+                  (note-unknown-head! head))
+                 (else (void)))))))
+        forms))
+    (walk-forms (if (list? body) body '()) (path-directory canonical))
+    (vector identity prelude (reverse deps) unknown-heads local-import-macro? dynamic-import? reexports-imports?)))
+
+;; Check whether a precompiled foreign `.ssi` module exports `sym` as a phase-0
+;; syntax/macro binding. Never expands uncompiled foreign `.ss` sources: if no
+;; `.ssi` exists, conservatively returns `#t` so the caller falls back safely.
+(def (foreign-ssi-exports-macro? mod-sym sym ssi-cache)
+  (let* ((ctx (if (hash-key? ssi-cache mod-sym)
+                (hash-ref ssi-cache mod-sym)
+                (let ((resolved (with-catch (lambda (_) #f)
+                                  (lambda () (core-resolve-library-module-path mod-sym)))))
+                  (let ((c (and (string? resolved) (string-suffix? ".ssi" resolved)
+                                (with-catch (lambda (_) #f)
+                                  (lambda () (core-import-module mod-sym))))))
+                    (hash-put! ssi-cache mod-sym (or c 'uncompiled))
+                    (or c 'uncompiled))))))
+    (if (not (module-context? ctx))
+      #t
+      (let lp ((es (module-context-export ctx)))
+        (cond
+         ((null? es) #f)
+         ((and (eq? (module-export-name (car es)) sym) (= (module-export-phi (car es)) 0))
+          (let* ((e (car es))
+                 (owner (module-export-context e))
+                 (tbl (and owner (expander-context-table owner)))
+                 (b (and tbl (hash-get tbl (module-export-key e)))))
+            (or (not b) (syntax-binding? b) (import-binding? b))))
+         (else (lp (cdr es))))))))
+
+;; Check whether any foreign phase-0 import spec in `foreign-deps` could bind
+;; any of `unknown-heads` to a macro.
+(def (foreign-deps-may-export-macro? foreign-deps unknown-heads ssi-cache)
+  (ormap
+    (lambda (dep)
+      (let ((mod-sym  (vector-ref dep 0))
+            (kind     (vector-ref dep 1))
+            (bindings (vector-ref dep 2))
+            (phi      (vector-ref dep 3)))
+        (and (= phi 0)
+             (symbol? mod-sym)
+             (let ((ms (symbol->string mod-sym)))
+               ;; Gerbil core/std libraries never synthesize local package imports.
+               (and (not (string-prefix? ":gerbil/" ms))
+                    (not (string-prefix? ":std/" ms))
+                    (ormap
+                      (lambda (head)
+                        (case kind
+                          ((only)
+                           (let ((hit (assq head bindings)))
+                             (and hit (foreign-ssi-exports-macro? mod-sym (cdr hit) ssi-cache))))
+                          ((except)
+                           (and (not (memq head bindings))
+                                (foreign-ssi-exports-macro? mod-sym head ssi-cache)))
+                          ((prefix)
+                           (let ((hs (symbol->string head)))
+                             (and (string-prefix? bindings hs)
+                                  (foreign-ssi-exports-macro?
+                                    mod-sym
+                                    (string->symbol (substring hs (string-length bindings) (string-length hs)))
+                                    ssi-cache))))
+                          ((rename)
+                           (let ((hit (assq head bindings)))
+                             (foreign-ssi-exports-macro? mod-sym (if hit (cdr hit) head) ssi-cache)))
+                          (else
+                           (foreign-ssi-exports-macro? mod-sym head ssi-cache))))
+                      unknown-heads))))))
+    foreign-deps))
+
+;; Static-first postorder source closure for build projection (`O(V+E)`).
+;; Authenticates every reached local/selected `.ss` via `core-read-module/sexp`,
+;; walks its syntactic import/include graph without macro expansion, and falls
+;; back to `core-import-module` ONLY for individual modules that invoke a risky
+;; local macro, foreign macro, custom prelude, or dynamic `(eval: ...)` import.
+;;
+;; `resolve-package`: `(identity -> (cons expected-canonical-path payload) | #f)`
+;; `admit-source!`:   `(identity canonical-path payload -> void)` (postorder)
+;; `on-external!`:    `(colon-symbol -> void)` for foreign non-gerbil/std roots
+;; `scan-memo`:       invocation-local hash-table (path -> scan-vec), never persisted
+(def (package-static-library-closure (root : :string) (package : :symbol) (entries : :list)
+                                     (resolve-package : :procedure)
+                                     (admit-source! : :procedure)
+                                     seen: (seen (make-hash-table))
+                                     scan-memo: (scan-memo (make-hash-table))
+                                     risk-memo: (risk-memo (make-hash-table))
+                                     ssi-cache: (ssi-cache (make-hash-table-eq))
+                                     on-external!: (on-external! void))
+  (def prefix (string-append (symbol->string package) "/"))
+  (def language (package-prelude-identity root))
+  (def paths (make-hash-table))
+  (def targets '())
+  (def static-count 0)
+  (def expanded-count 0)
+  (def verbosity (string->number (getenv "GERBIL_BUILD_VERBOSE" "0")))
+  (def started (and verbosity (>= verbosity 2) (real-time)))
+  (when started
+    (displayln "BUILD-STAGE library-spec enter (static) at=" started) (force-output))
+  (def (scan-file canonical)
+    (or (hash-get scan-memo canonical)
+        (let ((rec (scan-static-module-source canonical)))
+          (hash-put! scan-memo canonical rec)
+          rec)))
+  (def (note-external! mod-sym)
+    (when (symbol? mod-sym)
+      (let ((ms (symbol->string mod-sym)))
+        (when (and (> (string-length ms) 1)
+                   (char=? (string-ref ms 0) #\:)
+                   (not (string-prefix? ":gerbil/" ms))
+                   (not (string-prefix? ":std/" ms)))
+          (on-external! mod-sym)))))
+  (def (resolve-dep-local dep)
+    (let ((target (vector-ref dep 0)))
+      (cond
+       ((symbol? target)
+        (let* ((s (symbol->string target))
+               (id (and (> (string-length s) 1) (char=? (string-ref s 0) #\:)
+                        (string->symbol (substring s 1 (string-length s)))))
+               (resolved (and id (resolve-package id))))
+          (if resolved
+            (values (car resolved) id (cdr resolved))
+            (values #f #f #f))))
+       ((string? target)
+        (if (file-exists? target)
+          (let* ((rec (scan-file target))
+                 (id (vector-ref rec 0))
+                 (resolved (and (symbol? id) (resolve-package id))))
+            (if resolved
+              (values (car resolved) id (cdr resolved))
+              (values #f #f #f)))
+          (values #f #f #f)))
+       (else (values #f #f #f)))))
+  (def (expand-fallback-deps canonical)
+    (set! expanded-count (+ expanded-count 1))
+    (def importer (current-expander-module-import))
+    (def direct-local '())
+    (def direct-foreign '())
+    (parameterize
+        ((current-expander-module-import
+          (lambda (path (reload? #f))
+            (def id (module-build-import-identity path))
+            (def resolved (and id (resolve-package id)))
+            (importer (if resolved (car resolved) path) reload?))))
+      (let ((ctx (core-import-module canonical)))
+        (for-each
+          (lambda (raw)
+            (let* ((c0 (build-module-context raw))
+                   (c (if (prelude-context? c0) (runtime-prelude-owner c0) c0)))
+              (when (module-context? c)
+                (let* ((cid (expander-context-id c))
+                       (resolved (and (symbol? cid) (resolve-package cid))))
+                  (if resolved
+                    (set! direct-local (cons (car resolved) direct-local))
+                    (when (symbol? cid)
+                      (set! direct-foreign
+                        (cons (string->symbol (string-append ":" (symbol->string cid)))
+                              direct-foreign))))))))
+          (build-module-dependencies ctx))))
+    (values (reverse direct-local) (reverse direct-foreign)))
+  ;; Returns `#t` if this module (or any transitive local dependency) has import-macro-risk?.
+  (def (visit-path! raw-path)
+    (let ((canonical (path-normalize raw-path)))
+      (if (hash-key? seen canonical)
+        (hash-ref risk-memo canonical #f)
+        (begin
+          (hash-put! seen canonical #t)
+          (let* ((rec (scan-file canonical))
+                 (identity (vector-ref rec 0))
+                 (deps (vector-ref rec 2))
+                 (unknown-heads (vector-ref rec 3))
+                 (local-macro-risk? (vector-ref rec 4))
+                 (dynamic-import? (vector-ref rec 5))
+                 (reexports-imports? (vector-ref rec 6))
+                 (resolved (and (symbol? identity) (resolve-package identity))))
+            (if (not resolved)
+              #f
+              (let ((expected-path (car resolved))
+                    (payload (cdr resolved)))
+                (unless (equal? expected-path canonical)
+                  (error "public library compiler source differs from declared package"
+                         identity expected-path canonical))
+                (set! static-count (+ static-count 1))
+                (let ((any-dep-risk? local-macro-risk?)
+                      (missing-rel? #f)
+                      (foreign-deps '()))
+                  (for-each
+                    (lambda (dep)
+                      (let-values (((dep-path _dep-id _dep-pay) (resolve-dep-local dep)))
+                        (if dep-path
+                          (when (visit-path! dep-path)
+                            (set! any-dep-risk? #t))
+                          (let ((raw-target (vector-ref dep 0)))
+                            (set! foreign-deps (cons dep foreign-deps))
+                            (cond
+                             ((symbol? raw-target)
+                              (note-external! raw-target))
+                             ((and (string? raw-target) (file-exists? raw-target))
+                              (let ((eid (vector-ref (scan-file raw-target) 0)))
+                                (when (symbol? eid)
+                                  (note-external!
+                                    (string->symbol (string-append ":" (symbol->string eid)))))))
+                             ((string? raw-target)
+                              (set! missing-rel? #t)))))))
+                    deps)
+                  ;; If this local module re-exports imported bindings from a non-gerbil/std
+                  ;; foreign module (and is not itself a standard safe prelude), propagate
+                  ;; macro-risk so downstream callers with unknown form heads fall back soundly.
+                  (when (and reexports-imports?
+                             (not (memq (string->symbol (string-append ":" (symbol->string identity)))
+                                        +standard-safe-preludes+))
+                             (ormap (lambda (dep)
+                                      (let ((t (vector-ref dep 0)))
+                                        (and (symbol? t)
+                                             (let ((ms (symbol->string t)))
+                                               (and (not (string-prefix? ":gerbil/" ms))
+                                                    (not (string-prefix? ":std/" ms)))))))
+                                    foreign-deps))
+                    (set! any-dep-risk? #t))
+                  ;; Sound fallback ONLY when a module has dynamic imports/custom prelude,
+                  ;; an unresolved relative import, or invokes an unknown top-level form
+                  ;; backed by a risky local macro or a foreign macro binding.
+                  (when (or dynamic-import?
+                            missing-rel?
+                            (and (pair? unknown-heads)
+                                 (or any-dep-risk?
+                                     (foreign-deps-may-export-macro? foreign-deps unknown-heads ssi-cache))))
+                    (let-values (((extra-local extra-foreign) (expand-fallback-deps canonical)))
+                      (for-each (lambda (p)
+                                  (when (visit-path! p)
+                                    (set! any-dep-risk? #t)))
+                                extra-local)
+                      (for-each note-external! extra-foreign)))
+                  (hash-put! risk-memo canonical any-dep-risk?)
+                  (admit-source! identity canonical payload)
+                  (let ((name (symbol->string identity)))
+                    (when (or (eq? identity language) (string-prefix? prefix name))
+                      (let ((relative (if (eq? identity language) "prelude"
+                                        (substring name (string-length prefix) (string-length name)))))
+                        (unless (hash-key? paths relative)
+                          (hash-put! paths relative #t)
+                          (set! targets (cons relative targets))))))
+                  any-dep-risk?))))))))
+  (for-each (lambda (file) (visit-path! (path-expand file root))) entries)
+  (when started
+    (displayln "BUILD-STAGE library-spec return (static) at=" (real-time)
+               " seconds=" (- (real-time) started)
+               " static=" static-count " expanded=" expanded-count
+               " targets=" (length targets))
+    (force-output))
+  (reverse targets))
 
 (def (for-each-build-module root (visit : :procedure)
                            (seen (make-hash-table-eq))

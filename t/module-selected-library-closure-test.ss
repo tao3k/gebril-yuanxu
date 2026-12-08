@@ -164,4 +164,96 @@
              ((.get projection admit-current))
              (write-source shared-leaf "(export leaf-val) (def leaf-val 99)\n")
              (check-exception ((.get projection admit-current)) error?))
+           (lambda () (set-load-path! original-path))))))
+    (test-case "static library closure discovers local imports without expanding module bodies"
+      (call-with-temporary-directory "selected-static-noexpand-"
+        (lambda (directory)
+          (def pkg-id (string-append "closure-static-" (symbol->string (gensym))))
+          (def pkg-root (path-expand pkg-id directory))
+          (def marker (path-expand "expanded-marker" directory))
+          (def original-path (load-path))
+          (add-load-path! directory)
+          (with-unwind-protect
+           (lambda ()
+             (write-source (path-expand "gerbil.pkg" pkg-root)
+               (string-append "(package: " pkg-id ")\n"))
+             (write-source (path-expand "modules/app/types.ss" pkg-root)
+               "(import (only-in :clan/poo/object object?) (only-in :clan/poo/type Type.)) (export Scope) (def Scope (.cc Type. identity: 'fixture .element?: object?))\n")
+             (for-each
+               (lambda (role)
+                 (write-source (path-expand (string-append "modules/app/" role ".ss") pkg-root) "(export)\n"))
+               '("objects" "config"))
+             (def leaf (path-expand "lib/leaf.ss" pkg-root))
+             (write-source leaf "(export leaf-v) (def leaf-v 11)\n")
+             (write-source (path-expand "lib/mid.ss" pkg-root)
+               (string-append
+                 "(import (only-in :" pkg-id "/lib/leaf leaf-v))\n"
+                 "(export mid-v)\n"
+                 "(begin-syntax (call-with-output-file " (quoted marker) " (lambda (p) (display \"x\" p))))\n"
+                 "(def mid-v (+ leaf-v 1))\n"))
+             (write-source (path-expand "modules/app/entry.ss" pkg-root)
+               (string-append "(import (only-in :" pkg-id "/lib/mid mid-v)) (export entry-v) (def entry-v mid-v)\n"))
+             (write-source (path-expand "modules/app/interface.ss" pkg-root)
+               "(import :clan/poo/object (only-in \"./types.ss\" Scope)) (export App) (.def App identity: 'app core: (.o scope-contract: Scope exports: (.o ok: #t)) features: (.o))\n")
+             (write-source (path-expand "modules/app/build.ss" pkg-root)
+               "(import (only-in :clan/poo/object .def .o)) (export Build) (.def Build defbuild-script: (.o spec: '(\"entry\")))\n")
+             (register-module-build-source! pkg-root (string->symbol pkg-id) add-load-path?: #f)
+             (def init (path-expand "init.ss" pkg-root))
+             (write-source init
+               "(yuanxu! :load-modules \"./modules\" mode: explicit mount: App (app))\n")
+             (def projection (yuanxu-project-source-spec init '() pkg-root init))
+             (def names (map (lambda (t) (if (string? t) t (cadr t))) (.get projection std-make-spec)))
+             (check-equal? (and (member "lib/leaf" names) #t) #t)
+             (check-equal? (and (member "lib/mid" names) #t) #t)
+             (check-equal? (and (member "modules/app/entry" names) #t) #t)
+             ;; Static closure must NOT trigger begin-syntax expansion of uncompiled .ss bodies.
+             (check-equal? (file-exists? marker) #f)
+             ((.get projection admit-current))
+             (write-source leaf "(export leaf-v) (def leaf-v 12)\n")
+             (check-exception ((.get projection admit-current)) error?))
+           (lambda () (set-load-path! original-path))))))
+    (test-case "static library closure falls back to expansion for macro-generated imports"
+      (call-with-temporary-directory "selected-macro-import-"
+        (lambda (directory)
+          (def pkg-id (string-append "closure-macro-" (symbol->string (gensym))))
+          (def pkg-root (path-expand pkg-id directory))
+          (def original-path (load-path))
+          (add-load-path! directory)
+          (with-unwind-protect
+           (lambda ()
+             (write-source (path-expand "gerbil.pkg" pkg-root)
+               (string-append "(package: " pkg-id ")\n"))
+             (write-source (path-expand "modules/app/types.ss" pkg-root)
+               "(import (only-in :clan/poo/object object?) (only-in :clan/poo/type Type.)) (export Scope) (def Scope (.cc Type. identity: 'fixture .element?: object?))\n")
+             (for-each
+               (lambda (role)
+                 (write-source (path-expand (string-append "modules/app/" role ".ss") pkg-root) "(export)\n"))
+               '("objects" "config"))
+             (def hidden (path-expand "lib/hidden.ss" pkg-root))
+             (write-source hidden "(export hidden-v) (def hidden-v 77)\n")
+             (write-source (path-expand "lib/import-macro.ss" pkg-root)
+               (string-append
+                 "(export pull-hidden!)\n"
+                 "(defrules pull-hidden! () ((_ id sym) (begin (import (only-in :" pkg-id "/lib/hidden sym)) (def id sym))))\n"))
+             (write-source (path-expand "modules/app/entry.ss" pkg-root)
+               (string-append
+                 "(import :" pkg-id "/lib/import-macro)\n"
+                 "(pull-hidden! entry-v hidden-v)\n"
+                 "(export entry-v)\n"))
+             (write-source (path-expand "modules/app/interface.ss" pkg-root)
+               "(import :clan/poo/object (only-in \"./types.ss\" Scope)) (export App) (.def App identity: 'app core: (.o scope-contract: Scope exports: (.o ok: #t)) features: (.o))\n")
+             (write-source (path-expand "modules/app/build.ss" pkg-root)
+               "(import (only-in :clan/poo/object .def .o)) (export Build) (.def Build defbuild-script: (.o spec: '(\"entry\")))\n")
+             (register-module-build-source! pkg-root (string->symbol pkg-id) add-load-path?: #f)
+             (def init (path-expand "init.ss" pkg-root))
+             (write-source init
+               "(yuanxu! :load-modules \"./modules\" mode: explicit mount: App (app))\n")
+             (def projection (yuanxu-project-source-spec init '() pkg-root init))
+             (def names (map (lambda (t) (if (string? t) t (cadr t))) (.get projection std-make-spec)))
+             (check-equal? (and (member "lib/import-macro" names) #t) #t)
+             (check-equal? (and (member "lib/hidden" names) #t) #t)
+             (check-equal? (and (member "modules/app/entry" names) #t) #t)
+             ((.get projection admit-current))
+             (write-source hidden "(export hidden-v) (def hidden-v 88)\n")
+             (check-exception ((.get projection admit-current)) error?))
            (lambda () (set-load-path! original-path))))))))
