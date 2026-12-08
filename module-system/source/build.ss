@@ -348,7 +348,8 @@
     ;; Package public entries belong to their declaring Module. Gerbil supplies
     ;; the actual import graph; the existing preparer guards every local source.
     ;; Owner-relative roots remain confined and keep their explicit options.
-    (def (add-library! publication sources owner contributor (program-source #f))
+    (def (add-library! library-seen-by-package declared-source-by-package prelude-by-root
+                       publication sources owner contributor (program-source #f))
       (using ((publication :~ object?) (sources : :list) (owner : :symbol) (contributor : :symbol))
         (def directory (path-directory (.ref publication 'path)))
       (def binding (module-source-package-info directory))
@@ -364,7 +365,25 @@
       (unless (symbol? package) (error "public library entries require a runtime package identity" owner))
       ;; Confine before expansion, including every unresolved path part.
       (def prefix (string-append (symbol->string package) "/"))
-      (def language (package-prelude-identity package-root))
+      (def package-key (cons package-root package))
+      (def language
+        (if (hash-key? prelude-by-root package-root)
+          (hash-ref prelude-by-root package-root)
+          (let (id (package-prelude-identity package-root))
+            (hash-put! prelude-by-root package-root id)
+            id)))
+      (def declared-source-cache
+        (or (hash-get declared-source-by-package package-key)
+            (let (table (make-hash-table-eq))
+              (hash-put! declared-source-by-package package-key table)
+              table)))
+      (def walk-seen
+        (if program-source
+          (make-hash-table-eq)
+          (or (hash-get library-seen-by-package package-key)
+              (let (table (make-hash-table-eq))
+                (hash-put! library-seen-by-package package-key table)
+                table))))
       (def (owned? identity) => :boolean
         (if (and (symbol? identity)
                  (or (eq? identity language)
@@ -419,24 +438,30 @@
               (unless (hash-key? make-targets path)
                 (hash-put! make-targets path (list gxc: (symbol->string identity)))))))))
       (def (declared-source-context context)
-        (let ((identity (expander-context-id context))
-              (actual (module-context-path context)))
-          (def native-package (context-package context))
-          (if (and native-package (string? actual)
-                   (string=? (path-extension actual) ".ssi"))
-            ;; A compiled dependency may be this consumer's hot product.
-            ;; Expand the confined source before traversing its imports.
-            (let* ((path (context-source context native-package))
-                   (source (core-import-module path)))
-              (unless (eq? identity (expander-context-id source))
-                (error "public library compiler identity differs from declared package" identity path))
-              source)
-            context)))
+        (if (hash-key? declared-source-cache context)
+          (hash-ref declared-source-cache context)
+          (let ((identity (expander-context-id context))
+                (actual (module-context-path context)))
+            (def native-package (context-package context))
+            (def resolved
+              (if (and native-package (string? actual)
+                       (string=? (path-extension actual) ".ssi"))
+                ;; A compiled dependency may be this consumer's hot product.
+                ;; Expand the confined source before traversing its imports.
+                (let* ((path (context-source context native-package))
+                       (source (core-import-module path)))
+                  (unless (eq? identity (expander-context-id source))
+                    (error "public library compiler identity differs from declared package" identity path))
+                  source)
+                context))
+            (hash-put! declared-source-cache context resolved)
+            resolved)))
       (call-with-build-source-fallbacks (list package-root)
         (lambda ()
           (package-library-spec/source-context package-root package
             (map (cut path-default-extension <> ".ss") entries)
-            admit-context declared-source-context)))))
+            admit-context declared-source-context
+            seen: walk-seen)))))
     (def (add-package! owner contributor projection)
       (using ((owner : :symbol) (contributor : :symbol))
         (admit-module-value! ExternalPackageContributionContract projection selected-value)
@@ -577,11 +602,52 @@
               (add! 'publication publication owner contributor)
               (when selected-library-packages
                 (index-selected-native-package! publication owner contributor)))))) nodes)
+    (def (demand-program-source request)
+      (and (pair? (cddddr request)) (car (cddddr request))))
+    (def (coalesce-library-demands demands)
+      ;; Coalesce consecutive non-program demands sharing (publication, owner, contributor)
+      ;; in O(N) while preserving exact declaration order and keeping program demands distinct.
+      (let loop ((rest demands) (acc '()))
+        (if (null? rest)
+          (map (lambda (group)
+                 (if (car group)
+                   (cdr group)
+                   (let ((req (cdr group)))
+                     (list (car req) (reverse (cadr req)) (caddr req) (cadddr req)))))
+               (reverse acc))
+          (let* ((cur (car rest))
+                 (prog (demand-program-source cur)))
+            (if (and (not prog)
+                     (pair? acc)
+                     (not (caar acc))
+                     (let (prev (cdar acc))
+                       (and (eq? (car cur) (car prev))
+                            (eq? (caddr cur) (caddr prev))
+                            (eq? (cadddr cur) (cadddr prev)))))
+              (let ((prev (cdar acc)))
+                (loop (cdr rest)
+                  (cons (cons #f
+                          (list (car prev)
+                                (foldl cons (cadr prev) (cadr cur))
+                                (caddr prev)
+                                (cadddr prev)))
+                        (cdr acc))))
+              (loop (cdr rest)
+                (cons (if prog
+                        (cons #t cur)
+                        (cons #f (list (car cur) (reverse (cadr cur)) (caddr cur) (cadddr cur))))
+                      acc)))))))
     (when (pair? library-demands)
       (call-with-source-closure-registry
         (lambda () (pair? borrowed-contexts))
         (lambda ()
-          (for-each (lambda (request) (apply add-library! request)) (reverse library-demands)))))
+          (let ((library-seen-by-package (make-hash-table))
+                (declared-source-by-package (make-hash-table))
+                (prelude-by-root (make-hash-table)))
+            (for-each
+              (lambda (request)
+                (apply add-library! library-seen-by-package declared-source-by-package prelude-by-root request))
+              (coalesce-library-demands (reverse library-demands)))))))
     (set! library-demands '())
     (set! selected-library-packages #f)
     (def entry-policy

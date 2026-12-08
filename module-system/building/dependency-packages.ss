@@ -717,7 +717,7 @@
                                    (current-expander-context (make-top-context)))
                       (if compile-package
                         (compile-package stale-targets dep-root output-libdir)
-                        (make stale-targets srcdir: dep-root libdir: output-libdir force: #t))))
+                        (make stale-targets srcdir: dep-root libdir: output-libdir force: #t parallelize: #t))))
                   refuse-input-context! make-source: dep-root))
               refuse-input-context!))
           plan))))

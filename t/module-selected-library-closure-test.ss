@@ -3,6 +3,7 @@
 (import :std/test
         (only-in :std/io/tempfile call-with-temporary-directory)
         (only-in :clan/poo/object .get)
+        (only-in :tao3k/yuanxu/module-system/building/source-closure package-library-spec/source-context)
         (only-in :tao3k/yuanxu/module-system/building/source-package register-module-build-source!)
         (only-in :tao3k/yuanxu/module-system/building/build-projection yuanxu-project-source-spec))
 (export module-selected-library-closure-test)
@@ -67,4 +68,100 @@
           ((.get projection admit-current))
           (write-source helper "(export value) (def value 9)\n")
           (check-exception ((.get projection admit-current)) error?))
+           (lambda () (set-load-path! original-path))))))
+    (test-case "diamond library closures invoke source-context at most once per context and share seen across demands"
+      (call-with-temporary-directory "selected-diamond-"
+        (lambda (directory)
+          (def pkg-id (string-append "closure-diamond-" (symbol->string (gensym))))
+          (def pkg-root (path-expand pkg-id directory))
+          (def original-path (load-path))
+          (add-load-path! directory)
+          (with-unwind-protect
+           (lambda ()
+             (write-source (path-expand "gerbil.pkg" pkg-root)
+               (string-append "(package: " pkg-id ")\n"))
+             (write-source (path-expand "base.ss" pkg-root)
+               "(export base-v) (def base-v 1)\n")
+             (write-source (path-expand "left.ss" pkg-root)
+               (string-append "(import (only-in :" pkg-id "/base base-v)) (export left-v) (def left-v (+ base-v 1))\n"))
+             (write-source (path-expand "right.ss" pkg-root)
+               (string-append "(import (only-in :" pkg-id "/base base-v)) (export right-v) (def right-v (+ base-v 2))\n"))
+             (write-source (path-expand "top1.ss" pkg-root)
+               (string-append "(import (only-in :" pkg-id "/left left-v) (only-in :" pkg-id "/right right-v)) (export t1) (def t1 (+ left-v right-v))\n"))
+             (write-source (path-expand "top2.ss" pkg-root)
+               (string-append "(import (only-in :" pkg-id "/left left-v) (only-in :" pkg-id "/right right-v)) (export t2) (def t2 (+ left-v right-v 1))\n"))
+             (register-module-build-source! pkg-root (string->symbol pkg-id) add-load-path?: #f)
+             (def seen (make-hash-table-eq))
+             (def sc-calls (make-hash-table-eq))
+             (def (counting-source-context ctx)
+               (hash-put! sc-calls ctx (+ 1 (hash-ref sc-calls ctx 0)))
+               ctx)
+             (def first-targets
+               (package-library-spec/source-context pkg-root (string->symbol pkg-id)
+                 '("top1.ss") void counting-source-context seen: seen))
+             (def second-targets
+               (package-library-spec/source-context pkg-root (string->symbol pkg-id)
+                 '("top2.ss") void counting-source-context seen: seen))
+             ;; Every context in the diamond (including shared base/left/right) is
+             ;; passed to source-context AT MOST ONCE across both calls.
+             (hash-for-each
+               (lambda (_ctx count) (check-equal? count 1))
+               sc-calls)
+             (check-equal? (and (member "base" first-targets) #t) #t)
+             (check-equal? (and (member "left" first-targets) #t) #t)
+             (check-equal? (and (member "right" first-targets) #t) #t)
+             (check-equal? (and (member "top1" first-targets) #t) #t)
+             (check-equal? second-targets '("top2")))
+           (lambda () (set-load-path! original-path))))))
+    (test-case "coalesced sibling Build targets and exe targets preserve full closure and source guards"
+      (call-with-temporary-directory "selected-siblings-"
+        (lambda (directory)
+          (def pkg-id (string-append "closure-siblings-" (symbol->string (gensym))))
+          (def pkg-root (path-expand pkg-id directory))
+          (def original-path (load-path))
+          (add-load-path! directory)
+          (with-unwind-protect
+           (lambda ()
+             (write-source (path-expand "gerbil.pkg" pkg-root)
+               (string-append "(package: " pkg-id ")\n"))
+             (write-source (path-expand "modules/app/types.ss" pkg-root)
+               "(import (only-in :clan/poo/object object?) (only-in :clan/poo/type Type.)) (export Scope) (def Scope (.cc Type. identity: 'fixture .element?: object?))\n")
+             (for-each
+               (lambda (role)
+                 (write-source (path-expand (string-append "modules/app/" role ".ss") pkg-root) "(export)\n"))
+               '("objects" "config"))
+             (def shared-leaf (path-expand "shared/leaf.ss" pkg-root))
+             (write-source shared-leaf "(export leaf-val) (def leaf-val 42)\n")
+             (write-source (path-expand "shared/mid.ss" pkg-root)
+               (string-append "(import (only-in :" pkg-id "/shared/leaf leaf-val)) (export mid-val) (def mid-val leaf-val)\n"))
+             (for-each
+               (lambda (idx)
+                 (def s (number->string idx))
+                 (write-source (path-expand (string-append "modules/app/e" s ".ss") pkg-root)
+                   (string-append "(import (only-in :" pkg-id "/shared/mid mid-val)) (export v" s ") (def v" s " (+ mid-val " s "))\n")))
+               '(0 1 2 3 4 5))
+             (write-source (path-expand "modules/app/cli.ss" pkg-root)
+               (string-append "(import (only-in :" pkg-id "/modules/app/e0 v0)) (export main) (def (main . _) v0)\n"))
+             (write-source (path-expand "modules/app/interface.ss" pkg-root)
+               "(import :clan/poo/object (only-in \"./types.ss\" Scope)) (export App) (.def App identity: 'app core: (.o scope-contract: Scope exports: (.o ok: #t)) features: (.o))\n")
+             (write-source (path-expand "modules/app/build.ss" pkg-root)
+               "(import (only-in :clan/poo/object .def .o)) (export Build) (.def Build defbuild-script: (.o spec: '(\"e0\" \"e1\" \"e2\" \"e3\" \"e4\" \"e5\" (exe: \"cli\" bin: \"app-cli\"))))\n")
+             (register-module-build-source! pkg-root (string->symbol pkg-id) add-load-path?: #f)
+             (def init (path-expand "init.ss" pkg-root))
+             (write-source init
+               "(yuanxu! :load-modules \"./modules\" mode: explicit mount: App (app))\n")
+             (def projection (yuanxu-project-source-spec init '() pkg-root init))
+             (def spec (.get projection std-make-spec))
+             (def names (map (lambda (t) (if (string? t) t (cadr t))) spec))
+             (for-each
+               (lambda (expected)
+                 (check-equal? (and (member expected names) #t) #t))
+               '("shared/leaf" "shared/mid"
+                 "modules/app/e0" "modules/app/e1" "modules/app/e2"
+                 "modules/app/e3" "modules/app/e4" "modules/app/e5"
+                 "modules/app/cli"))
+             (check-equal? (and (ormap (lambda (t) (and (pair? t) (eq? (car t) exe:) (equal? (cadr t) "modules/app/cli"))) spec) #t) #t)
+             ((.get projection admit-current))
+             (write-source shared-leaf "(export leaf-val) (def leaf-val 99)\n")
+             (check-exception ((.get projection admit-current)) error?))
            (lambda () (set-load-path! original-path))))))))
