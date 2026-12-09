@@ -18,6 +18,7 @@
         (only-in :std/list/list filter-map delete-duplicates/hash)
         (runtime: :clan/poo/object)
         (only-in :clan/poo/object/slot-layout make-slot-cache)
+        (only-in :clan/poo/object/slot-observation without-observation)
         (only-in :tao3k/yuanxu/module-system/source/module-binding module-binding-action)
         (only-in :tao3k/yuanxu/module-system/building/source-closure
                  call-with-build-expansion-accounting)
@@ -473,7 +474,9 @@
       (list (cons '__std-make-spec
               ($thunk-slot-spec
                 (lambda ()
-                  (build-spec (prepare-selection '() (list mount))))))))))
+                  (without-observation
+                    (lambda ()
+                      (build-spec (prepare-selection '() (list mount))))))))))))
   (def (module-namespace (mount #f))
     (cond
       (mount (window-namespace mount))
@@ -490,7 +493,7 @@
       (selected!)))
   (def exports
     (.o build: (prepare-build package-build-roots)
-        std-make-spec: (build-spec build)
+        std-make-spec: (let ((b build)) (without-observation (lambda () (build-spec b))))
         role-preludes: (yuanxu-selected-graph-role-preludes (.get (selected!) selected-graph))
         .make-spec-for:
         (lambda ((module-ids '()) mounts: (mount-names '()) package-roots?: (package-roots? #f))

@@ -9,7 +9,7 @@
         (only-in :std/misc/ports read-all-as-string read-all-as-u8vector))
 (export observe-source
         module-source-type module-source-read module-source-name? module-source-admit-current!
-        module-source-text-guard
+        module-source-text-guard module-source-expected-bytes module-source-text-current?
         module-compiler-interface-source
         call-with-module-source-read-cache call-with-module-source-fresh-reads
         call-with-module-source-callback module-source-window-preserved?
@@ -26,15 +26,19 @@
 ;; a general source identity snapshot can preserve an existing opaque protocol
 ;; without certifying its execution as pure.
 (def (module-source-object-policy (roots : :list) reject-protocols?: (reject-protocols? #t))
-  (def seen (make-hash-table-eq))
-  (def entries '())
-  (def (visit value)
-    (unless (hash-key? seen value)
-      (hash-put! seen value #t)
-      (set! entries (cons (cons value (object-revision value)) entries))
-      (for-each visit (object-supers value))))
-  (for-each visit roots)
-  (source-object-policy entries reject-protocols?))
+  (if (and (pair? roots) (null? (cdr roots)) (null? (object-supers (car roots))))
+    (let* ((obj (car roots)) (rev (object-revision obj)))
+      (if reject-protocols?
+        (lambda () (and (= rev (object-revision obj)) (not (object-direct-protocol? obj))))
+        (lambda () (= rev (object-revision obj)))))
+    (let ((seen (make-hash-table-eq)) (entries '()))
+      (def (visit value)
+        (unless (hash-key? seen value)
+          (hash-put! seen value #t)
+          (set! entries (cons (cons value (object-revision value)) entries))
+          (for-each visit (object-supers value))))
+      (for-each visit roots)
+      (source-object-policy entries reject-protocols?))))
 (def (module-source-object-policies (groups : :list))
   ;; One capture serves the complete policy and the separate group policies.
   ;; Only revision records survive. Every invocation checks the live objects.
@@ -277,7 +281,17 @@
   (when (current-module-source-observer)
     ((current-module-source-observer) kind amount)))
 (def (module-source-type path)
-  (module-source-observe read-module-source-type path))
+  (let ((cache (source-read-cache)))
+    (if (and cache (not (current-module-source-observer)))
+      (let* ((key (cons read-module-source-type path))
+             (val (hash-ref cache key missing-source-query)))
+        (if (eq? val missing-source-query)
+          (let ((fresh (read-module-source-type path)))
+            (observe-source 'query-misses)
+            (hash-put! cache key fresh)
+            fresh)
+          (begin (observe-source 'query-hits) val)))
+      (module-source-observe read-module-source-type path))))
 (def (read-module-source-type path)
   (observe-source 'stats)
   ;; Absence is data; an I/O/type failure is not an absent source and must not
@@ -484,12 +498,82 @@
                   (loop (cdr chunks) (1+ matched))
                   (decode-change matched (subu8vector target 0 count)))))))))
     (lambda () (swap-source-scratch! snapshot scratch)))))
+(def +source-scratch-mutex+ (make-mutex 'source-verify-scratch))
+(def +source-scratch+ (make-u8vector 65536))
+(def (call-with-source-scratch (min-size : :fixnum) (action : :procedure))
+  (let ((buf #f))
+    (dynamic-wind
+      (lambda ()
+        (mutex-lock! +source-scratch-mutex+)
+        (let ((cached +source-scratch+))
+          (if cached
+            (begin
+              (set! +source-scratch+ #f)
+              (mutex-unlock! +source-scratch-mutex+)
+              (set! buf (if (fx>= (u8vector-length cached) min-size) cached (make-u8vector (fxmax min-size 65536)))))
+            (begin
+              (mutex-unlock! +source-scratch-mutex+)
+              (set! buf (make-u8vector (fxmax min-size 65536)))))))
+      (lambda () (action buf))
+      (lambda ()
+        (when buf
+          (mutex-lock! +source-scratch-mutex+)
+          (when (or (not +source-scratch+) (fx> (u8vector-length buf) (u8vector-length +source-scratch+)))
+            (set! +source-scratch+ buf))
+          (mutex-unlock! +source-scratch-mutex+))))))
+(def (u8vector-prefix-equal? (a : :u8vector) (b : :u8vector) (len : :fixnum)) => :boolean
+  (let ()
+    (declare (not safe) (fixnum))
+    (let loop ((i 0))
+      (cond ((fx>= i len) #t)
+            ((fx= (##u8vector-ref a i) (##u8vector-ref b i)) (loop (fx+ i 1)))
+            (else #f)))))
+(def (fast-utf8-source-path? (path : :string)) => :boolean
+  (let ((ext (path-extension path)))
+    (if (or (string=? ext ".ss") (string=? ext ".ssi")
+            (string=? (path-strip-directory path) "gerbil.pkg"))
+      #t #f)))
+(def (read-file-bytes-fast (path : :string)) => :u8vector
+  (call-with-source-scratch 65536
+    (lambda (buf)
+      (call-with-input-file path
+        (lambda (port)
+          (let* ((cap (u8vector-length buf))
+                 (n (read-subu8vector buf 0 cap port)))
+            (if (fx< n cap)
+              (subu8vector buf 0 n)
+              (u8vector-concatenate (list (subu8vector buf 0 n) (read-all-as-u8vector port))))))))))
+(def (verify-file-bytes (path : :string) (expected-bytes : :u8vector))
+  ;; Zero-allocation, zero-UTF-8-decode exact byte verification against disk.
+  (let* ((expected-len (u8vector-length expected-bytes))
+         (need (fx+ expected-len 1)))
+    (call-with-source-scratch need
+      (lambda (buf)
+        (call-with-input-file path
+          (lambda (port)
+            (let ((count (read-subu8vector buf 0 need port)))
+              (if (and (fx= count expected-len)
+                       (u8vector-prefix-equal? buf expected-bytes expected-len))
+                #t
+                (let ((prefix (subu8vector buf 0 count)))
+                  (if (fx< count need)
+                    prefix
+                    (u8vector-concatenate (list prefix (read-all-as-u8vector port)))))))))))))
+(def (decode-utf8-fast (bytes : :u8vector)) => :string
+  (with-catch (lambda (_bad-utf8) (decode-source-bytes bytes))
+    (lambda () (utf8->string bytes))))
+
 (def (read-source-text path (expected-length :? :integer))
   (using (path : :string)
     (let (snapshot (and expected-length (current-source-text-snapshot)))
-    (cond (snapshot (read-source-snapshot path snapshot))
-          ((scheme-source-path? path) (call-with-input-source-file path read-all-as-string))
-          (else (call-with-input-file path read-all-as-string))))))
+      (cond (snapshot (read-source-snapshot path snapshot))
+            ((fast-utf8-source-path? path)
+             (let* ((raw (read-file-bytes-fast path))
+                    (cache (source-read-cache)))
+               (when cache (hash-put! cache (cons 'bytes path) raw))
+               (decode-utf8-fast raw)))
+            ((scheme-source-path? path) (call-with-input-source-file path read-all-as-string))
+            (else (call-with-input-file path read-all-as-string))))))
 (def (read-regular-source path (expected-length #f))
   ;; Private content path: the caller already checked regular-file status.
   ;; The path entry and the observed query share the same actual read value.
@@ -506,33 +590,62 @@
           read)))
     (if expected-length text (materialize-source-text text)))))
 
+(def (module-source-expected-bytes (path : :string) (text : :string)) => :u8vector
+  (let* ((cache (source-read-cache))
+         (raw (and cache (hash-get cache (cons 'bytes path))))
+         (cached (and raw (hash-ref cache path missing-source-query))))
+    (if (and raw (not (eq? cached missing-source-query))
+             (eq? text (source-text-content cached)))
+      raw
+      (string->utf8 text))))
+
+(def (module-source-text-current? (path : :string) (expected : :string) (expected-bytes #f)
+                                  require-regular?: (require-regular? #f)) => :boolean
+  (if (current-module-source-observer)
+    (if require-regular?
+      (if (equal? expected (module-source-read path)) #t #f)
+      (if (and (eq? (module-source-type path) 'regular)
+               (equal? expected (module-source-read path))) #t #f))
+    (begin
+      (observe-read-request path)
+      (if (not (eq? (module-source-type path) 'regular))
+        (if require-regular? (error "module role must be a regular file" path) #f)
+        (let* ((cache (source-read-cache))
+               (cached (if cache (hash-ref cache path missing-source-query) missing-source-query)))
+          (cond
+           ((not (eq? cached missing-source-query))
+            (let ((content (source-text-content cached)))
+              (if (or (eq? expected content) (equal? expected content)) #t #f)))
+           ((u8vector? expected-bytes)
+            (observe-read path)
+            (let ((res (module-source-measure-operation 'source-read
+                         (lambda () (verify-file-bytes path expected-bytes)))))
+              (if (eq? res #t)
+                (begin
+                  (record-physical-source-read! (string-length expected))
+                  (when cache
+                    (hash-put! cache path (make-source-text-read expected #f))
+                    (hash-put! cache (cons 'bytes path) expected-bytes))
+                  #t)
+                (let ((actual (decode-utf8-fast res)))
+                  (record-physical-source-read! (string-length actual))
+                  (when cache
+                    (hash-put! cache path actual)
+                    (hash-put! cache (cons 'bytes path) res))
+                  (if (equal? expected actual) #t #f)))))
+           (else
+            (let ((actual (source-text-content (read-regular-source path (string-length expected)))))
+              (if (or (eq? expected actual) (equal? expected actual)) #t #f)))))))))
+
 (def (module-source-text-guard (path : :string) (expected : :string)) => :procedure
-  (def expected-length (string-length expected))
-  (if (or (< expected-length 32768) (not (scheme-source-path? path)))
+  (if (not (fast-utf8-source-path? path))
     (lambda () (equal? expected (module-source-observe module-source-read path)))
-    (let* ((snapshot (source-text->snapshot expected))
-           (captured (source-text-snapshot-text snapshot)))
-      (def (large-text-current?) => :boolean
-        (observe-read-request path)
-        (unless (eq? (module-source-type path) 'regular)
-          (error "module role must be a regular file" path))
-        ;; Share the physical text with ordinary readers and other guards in
-        ;; this window. Compare each guard's own expected text on every call.
-        (if (parameterize ((current-source-text-snapshot snapshot))
-              (let (observed (source-text-content (read-regular-source path expected-length)))
-                ;; An exact byte match returns this private snapshot itself.
-                ;; A different guard's snapshot or a mutable reader view still
-                ;; requires the full comparison against the captured text.
-                (or (eq? captured observed) (equal? captured observed))))
-          #t #f))
+    (let* ((captured (string-copy expected))
+           (expected-bytes (module-source-expected-bytes path expected)))
       (lambda ()
         (if (current-module-source-observer)
-          ;; Keep the original query key and read notifications. Ordinary
-          ;; reads still receive their own mutable view of the cached text.
-          (parameterize ((current-source-text-snapshot snapshot))
-            (equal? expected
-              (source-text-content (module-source-observe read-module-source path expected-length))))
-          (large-text-current?))))))
+          (equal? expected (module-source-observe module-source-read path))
+          (module-source-text-current? path captured expected-bytes require-regular?: #t))))))
 
 (def (compiler-interface-info path)
   ;; The native importer owns .ssi paths. Bazel may project its Tree Artifact
@@ -573,8 +686,8 @@
   (.o source-inputs: observations admit-current: current!))
 
 ;; Private per-admission observations; neither a field table nor a global log.
-(defstruct source-observation (input message) final: #t)
-(def (check-source-current! entry message)
+(defstruct source-observation (input message bytes) final: #t)
+(def (check-source-current! entry message (expected-bytes #f))
   ;; Keep comparison reuse inside the EXISTING pure read window. Index by path,
   ;; then expected-text identity: hashing complete source texts on every hit
   ;; would replace a linear comparison with another linear operation. Distinct
@@ -595,12 +708,10 @@
       (unless (if (cdr entry)
                 (if (equal? (path-extension (car entry)) ".ssi")
                   (equal? (cdr entry) (compiler-interface-read (car entry)))
-                  (and (eq? (module-source-type (car entry)) 'regular)
-                     (equal? (cdr entry)
-                       (if observed? (module-source-read (car entry))
-                         (begin
-                           (observe-read-request (car entry))
-                           (read-regular-source (car entry)))))))
+                  (if observed?
+                    (and (eq? (module-source-type (car entry)) 'regular)
+                         (equal? (cdr entry) (module-source-read (car entry))))
+                    (module-source-text-current? (car entry) (cdr entry) expected-bytes)))
                 (not (module-source-type (car entry))))
         (error message (car entry)))
       ;; A failed check never enrolls a comparison result. Observation collection
@@ -624,11 +735,14 @@
     ;; De-duplicate matching revisions without hashing whole source texts or
     ;; replacing an earlier revision of the same path with a later one.
     (unless (any (lambda (item)
-                   (equal? (cdr (source-observation-input item)) (cdr entry))) previous)
-      (let* ((input (cons (string-copy (car entry))
-                         (and (cdr entry) (string-copy (cdr entry)))))
-             (item (make-source-observation input message)))
-        (hash-put! by-path (car input) (cons item previous))
+                   (or (eq? (cdr (source-observation-input item)) (cdr entry))
+                       (equal? (cdr (source-observation-input item)) (cdr entry)))) previous)
+      (let* ((path (string-copy (car entry)))
+             (text (and (cdr entry) (string-copy (cdr entry))))
+             (bytes (and text (fast-utf8-source-path? path)
+                         (module-source-expected-bytes (car entry) (cdr entry))))
+             (item (make-source-observation (cons path text) message bytes)))
+        (hash-put! by-path path (cons item previous))
         (set! observed (cons item observed))))))
   (def (current!)
     ;; No candidate traversal, and no re-reporting a replay into an outer scope.
@@ -643,7 +757,8 @@
             (for-each
               (lambda (item)
                 (check-source-current! (source-observation-input item)
-                                      (source-observation-message item)))
+                                      (source-observation-message item)
+                                      (source-observation-bytes item)))
               (reverse observed)))))))
   (parameterize ((source-collectors (cons collect! (source-collectors))))
     (consume current!)))

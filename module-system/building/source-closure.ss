@@ -340,89 +340,90 @@
           (build-module-dependencies ctx))))
     (values (reverse direct-local) (reverse direct-foreign)))
   ;; Returns `#t` if this module (or any transitive local dependency) has import-macro-risk?.
-  (def (visit-path! raw-path)
-    (let ((canonical (path-normalize raw-path)))
-      (if (hash-key? seen canonical)
-        (hash-ref risk-memo canonical #f)
-        (begin
-          (hash-put! seen canonical #t)
-          (let* ((unit (scan-file canonical))
-                 (identity (module-source-unit-identity unit))
-                 (deps (module-source-unit-deps unit))
-                 (unknown-heads (module-source-unit-unknown-heads unit))
-                 (local-macro-risk? (module-source-unit-local-import-macro? unit))
-                 (dynamic-import? (module-source-unit-dynamic-import? unit))
-                 (reexports-imports? (module-source-unit-reexports-imports? unit))
-                 (resolved (and (symbol? identity) (resolve-package identity))))
-            (if (not resolved)
-              #f
-              (let ((expected-path (car resolved))
-                    (payload (cdr resolved)))
-                (unless (equal? expected-path canonical)
-                  (error "public library compiler source differs from declared package"
-                         identity expected-path canonical))
-                (set! static-count (fx+ static-count 1))
-                (let ((any-dep-risk? local-macro-risk?)
-                      (missing-rel? #f)
-                      (foreign-deps '()))
-                  (for-each
-                    (lambda (dep)
-                      (let-values (((dep-path _dep-id _dep-pay) (resolve-dep-local dep)))
-                        (if dep-path
-                          (when (visit-path! dep-path)
-                            (set! any-dep-risk? #t))
-                          (let ((raw-target (vector-ref dep 0)))
-                            (set! foreign-deps (cons dep foreign-deps))
-                            (cond
-                             ((symbol? raw-target)
-                              (note-external! raw-target))
-                             ((and (string? raw-target) (file-exists? raw-target))
-                              (let ((eid (module-source-unit-identity (scan-file raw-target))))
-                                (when (symbol? eid)
-                                  (note-external!
-                                    (string->symbol (string-append ":" (symbol->string eid)))))))
-                             ((string? raw-target)
-                              (set! missing-rel? #t)))))))
-                    deps)
-                  ;; If this local module re-exports imported bindings from a non-gerbil/std
-                  ;; foreign module (and is not itself a standard safe prelude), propagate
-                  ;; macro-risk so downstream callers with unknown form heads fall back soundly.
-                  (when (and reexports-imports?
-                             (not (memq (string->symbol (string-append ":" (symbol->string identity)))
-                                        +standard-safe-preludes+))
-                             (ormap (lambda (dep)
-                                      (let ((t (vector-ref dep 0)))
-                                        (and (symbol? t)
-                                             (let ((ms (symbol->string t)))
-                                               (and (not (string-prefix? ":gerbil/" ms))
-                                                    (not (string-prefix? ":std/" ms)))))))
-                                    foreign-deps))
-                    (set! any-dep-risk? #t))
-                  ;; Sound fallback ONLY when a module has dynamic imports/custom prelude,
-                  ;; an unresolved relative import, or invokes an unknown top-level form
-                  ;; backed by a risky local macro or a foreign macro binding.
-                  (when (or dynamic-import?
-                            missing-rel?
-                            (and (pair? unknown-heads)
-                                 (or any-dep-risk?
-                                     (foreign-deps-may-export-macro? foreign-deps unknown-heads ssi-cache))))
-                    (let-values (((extra-local extra-foreign) (expand-fallback-deps canonical)))
-                      (for-each (lambda (p)
-                                  (when (visit-path! p)
-                                    (set! any-dep-risk? #t)))
-                                extra-local)
-                      (for-each note-external! extra-foreign)))
-                  (hash-put! risk-memo canonical any-dep-risk?)
-                  (admit-source! identity canonical payload)
-                  (let ((name (symbol->string identity)))
-                    (when (or (eq? identity language) (string-prefix? prefix name))
-                      (unless (hash-key? paths identity)
-                        (hash-put! paths identity #t)
-                        (let ((relative (if (eq? identity language) "prelude"
-                                          (substring name (string-length prefix) (string-length name)))))
-                          (set! targets (cons relative targets))))))
-                  any-dep-risk?))))))))
-  (for-each (lambda (file) (visit-path! (path-expand file root))) entries)
+  ;; `canonical` is already `path-normalize`d by the caller (`entries`, `resolve-package`,
+  ;; `resolve-rel-ss-path`, or `expand-fallback-deps`), avoiding per-edge realpath syscalls.
+  (def (visit-canonical! canonical)
+    (if (hash-key? seen canonical)
+      (hash-ref risk-memo canonical #f)
+      (begin
+        (hash-put! seen canonical #t)
+        (let* ((unit (scan-file canonical))
+               (identity (module-source-unit-identity unit))
+               (deps (module-source-unit-deps unit))
+               (unknown-heads (module-source-unit-unknown-heads unit))
+               (local-macro-risk? (module-source-unit-local-import-macro? unit))
+               (dynamic-import? (module-source-unit-dynamic-import? unit))
+               (reexports-imports? (module-source-unit-reexports-imports? unit))
+               (resolved (and (symbol? identity) (resolve-package identity))))
+          (if (not resolved)
+            #f
+            (let ((expected-path (car resolved))
+                  (payload (cdr resolved)))
+              (unless (equal? expected-path canonical)
+                (error "public library compiler source differs from declared package"
+                       identity expected-path canonical))
+              (set! static-count (fx+ static-count 1))
+              (let ((any-dep-risk? local-macro-risk?)
+                    (missing-rel? #f)
+                    (foreign-deps '()))
+                (for-each
+                  (lambda (dep)
+                    (let-values (((dep-path _dep-id _dep-pay) (resolve-dep-local dep)))
+                      (if dep-path
+                        (when (visit-canonical! dep-path)
+                          (set! any-dep-risk? #t))
+                        (let ((raw-target (vector-ref dep 0)))
+                          (set! foreign-deps (cons dep foreign-deps))
+                          (cond
+                           ((symbol? raw-target)
+                            (note-external! raw-target))
+                           ((and (string? raw-target) (file-exists? raw-target))
+                            (let ((eid (module-source-unit-identity (scan-file raw-target))))
+                              (when (symbol? eid)
+                                (note-external!
+                                  (string->symbol (string-append ":" (symbol->string eid)))))))
+                           ((string? raw-target)
+                            (set! missing-rel? #t)))))))
+                  deps)
+                ;; If this local module re-exports imported bindings from a non-gerbil/std
+                ;; foreign module (and is not itself a standard safe prelude), propagate
+                ;; macro-risk so downstream callers with unknown form heads fall back soundly.
+                (when (and reexports-imports?
+                           (not (memq (string->symbol (string-append ":" (symbol->string identity)))
+                                      +standard-safe-preludes+))
+                           (ormap (lambda (dep)
+                                    (let ((t (vector-ref dep 0)))
+                                      (and (symbol? t)
+                                           (let ((ms (symbol->string t)))
+                                             (and (not (string-prefix? ":gerbil/" ms))
+                                                  (not (string-prefix? ":std/" ms)))))))
+                                  foreign-deps))
+                  (set! any-dep-risk? #t))
+                ;; Sound fallback ONLY when a module has dynamic imports/custom prelude,
+                ;; an unresolved relative import, or invokes an unknown top-level form
+                ;; backed by a risky local macro or a foreign macro binding.
+                (when (or dynamic-import?
+                          missing-rel?
+                          (and (pair? unknown-heads)
+                               (or any-dep-risk?
+                                   (foreign-deps-may-export-macro? foreign-deps unknown-heads ssi-cache))))
+                  (let-values (((extra-local extra-foreign) (expand-fallback-deps canonical)))
+                    (for-each (lambda (p)
+                                (when (visit-canonical! (path-normalize p))
+                                  (set! any-dep-risk? #t)))
+                              extra-local)
+                    (for-each note-external! extra-foreign)))
+                (hash-put! risk-memo canonical any-dep-risk?)
+                (admit-source! identity canonical payload)
+                (let ((name (symbol->string identity)))
+                  (when (or (eq? identity language) (string-prefix? prefix name))
+                    (unless (hash-key? paths identity)
+                      (hash-put! paths identity #t)
+                      (let ((relative (if (eq? identity language) "prelude"
+                                        (substring name (string-length prefix) (string-length name)))))
+                        (set! targets (cons relative targets))))))
+                any-dep-risk?)))))))
+  (for-each (lambda (file) (visit-canonical! (path-normalize (path-expand file root)))) entries)
   (when started
     (displayln "BUILD-STAGE library-spec return (static) at=" (real-time)
                " seconds=" (- (real-time) started)

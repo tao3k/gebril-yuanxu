@@ -7,7 +7,7 @@ prelude: :gerbil/core
         module-role-file module-publication-role-imports
         module-regular-role-file? module-init-export-name module-interface-form?
         module-feature-interface? module-feature-declaration?
-        module-build-role-kind module-build-declaration?)
+        module-build-role-kind module-build-declaration? module-build-static-spec)
 
 (def (module-build-declaration? form) => :boolean
   (if (match form
@@ -22,6 +22,64 @@ prelude: :gerbil/core
      'package-script)
     ((= 1 (length (filter module-build-declaration? forms))) 'make-parameters)
     (else 'invalid)))
+
+;; Recognize pure declarative `build.ss` files with zero dynamic expressions or
+;; external bindings: optional prelude/package/namespace header, optional
+;; `:clan/poo/object` import, optional `(export Build)`, and a single
+;; `(.def Build defbuild-script: (.o spec: '(...)) [ffi-targets: '(...)])`.
+;; Returns `(cons spec-datum ffi-datum-or-#f)` or `#f` for full evaluation.
+(def (module-build-static-spec (forms : :list))
+  (def (quoted-datum expr)
+    (match expr
+      (['quote val] (cons #t val))
+      ((? null?) (cons #t '()))
+      (else #f)))
+  (def (safe-poo-import-spec? spec)
+    (match spec
+      (':clan/poo/object #t)
+      (['only-in ':clan/poo/object . _] #t)
+      (else #f)))
+  (def (parse-def-slots rest spec-box ffi-box)
+    (cond
+     ((null? rest) (and (unbox spec-box) (cons (cdr (unbox spec-box)) (and (unbox ffi-box) (cdr (unbox ffi-box))))))
+     ((or (null? (cdr rest)) (not (keyword? (car rest)))) #f)
+     (else
+      (let ((kw (car rest)) (val (cadr rest)) (more (cddr rest)))
+        (case kw
+          ((defbuild-script:)
+           (if (unbox spec-box) #f
+             (match val
+               (['.o 'spec: expr]
+                (let ((q (quoted-datum expr)))
+                  (and q (begin (set-box! spec-box q) (parse-def-slots more spec-box ffi-box)))))
+               (else #f))))
+          ((ffi-targets:)
+           (if (unbox ffi-box) #f
+             (let ((q (quoted-datum val)))
+               (and q (begin (set-box! ffi-box q) (parse-def-slots more spec-box ffi-box))))))
+          (else #f))))))
+  (let loop ((rest forms) (found #f))
+    (cond
+     ((null? rest) found)
+     ;; Skip optional module header keyword pairs (`prelude: :gerbil/core`, etc.).
+     ((and (keyword? (car rest)) (pair? (cdr rest))
+           (memq (car rest) '(prelude: package: namespace:)))
+      (let ((k (car rest)) (v (cadr rest)))
+        (if (or (not (eq? k 'prelude:))
+                (memq v '(:gerbil/core :tao3k/yuanxu/prelude)))
+          (loop (cddr rest) found)
+          #f)))
+     (else
+      (match (car rest)
+        (['import . specs]
+         (and (andmap safe-poo-import-spec? specs) (loop (cdr rest) found)))
+        (['export 'Build]
+         (loop (cdr rest) found))
+        (['.def 'Build . slots]
+         (and (not found)
+              (let ((parsed (parse-def-slots slots (box #f) (box #f))))
+                (and parsed (loop (cdr rest) parsed)))))
+        (else #f))))))
 
 (def (module-feature-declaration? path form) => :boolean
   (if (and (string? path) (pair? form) (eq? (car form) '.def)

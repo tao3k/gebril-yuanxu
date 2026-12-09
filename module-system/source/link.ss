@@ -108,7 +108,7 @@
   final: #t)
 (defstruct linked-preparation (value metadata) final: #t)
 (defstruct linked-selection (graph guard state) final: #t)
-(defstruct protected-source-frame (roots current?) final: #t)
+(defstruct protected-source-frame (roots current? checkpoints) final: #t)
 ;; A realized scope remains inspectable as a complete package value. Bind its
 ;; direct POO overrides onto the selected source scope, retaining that source's
 ;; prototypes and exact Contract declarations instead of importing another
@@ -447,7 +447,15 @@
            ((not closed?) (fallback))
            ((not protect?) (call-with-module-source-read-cache action))
            (else
-            (defvalues (_complete? _rows roots) (metadata-topology))
+            (defvalues (_complete? rows roots) (metadata-topology))
+            (def (frame-checkpoints!)
+              (for-each (lambda (record)
+                          (let (entry! (linked-publication-metadata-entry record))
+                            (when entry! (entry!)))) rows)
+              (for-each (lambda (record)
+                          (let (tail! (linked-publication-metadata-tail record))
+                            (when tail! (tail!)))) rows)
+              #t)
             (def entered? #f)
             (with-catch
               (lambda (cause) (if entered? (raise cause) (fallback)))
@@ -459,7 +467,8 @@
                     ;; in the existing source query window. Independent frames
                     ;; must always run their own paired Reader/directory guard.
                     (let (frame (make-protected-source-frame roots
-                                  (lambda () (source-current?))))
+                                  (lambda () (source-current?))
+                                  frame-checkpoints!))
                       (parameterize ((protected-preparations frame))
                         (call-with-module-source-read-cache action)))))))))))))
     (def (with-prepared-guards graph selection inputs checks input-state closed fallback)
@@ -585,7 +594,8 @@
           ;; never rerun them under an already changed refusal flag.
           (let (frame (protected-preparations))
             (if (and frame (eq? roots (protected-source-frame-roots frame)))
-              (module-source-measure-operation 'prepared-batch-checkpoint checkpoints!)
+              (module-source-measure-operation 'prepared-batch-checkpoint
+                (lambda () (module-source-observe (protected-source-frame-checkpoints frame))))
               (replay!))))))
     (def (check-source-current!)
       (let (frame (protected-preparations))
@@ -981,47 +991,55 @@
          (link id '() graph)))))
     (def (prepare id)
       (using (id : :symbol)
+        (def (run-prepare)
+          (eligible! id '())
+          (let (value
+                (if (hash-key? prepared id) (linked-preparation-value (hash-ref prepared id))
+                  (let* ((published (publication/eligible id))
+                         (source-value (linked-publication-source published))
+                         (base (if (.slot? context-value 'publication-preparation)
+                                 ((.ref context-value 'publication-preparation) source-value)
+                                 (yuanxu-prepare-module-publication source-value)))
+                         (base-state (and input-metadata-state
+                                          (input-metadata-state base (yuanxu-module-source-ref-value source-value))))
+                         (related (if (.slot? context-value 'publication-preparation)
+                                    (.ref base 'source-dependencies)
+                                    (if (.slot? context-value 'publication-inputs)
+                                      ((.ref context-value 'publication-inputs) source-value) '())))
+                         (construction-intact? (object-construction-current?))
+                         (value (.+ base
+                                    (.o (generation := generation-value)
+                                        (source-dependencies := related)
+                                        (admit-current :=
+                                          (lambda ()
+                                            (call-with-module-source-read-cache
+                                              (lambda ()
+                                                (current! 'prepared-input-before)
+                                                ((.ref base 'admit-current))
+                                                (current! 'prepared-input-after)))))))))
+                    (unless (eq? id (.ref value 'identity))
+                      (error "prepared publication source owner mismatch" id value))
+                    (hash-put! prepared id
+                      (make-linked-preparation value
+                        (and construction-intact? (object-construction-current?) base-state
+                          (let (metadata (module-source-object-policy (list value)))
+                            (lambda () (and (metadata) (base-state))))))) value)))
+            ;; Preparation is finished. These are adjacent source-only guards;
+            ;; do not extend this scope over publication reading or admission.
+            (call-with-module-source-read-cache
+              (lambda ()
+                ((.ref value 'admit-current))
+                (current! 'prepared-after)))
+            value))
         (with-catch
-       (lambda (exception) (set! failed? #t) (raise exception))
-       (lambda ()
-         (eligible! id '())
-         (let (value
-               (if (hash-key? prepared id) (linked-preparation-value (hash-ref prepared id))
-                 (let* ((published (publication/eligible id))
-                        (source-value (linked-publication-source published))
-                        (base (if (.slot? context-value 'publication-preparation)
-                                ((.ref context-value 'publication-preparation) source-value)
-                                (yuanxu-prepare-module-publication source-value)))
-                        (base-state (and input-metadata-state
-                                         (input-metadata-state base (yuanxu-module-source-ref-value source-value))))
-                        (related (if (.slot? context-value 'publication-preparation)
-                                   (.ref base 'source-dependencies)
-                                   (if (.slot? context-value 'publication-inputs)
-                                     ((.ref context-value 'publication-inputs) source-value) '())))
-                        (construction-intact? (object-construction-current?))
-                        (value (.+ base
-                                   (.o generation: generation-value source-dependencies: related
-                                       admit-current:
-                                       (lambda ()
-                                         (call-with-module-source-read-cache
-                                           (lambda ()
-                                             (current! 'prepared-input-before)
-                                             ((.ref base 'admit-current))
-                                             (current! 'prepared-input-after))))))))
-                   (unless (eq? id (.ref value 'identity))
-                     (error "prepared publication source owner mismatch" id value))
-                   (hash-put! prepared id
-                     (make-linked-preparation value
-                       (and construction-intact? (object-construction-current?) base-state
-                         (let (metadata (module-source-object-policy (list value)))
-                           (lambda () (and (metadata) (base-state))))))) value)))
-           ;; Preparation is finished. These are adjacent source-only guards;
-           ;; do not extend this scope over publication reading or admission.
-           (call-with-module-source-read-cache
-             (lambda ()
-               ((.ref value 'admit-current))
-               (current! 'prepared-after)))
-           value)))))
+          (lambda (exception) (set! failed? #t) (raise exception))
+          (lambda ()
+            (if (and (hash-key? publications id)
+                     (not (current-module-source-observer))
+                     (not (%slot-read-active?))
+                     (module-source-style-policy-current?))
+              (with-source-metadata '() '() run-prepare prepared-input-state #t run-prepare)
+              (run-prepare))))))
     ;; Slot caching belongs to this immutable generation. Consumers must call
     ;; admit-current before publishing/using a Graph; cached slots are not live IO.
     (def (build-selected graph selection)
@@ -1158,7 +1176,9 @@
         build-graph:
         (or original-graph
             (let (graph selected-graph)
-              (build-selected graph init-selection)))
+              (without-observation
+                (lambda ()
+                  (build-selected graph init-selection)))))
         selected-graph:
         (let (selection (resolve-linked-selection (selection-roots)))
           (set! init-selection selection)

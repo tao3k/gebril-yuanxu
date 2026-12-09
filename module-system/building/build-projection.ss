@@ -219,30 +219,32 @@
                               (p (path-normalize (path-expand (string-append rel ".ss") root))))
                          (and (file-exists? p) (cons p #t))))))
               (def closure
-                (call-with-source-closure-registry
-                  (lambda () (and program? #t))
+                (call-with-build-source-fallbacks (list root)
                   (lambda ()
-                    (let ((res
-                            (package-static-library-closure root pkg-sym
-                              (map (lambda (name) (string-append name ".ss")) names)
-                              resolve-local-package
-                              (lambda (_id _path _pay) (void))
-                              on-external!: (if ext-roots
-                                              (lambda (mod-sym) (hash-put! ext-roots mod-sym #t))
-                                              void))))
-                      (when ext-roots
-                        (let ((ext-seen (make-hash-table-eq)))
-                          (hash-for-each
-                            (lambda (mod-sym _present)
-                              (let ((ctx (with-catch (lambda (_) #f)
-                                           (lambda () (core-import-module mod-sym)))))
-                                (when (module-context? ctx)
-                                  (for-each-build-module ctx
-                                    (lambda (dependency)
-                                      (set! retained-contexts (cons dependency retained-contexts)))
-                                    ext-seen))))
-                            ext-roots)))
-                      res))))
+                    (call-with-source-closure-registry
+                      (lambda () (and program? #t))
+                      (lambda ()
+                        (let ((res
+                                (package-static-library-closure root pkg-sym
+                                  (map (lambda (name) (string-append name ".ss")) names)
+                                  resolve-local-package
+                                  (lambda (_id _path _pay) (void))
+                                  on-external!: (if ext-roots
+                                                  (lambda (mod-sym) (hash-put! ext-roots mod-sym #t))
+                                                  void))))
+                          (when ext-roots
+                            (let ((ext-seen (make-hash-table-eq)))
+                              (hash-for-each
+                                (lambda (mod-sym _present)
+                                  (let ((ctx (with-catch (lambda (_) #f)
+                                               (lambda () (core-import-module mod-sym)))))
+                                    (when (module-context? ctx)
+                                      (for-each-build-module ctx
+                                        (lambda (dependency)
+                                          (set! retained-contexts (cons dependency retained-contexts)))
+                                        ext-seen))))
+                                ext-roots)))
+                          res))))))
               (filter
                 (lambda (name)
                   (and (not (member name names))
@@ -265,10 +267,16 @@
             (retained-build-entries additional-spec root package-prefix graph-entries
               programs?: #t capture: capture-retained)
             kept))
-         (kept (map (lambda (entry) (project-program-init view graph entry)) kept))
+         (kept (map (lambda (entry)
+                      (if (and init-source (equal? (.ref entry 'path) init-source))
+                        (project-program-init view graph entry) entry))
+                    kept))
          ;; A declared package library may itself reach init. Project that
          ;; same native owner once, regardless of which edge discovered it.
-         (graph-entries (map (lambda (entry) (project-program-init view graph entry)) graph-entries))
+         (graph-entries (map (lambda (entry)
+                               (if (and init-source (equal? (.ref entry 'path) init-source))
+                                 (project-program-init view graph entry) entry))
+                             graph-entries))
          (selected-entries (filter module-source? graph-entries))
          ((values module-entries library-entries)
           (collect-build-entries selected-entries kept retained

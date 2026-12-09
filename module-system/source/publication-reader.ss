@@ -23,7 +23,7 @@
         (only-in :clan/poo/object .o .+ .ref .slot? object?)
         (only-in :tao3k/yuanxu/module-system/source/collection
                  yuanxu-module-source-collection-optional-entrypoint)
-        (only-in :tao3k/yuanxu/module-system/source/role-forms module-feature-interface? module-build-role-kind module-build-declaration?)
+        (only-in :tao3k/yuanxu/module-system/source/role-forms module-feature-interface? module-build-role-kind module-build-declaration? module-build-static-spec)
         :tao3k/yuanxu/module-system/source/admission
         :tao3k/yuanxu/module-system/source/preparation
         (only-in :tao3k/yuanxu/module-system/source/role-preludes
@@ -664,29 +664,52 @@
             (error "Module build.ss requires one POO .def Build declaration" interface-path))))
        (def (resolve-build/in-context!)
          (check-build-role!)
-         (parameterize ((current-module-source-phase 'build-role-before)) (reader-current! session))
          (let* ((path (.ref prepared 'build-source))
-                (input (yuanxu-prepare-module-build-source path void))
-                (related (map (lambda (file)
-                                (yuanxu-prepare-module-build-source file void))
-                              (.ref prepared 'role-sources))))
-           (def init-source (assq 'init-source (yuanxu-module-source-ref-metadata source-value)))
-           (let (value (module-prepared-source-binding input 'Build related role-imports?: #t
-             init-source: (and init-source (path-normalize (cdr init-source)))
-             import-provenance: (reader-import-provenance)
-             shared-contexts: (reader-session-kernel-contexts session) shared-inputs: (reader-session-kernel-inputs session)
-             source-inputs: (cut record-source-observations! (reader-session-tool-observations session) <>)
-             private-sources: (filter (lambda (entry)
-               (and (not (and (.slot? entry 'kind) (eq? (.ref entry 'kind) 'data)))
-                    ;; Reuse the exact admitted publication closure, including
-                    ;; its kernel dependencies. Restricting this to owner roles
-                    ;; loses their transitive imports once interception remains
-                    ;; active. Gerbil tools retain their canonical checked contexts.
-                    (not (hash-key? (reader-session-tool-paths session) (path-normalize (.ref entry 'path))))
-                    (not (member (path-normalize (.ref entry 'path))
-                                 (map path-normalize (.ref prepared 'role-sources))))))
-               input-values)))
-             (parameterize ((current-module-source-phase 'build-role-after)) (reader-current! session)) value)))
+                (static-result
+                  (and (not (current-module-source-observer))
+                       (call-with-module-source-read-cache
+                         (lambda ()
+                           (parameterize ((current-module-source-phase 'build-role-before))
+                             (reader-current! session))
+                           (let* ((input (yuanxu-prepare-module-build-source path void))
+                                  (text (cdr (car (.ref input 'source-inputs))))
+                                  (forms (with-catch (lambda (_) #f)
+                                           (lambda () (call-with-input-string text read-all))))
+                                  (parsed (and forms (module-build-static-spec forms))))
+                             (and parsed
+                                  (begin
+                                    (record-source-observations!
+                                      (reader-session-tool-observations session)
+                                      (.ref input 'source-inputs))
+                                    (let ((script (.o (spec := (car parsed)))))
+                                      (if (cdr parsed)
+                                        (.o (defbuild-script := script) (ffi-targets := (cdr parsed)))
+                                        (.o (defbuild-script := script))))))))))))
+           (or static-result
+               (call-with-module-source-callback
+                 (lambda ()
+                   (parameterize ((current-module-source-phase 'build-role-before)) (reader-current! session))
+                   (let* ((input (yuanxu-prepare-module-build-source path void))
+                          (related (map (lambda (file)
+                                          (yuanxu-prepare-module-build-source file void))
+                                        (.ref prepared 'role-sources))))
+                     (def init-source (assq 'init-source (yuanxu-module-source-ref-metadata source-value)))
+                     (let (value (module-prepared-source-binding input 'Build related role-imports?: #t
+                       init-source: (and init-source (path-normalize (cdr init-source)))
+                       import-provenance: (reader-import-provenance)
+                       shared-contexts: (reader-session-kernel-contexts session) shared-inputs: (reader-session-kernel-inputs session)
+                       source-inputs: (cut record-source-observations! (reader-session-tool-observations session) <>)
+                       private-sources: (filter (lambda (entry)
+                         (and (not (and (.slot? entry 'kind) (eq? (.ref entry 'kind) 'data)))
+                              ;; Reuse the exact admitted publication closure, including
+                              ;; its kernel dependencies. Restricting this to owner roles
+                              ;; loses their transitive imports once interception remains
+                              ;; active. Gerbil tools retain their canonical checked contexts.
+                              (not (hash-key? (reader-session-tool-paths session) (path-normalize (.ref entry 'path))))
+                              (not (member (path-normalize (.ref entry 'path))
+                                           (map path-normalize (.ref prepared 'role-sources))))))
+                         input-values)))
+                       (parameterize ((current-module-source-phase 'build-role-after)) (reader-current! session)) value)))))))
        (def (resolve-build!)
          (with-module-sources resolve-build/in-context!))
        (def build-role (and role-kind (.o value: (resolve-build!))))

@@ -193,7 +193,7 @@
   (and (string? prelude) (string=? (path-extension prelude) ".ss") prelude))
 ;; Captured from the official expander lookup at preparation, never a second
 ;; package resolver/cache. Public source-inputs remain path/byte pairs.
-(defstruct package-source (path text expected cached) final: #t)
+(defstruct package-source (path dir text bytes expected cached) final: #t)
 (def (package-source-inputs entries)
   (using (entries : :list)
     (map (lambda (entry) (cons (package-source-path entry) (package-source-text entry))) entries)))
@@ -236,13 +236,14 @@
     (let (file (path-expand "gerbil.pkg" directory))
     (if (module-source-type file)
       (let* ((text (module-source-read file))
+             (bytes (module-source-expected-bytes file text))
              (datum (call-with-input-string text read))
              (expected (if (eof-object? datum) '() datum))
              (cached (core-library-package-plist directory #t)))
         (unless (equal? expected cached)
           (error "runtime package metadata cache is stale; use a fresh compiler context" file))
-        (list (make-package-source file text expected cached)))
-      (let* ((entry (make-package-source file #f #f #f))
+        (list (make-package-source file directory text bytes expected cached)))
+      (let* ((entry (make-package-source file directory #f #f #f #f))
              (trimmed (path-strip-trailing-directory-separator directory)))
         (cons entry
           (if (or (string-empty? trimmed) (string=? directory trimmed))
@@ -260,13 +261,18 @@
 (def (check-package-entry-current? entry)
   (using (entry : package-source)
     (def path (package-source-path entry))
-  (if (if (package-source-text entry)
-        (and (eq? (module-source-type path) 'regular)
-             (equal? (package-source-text entry) (module-source-read path))
-             (equal? (package-source-expected entry)
-                     (core-library-package-plist (path-directory path) #t)))
-        (not (module-source-type path)))
-    #t #f)))
+    (def text (package-source-text entry))
+    (if (if text
+          (and (module-source-text-current? path text (package-source-bytes entry))
+               (let* ((dir (package-source-dir entry))
+                      (live (hash-get __module-pkg-cache dir))
+                      (expected (package-source-expected entry)))
+                 (if (and (eq? live (package-source-cached entry))
+                          (not (current-module-source-observer)))
+                   (equal? expected live)
+                   (equal? expected (core-library-package-plist dir #t)))))
+          (not (module-source-type path)))
+      #t #f)))
 (def (package-sources-read-only? entries)
   ;; Read ONLY the installed expander's existing cache. A cold/replaced entry
   ;; falls back before the shared interval; never call its file reader here.
@@ -358,10 +364,20 @@
                (module-source-measure-operation 'reader-interface-datums
                  (lambda () (call-with-input-string interface-text read-all))))
              (package-sources (package-source-snapshot path))
-             (compiler-info (module-compiler-identity path))
+             (compiler-info
+               (if (current-module-source-observer)
+                 (module-compiler-identity path)
+                 (read-module-compiler-identity path interface-text)))
              (prelude-inputs
               (let (prelude (source-prelude-path (car compiler-info)))
                 (if prelude (list (cons prelude (module-source-read prelude))) '())))
+             (role-checks
+               (map (lambda (role)
+                      (let* ((file (path-expand (module-role-file role) root))
+                             (expected (hash-get texts file))
+                             (bytes (and expected (module-source-expected-bytes file expected))))
+                        (vector file expected bytes)))
+                    yuanxu-module-allowed-entrypoint-roles))
              (id-text (symbol->string (cadr compiler-info)))
              (suffix "/interface")
              (imports (module-publication-role-imports root (cut hash-key? texts <>)))
@@ -377,20 +393,22 @@
         (unless (and (symbol? name) (string-suffix? suffix id-text))
           (error "invalid Module binding or runtime compiler identity" path name compiler-info))
         (def (check-source!)
-          (module-source-admit-current! prelude-inputs "stale Module prelude source")
+          (unless (null? prelude-inputs)
+            (module-source-admit-current! prelude-inputs "stale Module prelude source"))
           ;; Unchanged role/header bytes plus runtime package lookup determine
           ;; identity; do not parse interface.ss again on every guard.
           (unless (package-snapshot-current? package-sources)
             (error "stale prepared Module publication" owner path))
           (for-each
-            (lambda (role)
-              (let* ((file (path-expand (module-role-file role) root))
-                     (expected (hash-get texts file)))
+            (lambda (row)
+              (let ((file (vector-ref row 0))
+                    (expected (vector-ref row 1))
+                    (expected-bytes (vector-ref row 2)))
                 (unless (if expected
-                          (equal? expected (module-source-read file))
+                          (module-source-text-current? file expected expected-bytes require-regular?: #t)
                           (not (module-source-type file)))
                   (error "stale prepared Module publication" owner path file))))
-            yuanxu-module-allowed-entrypoint-roles))
+            role-checks))
         ;; The native no-context route is the source checker itself, not a
         ;; wrapper annotated as pure. Open contexts retain both actual calls.
         (def current!
@@ -550,6 +568,7 @@
     (call-with-module-source-callback context-current!)
   (let* ((pre-unit? (module-source-unit? unit))
          (text (if pre-unit? (module-source-unit-text unit) (module-source-read source-path)))
+         (text-bytes (module-source-expected-bytes source-path text))
          (packages (package-source-snapshot source-path)))
     (let-values (((prelude id namespace header-free? default-prelude?)
                   (if pre-unit?
@@ -575,7 +594,7 @@
         ;; Independent calls still open a fresh window and read current bytes.
         (call-with-module-source-read-cache
           (lambda ()
-            (unless (equal? text (module-source-read source-path))
+            (unless (module-source-text-current? source-path text text-bytes require-regular?: #t)
               (error "stale prepared build source" source-path 'source-bytes-changed))
             (unless (package-snapshot-current? packages)
               (error "stale prepared build source" source-path 'package-metadata-changed)))))
@@ -591,12 +610,14 @@
       (def owner-entry (find package-source-text packages))
       (def source-package-root
         (and owner-entry (path-directory (package-source-path owner-entry))))
-      (def path source-path)
-      (def compiler-identity id)
       (def construction-intact? (object-construction-current?))
       (def value
-        (.o bind-these: #f path compiler-identity admit-current package-root: source-package-root
-          source-inputs: (cons (cons source-path text) (package-source-inputs packages))
+        (.o bind-these: #f
+            (path := source-path)
+            (compiler-identity := id)
+            (admit-current := admit-current)
+            (package-root := source-package-root)
+            source-inputs: (cons (cons source-path text) (package-source-inputs packages))
           compiler-forms:
           (append (cond
                     ((and (not tool?) default-prelude?
@@ -623,7 +644,7 @@
         (let ((checker (and construction-intact? (object-construction-current?)
                             (eq? context-current! void) check-source!))
               (ready? (lambda () (package-sources-read-only? packages))))
-          (capture value checker path ready? (module-source-input-state value checker ready?)))
+          (capture value checker source-path ready? (module-source-input-state value checker ready?)))
         value)))))
 
 ;;; The runtime expander supplies actual imports. Only owner-confined regular
