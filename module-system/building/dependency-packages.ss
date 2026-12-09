@@ -23,6 +23,8 @@
                  package-library-prefix package-prelude-identity)
         (only-in :tao3k/yuanxu/module-system/building/products
                  build-output-directory call-with-selected-output-lock)
+        (only-in :tao3k/yuanxu/module-system/source/module-scan
+                 scan-module-source-unit module-source-unit-deps)
         (only-in :tao3k/yuanxu/module-system/source/role-forms
                  parse-module-init module-init-build-roots
                  yuanxu-module-allowed-entrypoint-roles))
@@ -219,31 +221,27 @@
                    (collect-imports-from-forms inc-forms (path-directory inc-path) libs files)))))))))
     forms)))
 
-;; Read a module via Gerbil's native module reader (core-read-module/sexp),
+;; Read a module via the unified single-pass SourceUnit scanner,
 ;; returning (values library-identity-strings relative-source-paths).
 (def (read-module-import-edges path)
   (using (path : :string)
     (def libs '())
   (def files '())
-  (def base-dir (path-directory path))
-  (def (add-lib! id-str) (using (id-str : :string)
-      (set! libs (cons id-str libs))))
-  (def (add-file! f) (using (f : :string)
-      (set! files (cons f files))))
   (with-catch
     (lambda (_) (void))
     (lambda ()
-      (let-values (((prelude _id _ns body) (core-read-module/sexp path)))
-        (let (p (and prelude (syntax->datum prelude)))
-          (when (symbol? p)
-            (let (text (symbol->string p))
-              (when (and (> (string-length text) 1) (char=? (string-ref text 0) #\:))
-                (add-lib! (substring text 1 (string-length text)))))))
-        (let* ((datum (syntax->datum body))
-               (forms (cond ((list? datum) datum)
-                            ((pair? datum) (list datum))
-                            (else '()))))
-          (collect-imports-from-forms forms base-dir add-lib! add-file!)))))
+      (let ((unit (scan-module-source-unit path)))
+        (for-each
+          (lambda (dep)
+            (let ((target (vector-ref dep 0)))
+              (cond
+               ((symbol? target)
+                (let ((text (symbol->string target)))
+                  (when (and (fx> (string-length text) 1) (char=? (string-ref text 0) #\:))
+                    (set! libs (cons (substring text 1 (string-length text)) libs)))))
+               ((string? target)
+                (set! files (cons target files))))))
+          (module-source-unit-deps unit)))))
   (values (reverse libs) (reverse files))))
 
 ;; Extract literal Build spec / ffi target filenames and autoload module

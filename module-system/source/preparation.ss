@@ -33,11 +33,17 @@
                  module-context? module-context-path prelude-context? prelude-context-path)
         (only-in :gerbil/expander/module __module-registry)
         (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module build-module-dependencies)
+        (only-in :tao3k/yuanxu/module-system/source/module-scan
+                 module-source-unit? module-source-unit-text
+                 module-source-unit-resolved-prelude module-source-unit-identity
+                 module-source-unit-namespace module-source-unit-header-free?
+                 scan-module-source-header)
         :tao3k/yuanxu/module-system/source/objects
         :tao3k/yuanxu/module-system/source/admission)
 (export build-target-name module-source-package-prefix module-source-package-info
         yuanxu-prepare-module-publication yuanxu-write-module-publication
-        yuanxu-prepare-module-build-source yuanxu-prepare-module-tool-source
+        yuanxu-prepare-module-build-source yuanxu-prepare-module-build-source/unit
+        yuanxu-prepare-module-tool-source
         yuanxu-prepare-module-retained-source
         yuanxu-prepare-module-private-source call-with-module-compiler-inputs
         call-with-module-compiler-input-bindings module-compiler-init-forms module-compiler-source-input
@@ -162,28 +168,27 @@
            '(:gerbil/core :tao3k/yuanxu/prelude)))
         (else (memq (syntax->datum prelude) '(:gerbil/core :tao3k/yuanxu/prelude))))
     #t #f))
-(def (read-module-compiler-identity path (text #f) (classify-role? #t))
-  ;; Runtime package/header resolution, without core-import-module or expansion.
+(def (role-basename? path) => :boolean
+  (if (member (path-strip-directory path)
+              '("types.ss" "objects.ss" "func.ss" "syntax.ss" "config.ss" "build.ss"))
+    #t #f))
+(def (read-module-compiler-identity path (text #f) (classify-role? #t) (prelude-cache #f))
+  ;; Fast header-only resolution via unified `module-scan.ss` (zero full-body
+  ;; `#<AST locat>` parse unless non-standard header/reader syntax triggers fallback).
   (using (path : :string)
     (when (current-module-source-observer)
-    ((current-module-source-observer) 'compiler-identity-reads 1))
-  (let-values (((prelude identity namespace body) (core-read-module/sexp path)))
-    ;; Do not return the read syntax. Interpreted slot closures retain their
-    ;; lexical frame, including unused sibling bindings, until their owner dies.
-    (list (cond ((module-context? prelude) (module-context-path prelude))
-                ((prelude-context? prelude) (prelude-context-path prelude))
-                (else prelude))
-          identity namespace
-          (or (not text)
-              ;; The runtime reader has already resolved and checked the entire
-              ;; module. Inclusion only needs to know whether it stripped a
-              ;; leading header, not convert and parse the whole body again.
-              (call-with-input-string text
-                (lambda (port)
-                  (not (memq (read port) '(prelude: namespace: package:))))))
-          (and classify-role?
-               (module-source-measure-operation 'reader-role-prelude
-                 (lambda () (default-role-prelude? prelude))))))))
+      ((current-module-source-observer) 'compiler-identity-reads 1))
+    (let-values (((prelude identity namespace header-free? _raw-pre)
+                  (scan-module-source-header path text
+                    read-source: module-source-read
+                    prelude-cache: prelude-cache)))
+      (list prelude identity namespace
+            (or (not text) header-free?)
+            (and classify-role?
+                 (or (not (string? path)) (role-basename? path)
+                     (string=? (path-strip-directory path) "interface.ss"))
+                 (module-source-measure-operation 'reader-role-prelude
+                   (lambda () (default-role-prelude? prelude))))))))
 (def (source-prelude-path prelude)
   (and (string? prelude) (string=? (path-extension prelude) ".ss") prelude))
 ;; Captured from the official expander lookup at preparation, never a second
@@ -528,23 +533,35 @@
 ;;; A relocatable build tree retains runtime identity/namespace and the reader's
 ;;; headers. Internal runtime inclusion retains the original source locations.
 (def (yuanxu-prepare-module-build-source (source-path : :string) (context-current! : :procedure) capture: (capture #f))
-  (prepare-build-source source-path context-current! #f capture))
+  (prepare-build-source source-path context-current! #f capture #f #f))
+(def (yuanxu-prepare-module-build-source/unit (source-path : :string) (context-current! : :procedure)
+                                              unit (prelude-cache #f) capture: (capture #f))
+  (prepare-build-source source-path context-current! #f capture unit prelude-cache))
 ;; Only Gerbil-observed tool sources use runtime inclusion. In particular the
 ;; declaration compiler cannot import its own include-module-body binding.
 (def (yuanxu-prepare-module-tool-source (source-path : :string) (context-current! : :procedure) capture: (capture #f))
-  (prepare-build-source source-path context-current! #t capture))
+  (prepare-build-source source-path context-current! #t capture #f #f))
 ;; Explicit non-Module roots keep their ordinary Scheme body and exports.
 ;; They do not acquire Module role imports or Config semantics by basename.
 (def (yuanxu-prepare-module-retained-source (source-path : :string) (context-current! : :procedure) capture: (capture #f))
-  (prepare-build-source source-path context-current! #t capture))
-(def (prepare-build-source source-path context-current! tool? capture)
+  (prepare-build-source source-path context-current! #t capture #f #f))
+(def (prepare-build-source source-path context-current! tool? capture (unit #f) (prelude-cache #f))
   (using ((source-path : :string) (context-current! : :procedure) (tool? : :boolean))
     (call-with-module-source-callback context-current!)
-  (let* ((text (module-source-read source-path))
+  (let* ((pre-unit? (module-source-unit? unit))
+         (text (if pre-unit? (module-source-unit-text unit) (module-source-read source-path)))
          (packages (package-source-snapshot source-path)))
     (let-values (((prelude id namespace header-free? default-prelude?)
-                  (apply values
-                    (read-module-compiler-identity source-path (and tool? text) (not tool?)))))
+                  (if pre-unit?
+                    (let ((p (module-source-unit-resolved-prelude unit)))
+                      (values p
+                              (module-source-unit-identity unit)
+                              (module-source-unit-namespace unit)
+                              (or (not tool?) (module-source-unit-header-free? unit))
+                              (and (not tool?) (role-basename? source-path)
+                                   (default-role-prelude? p))))
+                    (apply values
+                      (read-module-compiler-identity source-path text (not tool?) prelude-cache)))))
       ;; Header extraction owns and releases the temporary syntax frame. The
       ;; persistent POO projection retains only metadata and guarded source bytes;
       ;; runtime include/expansion remains deferred to its original demand.

@@ -21,6 +21,7 @@
         (only-in :std/string/path path-absolute? path-default-extension subpath?)
         (only-in :std/list/list find foldl)
         (only-in :clan/poo/object/slot-observation without-observation %slot-read-active?)
+        (only-in :clan/poo/object/slot-layout make-slot-cache)
         (only-in :clan/poo/object/read-route require-read-route!)
         (only-in :clan/poo/object/read-projection owned-read-function-scope?)
         (runtime: :clan/poo/object)
@@ -28,6 +29,7 @@
         (only-in :clan/poo/types/object-contract ObjectContract.)
         (only-in :tao3k/yuanxu/module-system/source/admission admit-module-value! module-source-type module-source-read module-source-name? module-source-admit-current! call-with-module-source-read-cache module-source-observe module-source-object-policy current-module-source-phase current-module-source-observer module-source-measure-operation call-with-module-source-callback)
         (only-in :tao3k/yuanxu/module-system/source/preparation yuanxu-prepare-module-build-source
+                 yuanxu-prepare-module-build-source/unit
                  build-target-name yuanxu-prepare-module-retained-source module-compiler-source-owner?
                  module-source-package-info)
         (only-in :tao3k/yuanxu/module-system/source/objects yuanxu-module-source-ref-metadata)
@@ -39,6 +41,19 @@
         BuildPublicationContract module-build-admit-context!
         module-build-package-inputs-current! module-build-package-source-check
         module-build-package-source-procedure module-build-package-source-inspector)
+;; POO inline shape-cached slot sites for hot entry/input/package reads.
+(def slot-site:kind (make-slot-cache 'kind))
+(def slot-site:path (make-slot-cache 'path))
+(def slot-site:compiler-identity (make-slot-cache 'compiler-identity))
+(def slot-site:input (make-slot-cache 'input))
+(def slot-site:source (make-slot-cache 'source))
+(def slot-site:value (make-slot-cache 'value))
+(def slot-site:source-inputs (make-slot-cache 'source-inputs))
+(def slot-site:owner (make-slot-cache 'owner))
+(def slot-site:contributor (make-slot-cache 'contributor))
+(def slot-site:package (make-slot-cache 'package))
+(def slot-site:root (make-slot-cache 'root))
+
 (define-type (BuildPublicationContract @ Type.)
   identity: 'module/build-publication
   .element?: (lambda (value)
@@ -248,8 +263,9 @@
     (def (add! kind input owner contributor (library? #t))
       (using ((kind : :symbol) (input :~ object?) (owner : :symbol) (contributor : :symbol) (library? : :boolean))
         (let* ((path (if (eq? kind 'publication)
-                      (.ref (.ref input 'source) 'value) (.ref input 'path)))
-             (compiler-identity (.ref input 'compiler-identity))
+                      (.ref/inline (.ref/inline input slot-site:source) slot-site:value)
+                      (.ref/inline input slot-site:path)))
+             (compiler-identity (.ref/inline input slot-site:compiler-identity))
              (target (hash-get make-targets path))
              (options (if (and (pair? target) (eq? (car target) gxc:)) (cddr target) '())))
         (when library? (hash-put! library-sources path #t))
@@ -257,16 +273,16 @@
          ((hash-key? by-path path)
           (let (old (hash-ref by-path path))
             (cond
-             ((eq? kind (.ref old 'kind)) (void))
-             ((and (eq? 'publication (.ref old 'kind))
+             ((eq? kind (.ref/inline old slot-site:kind)) (void))
+             ((and (eq? 'publication (.ref/inline old slot-site:kind))
                    (eq? kind 'source)
-                   (eq? compiler-identity (.ref old 'compiler-identity)))
+                   (eq? compiler-identity (.ref/inline old slot-site:compiler-identity)))
               ;; The selected Module already owns and guards its publication.
               ;; An import of that same source adds a dependency, not a conflicting target.
               (void))
-             ((and (eq? 'source (.ref old 'kind))
+             ((and (eq? 'source (.ref/inline old slot-site:kind))
                    (eq? kind 'publication)
-                   (eq? compiler-identity (.ref old 'compiler-identity)))
+                   (eq? compiler-identity (.ref/inline old slot-site:compiler-identity)))
               ;; A consumer encountered this Module's interface as a source dependency
               ;; before the owner's publication was enrolled. Upgrade ownership cleanly
               ;; to the Module's publication without duplicating entries.
@@ -281,10 +297,10 @@
                 (set! entry-values
                   (map (lambda (existing) (if (eq? existing old) entry existing)) entry-values))))
              (else
-              (error "conflicting build contributions" path (.ref old 'contributor) contributor)))))
+              (error "conflicting build contributions" path (.ref/inline old slot-site:contributor) contributor)))))
          ((hash-key? by-id compiler-identity)
           (error "duplicate compiler identity in selected build Graph" compiler-identity path
-                 (.ref (hash-ref by-id compiler-identity) 'path)))
+                 (.ref/inline (hash-ref by-id compiler-identity) slot-site:path)))
          (else
           ;; These are immutable captures, not receiver-dependent formulas.
           ;; Runtime lexical slots retain the same values without getter closures.
@@ -313,16 +329,16 @@
     ;; current! validates the selected context once before these local guards.
     ;; Capturing it again per entry makes each check recursively rewalk all Modules.
     ;; Local guards still re-read bytes/package identity on every boundary.
-    (def (prepare-source path)
+    (def (prepare-source path (unit #f) (prelude-cache #f))
       (using (path : :string)
-        (cond ((hash-get by-path path) => (cut .ref <> 'input))
+        (cond ((hash-get by-path path) => (cut .ref/inline <> slot-site:input))
             (else
-             (yuanxu-prepare-module-build-source path void
+             (yuanxu-prepare-module-build-source/unit path void unit prelude-cache
                capture: (lambda (value checker path ready? state)
                           (when state (hash-put! by-id value state)) value))))))
-    (def (add-source! path owner contributor (observed-input #f) (library? #t))
+    (def (add-source! path owner contributor (observed-input #f) (library? #t) (unit #f) (prelude-cache #f))
       (using ((path : :string) (owner : :symbol) (contributor : :symbol) (library? : :boolean))
-        (add! 'source (or observed-input (prepare-source path)) owner contributor library?)))
+        (add! 'source (or observed-input (prepare-source path unit prelude-cache)) owner contributor library?)))
     ;; Look up the longest selected package prefix at component boundaries.
     (def (selected-native-package identity)
       (using (identity : :symbol)
@@ -350,10 +366,10 @@
     ;; Package public entries belong to their declaring Module. Gerbil supplies
     ;; the actual import graph; the existing preparer guards every local source.
     ;; Owner-relative roots remain confined and keep their explicit options.
-    (def (add-library! library-seen-by-package scan-memo risk-memo ssi-cache prelude-by-root
+    (def (add-library! library-seen-by-package scan-memo risk-memo ssi-cache prelude-resolve-cache prelude-by-root
                        publication sources owner contributor (program-source #f))
       (using ((publication :~ object?) (sources : :list) (owner : :symbol) (contributor : :symbol))
-        (def directory (path-directory (.ref publication 'path)))
+        (def directory (path-directory (.ref/inline publication slot-site:path)))
       (def binding (module-source-package-info directory))
       (def package-root (and binding (path-normalize (car binding))))
       (unless package-root (error "public library entries require runtime package metadata" owner))
@@ -392,14 +408,14 @@
       (def (identity-package identity)
         (and (symbol? identity)
           (let (selected (selected-native-package identity))
-            (cond ((and selected (not (eq? package (.ref selected 'package)))) selected)
+            (cond ((and selected (not (eq? package (.ref/inline selected slot-site:package)))) selected)
                   ((owned? identity) local-package)
                   (else selected)))))
       (def (identity-source identity native-package)
         (using (native-package :~ object?)
-          (confined-build-path (.ref native-package 'root)
+          (confined-build-path (.ref/inline native-package slot-site:root)
             (build-target-name identity
-              (symbol->string (.ref native-package 'package))
+              (symbol->string (.ref/inline native-package slot-site:package))
               (and (eq? native-package local-package) language)))))
       (def (resolve-package identity)
         (let (native-package (identity-package identity))
@@ -408,8 +424,8 @@
       (for-each
         (lambda (entry)
           (def path (confined-build-path package-root entry))
-          (def input (prepare-source path))
-          (unless (string-prefix? prefix (symbol->string (.ref input 'compiler-identity)))
+          (def input (prepare-source path (hash-get scan-memo path) prelude-resolve-cache))
+          (unless (string-prefix? prefix (symbol->string (.ref/inline input slot-site:compiler-identity)))
             (error "public library entry belongs to another runtime package" path))
           (when (hash-get make-targets path)
             (add-source! path owner contributor input (not (equal? path program-source)))))
@@ -422,9 +438,11 @@
         (unless (or (equal? path program-source)
                     (let (existing (hash-get by-path path))
                       (and existing
-                           (eq? 'publication (.ref existing 'kind))
-                           (eq? identity (.ref existing 'compiler-identity)))))
-          (add-source! path (.ref native-package 'owner) (.ref native-package 'contributor))
+                           (eq? 'publication (.ref/inline existing slot-site:kind))
+                           (eq? identity (.ref/inline existing slot-site:compiler-identity)))))
+          (add-source! path (.ref/inline native-package slot-site:owner)
+                       (.ref/inline native-package slot-site:contributor)
+                       #f #t (hash-get scan-memo path) prelude-resolve-cache)
           ;; Reached selected-package libraries are actual products even
           ;; when an installed copy exists. Preserve explicit FFI/options.
           (unless (hash-key? make-targets path)
@@ -439,6 +457,9 @@
             scan-memo: scan-memo
             risk-memo: risk-memo
             ssi-cache: ssi-cache
+            prelude-cache: prelude-resolve-cache
+            read-source: module-source-read
+            before-fallback: (lambda () (call-with-module-source-callback (lambda () (void))))
             on-external!: (if program-externals
                             (lambda (mod-sym) (hash-put! program-externals mod-sym #t))
                             void))
@@ -633,15 +654,19 @@
       (call-with-source-closure-registry
         (lambda () (pair? borrowed-contexts))
         (lambda ()
-          (let ((library-seen-by-package (make-hash-table))
-                (scan-memo (make-hash-table))
-                (risk-memo (make-hash-table))
-                (ssi-cache (make-hash-table-eq))
-                (prelude-by-root (make-hash-table)))
-            (for-each
-              (lambda (request)
-                (apply add-library! library-seen-by-package scan-memo risk-memo ssi-cache prelude-by-root request))
-              (coalesce-library-demands (reverse library-demands)))))))
+          (call-with-module-source-read-cache
+            (lambda ()
+              (let ((library-seen-by-package (make-hash-table))
+                    (scan-memo (make-hash-table))
+                    (risk-memo (make-hash-table))
+                    (ssi-cache (make-hash-table-eq))
+                    (prelude-resolve-cache (make-hash-table-eq))
+                    (prelude-by-root (make-hash-table)))
+                (for-each
+                  (lambda (request)
+                    (apply add-library! library-seen-by-package scan-memo risk-memo ssi-cache
+                           prelude-resolve-cache prelude-by-root request))
+                  (coalesce-library-demands (reverse library-demands)))))))))
     (set! library-demands '())
     (set! selected-library-packages #f)
     (def entry-policy
@@ -857,9 +882,10 @@
         (.o (:: graph) compiler-inputs:
           (unique-build-inputs
            (append init-inputs make-inputs
-                   (foldr append '() (map (cut .ref <> 'source-inputs) asset-values))
+                   (foldr append '() (map (cut .ref/inline <> slot-site:source-inputs) asset-values))
                    (foldr append '()
-                          (map (lambda (entry) (.ref (.ref entry 'input) 'source-inputs))
+                          (map (lambda (entry)
+                                 (.ref/inline (.ref/inline entry slot-site:input) slot-site:source-inputs))
                                (reverse entry-values)))))
           selected-graph: selected-value generation: (.ref selected-value 'generation)
           build-publication:

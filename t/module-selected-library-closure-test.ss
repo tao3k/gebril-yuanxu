@@ -4,6 +4,10 @@
         (only-in :std/io/tempfile call-with-temporary-directory)
         (only-in :clan/poo/object .get)
         (only-in :tao3k/yuanxu/module-system/building/source-closure package-library-spec/source-context)
+        (only-in :tao3k/yuanxu/module-system/source/module-scan
+                 scan-module-source-unit module-source-unit-deps
+                 module-source-unit-identity module-source-unit-unknown-heads
+                 module-source-unit-local-import-macro?)
         (only-in :tao3k/yuanxu/module-system/building/source-package register-module-build-source!)
         (only-in :tao3k/yuanxu/module-system/building/build-projection yuanxu-project-source-spec))
 (export module-selected-library-closure-test)
@@ -256,4 +260,49 @@
              ((.get projection admit-current))
              (write-source hidden "(export hidden-v) (def hidden-v 88)\n")
              (check-exception ((.get projection admit-current)) error?))
-           (lambda () (set-load-path! original-path))))))))
+           (lambda () (set-load-path! original-path))))))
+    (test-case "SourceUnit lexical scanner handles comments, char literals, strings, cond-expand, and heredoc fallback"
+      (call-with-temporary-directory "source-unit-scan-"
+        (lambda (directory)
+          (def pkg-id (string-append "scan-pkg-" (symbol->string (gensym))))
+          (def pkg-root (path-expand pkg-id directory))
+          (write-source (path-expand "gerbil.pkg" pkg-root)
+            (string-append "(package: " pkg-id ")\n"))
+          (def tricky (path-expand "tricky.ss" pkg-root))
+          (write-source tricky
+            (string-append
+              "#| block comment with (import :fake/commented) and #| nested (import :fake/nested) |# |#\n"
+              "#; (import :fake/datum-comment)\n"
+              "; line comment (import :fake/line)\n"
+              "(import (only-in :" pkg-id "/real-a a)\n"
+              "        (rename-in \"./rel-b.ss\" (b b2)))\n"
+              "(cond-expand (gambit (import :" pkg-id "/cond-yes)) (never-defined-feature (import :" pkg-id "/cond-no)))\n"
+              "(export fn)\n"
+              "(def (fn ch)\n"
+              "  (def s \"(import :fake/in-string) \\\"escaped\\\"\")\n"
+              "  (or (eqv? ch #\\() (eqv? ch #\\)) (eqv? ch #\\\") (eqv? ch #\\;) s))\n"))
+          (def unit (scan-module-source-unit tricky))
+          (check-equal? (module-source-unit-identity unit) (string->symbol (string-append pkg-id "/tricky")))
+          (check-equal? (module-source-unit-unknown-heads unit) '())
+          (check-equal? (module-source-unit-local-import-macro? unit) #f)
+          (def deps (map (lambda (d) (vector-ref d 0)) (module-source-unit-deps unit)))
+          (check-equal? (and (member (string->symbol (string-append ":" pkg-id "/real-a")) deps) #t) #t)
+          (check-equal? (and (member (string->symbol (string-append ":" pkg-id "/cond-yes")) deps) #t) #t)
+          (check-equal? (and (member (path-normalize (path-expand "rel-b.ss" pkg-root)) deps) #t) #t)
+          (check-equal? (member ':fake/commented deps) #f)
+          (check-equal? (member ':fake/nested deps) #f)
+          (check-equal? (member ':fake/datum-comment deps) #f)
+          (check-equal? (member ':fake/in-string deps) #f)
+          (check-equal? (member (string->symbol (string-append ":" pkg-id "/cond-no")) deps) #f)
+          ;; Heredoc syntax must trigger sound fallback to core-read-module/sexp.
+          (def heredoc-file (path-expand "heredoc.ss" pkg-root))
+          (write-source heredoc-file
+            (string-append
+              "(import :" pkg-id "/real-a)\n"
+              "(export msg)\n"
+              "(def msg #<<END\n(import :fake/heredoc)\nEND\n)\n"))
+          (def hunit (scan-module-source-unit heredoc-file))
+          (def hdeps (map (lambda (d) (vector-ref d 0)) (module-source-unit-deps hunit)))
+          (check-equal? (module-source-unit-identity hunit) (string->symbol (string-append pkg-id "/heredoc")))
+          (check-equal? (and (member (string->symbol (string-append ":" pkg-id "/real-a")) hdeps) #t) #t)
+          (check-equal? (member ':fake/heredoc hdeps) #f))))))

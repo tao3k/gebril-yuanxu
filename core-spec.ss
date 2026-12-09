@@ -140,6 +140,7 @@ prelude: :gerbil/core
     "admission/publication"
     "module-system/bootstrap/body-inclusion"
     "module-system/source/build-binding"
+    "module-system/source/module-scan"
     "module-system/source/observations"
     "module-system/source/module-prelude"
     "module-system/source/config-prelude"
