@@ -6,7 +6,10 @@
         (only-in :clan/poo/object/slot-observation %slot-read-active? without-observation)
         (only-in :std/list/list any take)
         (only-in :gerbil/expander call-with-input-source-file source-file-settings)
-        (only-in :std/misc/ports read-all-as-string read-all-as-u8vector))
+        (only-in :std/misc/ports read-all-as-string read-all-as-u8vector)
+        (only-in :tao3k/yuanxu/module-system/epoch/cache
+                 epoch-now-seconds capture-raw-file-stamp raw-stamp-current?
+                 read-file-bytes-fast verify-file-bytes-exact))
 (export observe-source
         module-source-type module-source-read module-source-name? module-source-admit-current!
         module-source-text-guard module-source-expected-bytes module-source-text-current?
@@ -498,67 +501,11 @@
                   (loop (cdr chunks) (1+ matched))
                   (decode-change matched (subu8vector target 0 count)))))))))
     (lambda () (swap-source-scratch! snapshot scratch)))))
-(def +source-scratch-mutex+ (make-mutex 'source-verify-scratch))
-(def +source-scratch+ (make-u8vector 65536))
-(def (call-with-source-scratch (min-size : :fixnum) (action : :procedure))
-  (let ((buf #f))
-    (dynamic-wind
-      (lambda ()
-        (mutex-lock! +source-scratch-mutex+)
-        (let ((cached +source-scratch+))
-          (if cached
-            (begin
-              (set! +source-scratch+ #f)
-              (mutex-unlock! +source-scratch-mutex+)
-              (set! buf (if (fx>= (u8vector-length cached) min-size) cached (make-u8vector (fxmax min-size 65536)))))
-            (begin
-              (mutex-unlock! +source-scratch-mutex+)
-              (set! buf (make-u8vector (fxmax min-size 65536)))))))
-      (lambda () (action buf))
-      (lambda ()
-        (when buf
-          (mutex-lock! +source-scratch-mutex+)
-          (when (or (not +source-scratch+) (fx> (u8vector-length buf) (u8vector-length +source-scratch+)))
-            (set! +source-scratch+ buf))
-          (mutex-unlock! +source-scratch-mutex+))))))
-(def (u8vector-prefix-equal? (a : :u8vector) (b : :u8vector) (len : :fixnum)) => :boolean
-  (let ()
-    (declare (not safe) (fixnum))
-    (let loop ((i 0))
-      (cond ((fx>= i len) #t)
-            ((fx= (##u8vector-ref a i) (##u8vector-ref b i)) (loop (fx+ i 1)))
-            (else #f)))))
 (def (fast-utf8-source-path? (path : :string)) => :boolean
   (let ((ext (path-extension path)))
     (if (or (string=? ext ".ss") (string=? ext ".ssi")
             (string=? (path-strip-directory path) "gerbil.pkg"))
       #t #f)))
-(def (read-file-bytes-fast (path : :string)) => :u8vector
-  (call-with-source-scratch 65536
-    (lambda (buf)
-      (call-with-input-file path
-        (lambda (port)
-          (let* ((cap (u8vector-length buf))
-                 (n (read-subu8vector buf 0 cap port)))
-            (if (fx< n cap)
-              (subu8vector buf 0 n)
-              (u8vector-concatenate (list (subu8vector buf 0 n) (read-all-as-u8vector port))))))))))
-(def (verify-file-bytes (path : :string) (expected-bytes : :u8vector))
-  ;; Zero-allocation, zero-UTF-8-decode exact byte verification against disk.
-  (let* ((expected-len (u8vector-length expected-bytes))
-         (need (fx+ expected-len 1)))
-    (call-with-source-scratch need
-      (lambda (buf)
-        (call-with-input-file path
-          (lambda (port)
-            (let ((count (read-subu8vector buf 0 need port)))
-              (if (and (fx= count expected-len)
-                       (u8vector-prefix-equal? buf expected-bytes expected-len))
-                #t
-                (let ((prefix (subu8vector buf 0 count)))
-                  (if (fx< count need)
-                    prefix
-                    (u8vector-concatenate (list prefix (read-all-as-u8vector port)))))))))))))
 (def (decode-utf8-fast (bytes : :u8vector)) => :string
   (with-catch (lambda (_bad-utf8) (decode-source-bytes bytes))
     (lambda () (utf8->string bytes))))
@@ -600,52 +547,66 @@
       (string->utf8 text))))
 
 (def (module-source-text-current? (path : :string) (expected : :string) (expected-bytes #f)
-                                  require-regular?: (require-regular? #f)) => :boolean
+                                  require-regular?: (require-regular? #f)
+                                  expected-stamp: (expected-stamp #f)) => :boolean
   (if (current-module-source-observer)
     (if require-regular?
       (if (equal? expected (module-source-read path)) #t #f)
       (if (and (eq? (module-source-type path) 'regular)
                (equal? expected (module-source-read path))) #t #f))
-    (begin
-      (observe-read-request path)
-      (if (not (eq? (module-source-type path) 'regular))
-        (if require-regular? (error "module role must be a regular file" path) #f)
-        (let* ((cache (source-read-cache))
-               (cached (if cache (hash-ref cache path missing-source-query) missing-source-query)))
-          (cond
-           ((not (eq? cached missing-source-query))
-            (let ((content (source-text-content cached)))
-              (if (or (eq? expected content) (equal? expected content)) #t #f)))
-           ((u8vector? expected-bytes)
-            (observe-read path)
-            (let ((res (module-source-measure-operation 'source-read
-                         (lambda () (verify-file-bytes path expected-bytes)))))
-              (if (eq? res #t)
-                (begin
-                  (record-physical-source-read! (string-length expected))
-                  (when cache
-                    (hash-put! cache path (make-source-text-read expected #f))
-                    (hash-put! cache (cons 'bytes path) expected-bytes))
-                  #t)
-                (let ((actual (decode-utf8-fast res)))
-                  (record-physical-source-read! (string-length actual))
-                  (when cache
-                    (hash-put! cache path actual)
-                    (hash-put! cache (cons 'bytes path) res))
-                  (if (equal? expected actual) #t #f)))))
-           (else
-            (let ((actual (source-text-content (read-regular-source path (string-length expected)))))
-              (if (or (eq? expected actual) (equal? expected actual)) #t #f)))))))))
+    (let ((cache (source-read-cache)))
+      ;; Fast non-racy-clean stat-stamp check avoids opening unchanged files.
+      (if (and expected-stamp
+               (raw-stamp-current? expected-stamp (epoch-now-seconds)))
+        (begin
+          (observe-read-request path)
+          (when cache
+            (unless (hash-key? cache path)
+              (hash-put! cache path (make-source-text-read expected #f)))
+            (when (and (u8vector? expected-bytes) (not (hash-key? cache (cons 'bytes path))))
+              (hash-put! cache (cons 'bytes path) expected-bytes)))
+          #t)
+        (begin
+          (observe-read-request path)
+          (if (not (eq? (module-source-type path) 'regular))
+            (if require-regular? (error "module role must be a regular file" path) #f)
+            (let ((cached (if cache (hash-ref cache path missing-source-query) missing-source-query)))
+              (cond
+               ((not (eq? cached missing-source-query))
+                (let ((content (source-text-content cached)))
+                  (if (or (eq? expected content) (equal? expected content)) #t #f)))
+               ((u8vector? expected-bytes)
+                (observe-read path)
+                (let ((res (module-source-measure-operation 'source-read
+                             (lambda () (verify-file-bytes-exact path expected-bytes)))))
+                  (if (eq? res #t)
+                    (begin
+                      (record-physical-source-read! (string-length expected))
+                      (when cache
+                        (hash-put! cache path (make-source-text-read expected #f))
+                        (hash-put! cache (cons 'bytes path) expected-bytes))
+                      #t)
+                    (let ((actual (decode-utf8-fast res)))
+                      (record-physical-source-read! (string-length actual))
+                      (when cache
+                        (hash-put! cache path actual)
+                        (hash-put! cache (cons 'bytes path) res))
+                      (if (equal? expected actual) #t #f)))))
+               (else
+                (let ((actual (source-text-content (read-regular-source path (string-length expected)))))
+                  (if (or (eq? expected actual) (equal? expected actual)) #t #f)))))))))))
 
 (def (module-source-text-guard (path : :string) (expected : :string)) => :procedure
   (if (not (fast-utf8-source-path? path))
     (lambda () (equal? expected (module-source-observe module-source-read path)))
     (let* ((captured (string-copy expected))
-           (expected-bytes (module-source-expected-bytes path expected)))
+           (expected-bytes (module-source-expected-bytes path expected))
+           (expected-stamp (capture-raw-file-stamp path)))
       (lambda ()
         (if (current-module-source-observer)
           (equal? expected (module-source-observe module-source-read path))
-          (module-source-text-current? path captured expected-bytes require-regular?: #t))))))
+          (module-source-text-current? path captured expected-bytes
+            require-regular?: #t expected-stamp: expected-stamp))))))
 
 (def (compiler-interface-info path)
   ;; The native importer owns .ssi paths. Bazel may project its Tree Artifact
@@ -686,8 +647,8 @@
   (.o source-inputs: observations admit-current: current!))
 
 ;; Private per-admission observations; neither a field table nor a global log.
-(defstruct source-observation (input message bytes) final: #t)
-(def (check-source-current! entry message (expected-bytes #f))
+(defstruct source-observation (input message bytes stamp) final: #t)
+(def (check-source-current! entry message (expected-bytes #f) (expected-stamp #f))
   ;; Keep comparison reuse inside the EXISTING pure read window. Index by path,
   ;; then expected-text identity: hashing complete source texts on every hit
   ;; would replace a linear comparison with another linear operation. Distinct
@@ -711,7 +672,8 @@
                   (if observed?
                     (and (eq? (module-source-type (car entry)) 'regular)
                          (equal? (cdr entry) (module-source-read (car entry))))
-                    (module-source-text-current? (car entry) (cdr entry) expected-bytes)))
+                    (module-source-text-current? (car entry) (cdr entry) expected-bytes
+                      expected-stamp: expected-stamp)))
                 (not (module-source-type (car entry))))
         (error message (car entry)))
       ;; A failed check never enrolls a comparison result. Observation collection
@@ -741,7 +703,9 @@
              (text (and (cdr entry) (string-copy (cdr entry))))
              (bytes (and text (fast-utf8-source-path? path)
                          (module-source-expected-bytes (car entry) (cdr entry))))
-             (item (make-source-observation (cons path text) message bytes)))
+             (stamp (and text (fast-utf8-source-path? path)
+                         (capture-raw-file-stamp path)))
+             (item (make-source-observation (cons path text) message bytes stamp)))
         (hash-put! by-path path (cons item previous))
         (set! observed (cons item observed))))))
   (def (current!)
@@ -758,7 +722,8 @@
               (lambda (item)
                 (check-source-current! (source-observation-input item)
                                       (source-observation-message item)
-                                      (source-observation-bytes item)))
+                                      (source-observation-bytes item)
+                                      (source-observation-stamp item)))
               (reverse observed)))))))
   (parameterize ((source-collectors (cons collect! (source-collectors))))
     (consume current!)))

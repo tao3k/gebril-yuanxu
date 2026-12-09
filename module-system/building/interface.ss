@@ -9,7 +9,9 @@
         (only-in :tao3k/yuanxu/module-system/source/role-preludes yuanxu-selected-graph-role-preludes)
 
         (only-in :tao3k/yuanxu/module-system/source/build-binding
-                 current-module-ffi-build current-module-build-selection)
+                 current-module-ffi-build current-module-build-selection current-module-build-phase?)
+        (only-in :tao3k/yuanxu/module-system/epoch/cache
+                 epoch-lookup-build-spec epoch-now-seconds raw-stamps-all-current?)
         (only-in :tao3k/yuanxu/module-system/building/products
                  build-output-directory
                  current-build-source-directory call-with-selected-output-lock)
@@ -25,6 +27,7 @@
         (only-in :tao3k/yuanxu/module-system/source/observations
                  module-source-type module-source-name? module-source-read module-source-admit-current!
                  call-with-module-source-read-cache call-with-module-source-callback
+                 current-module-source-observer
                  module-source-measure-operation))
 (export yuanxu-init-build)
 
@@ -42,6 +45,8 @@
   (module-binding-action "tao3k/yuanxu/module-system/interface" 'yuanxu-load-modules))
 (def build-projector
   (module-binding-action "tao3k/yuanxu/module-system/building/build-projection" 'yuanxu-project-source-spec))
+(def v2-build-spec-projector
+  (module-binding-action "tao3k/yuanxu/module-system/graph/build-closure" 'yuanxu-v2-project-build-spec))
 (def dependency-compiler
   (module-binding-action "tao3k/yuanxu/module-system/building/dependency-packages"
     'ensure-dependency-packages-compiled!))
@@ -68,6 +73,7 @@
   (def package-build-roots (module-init-build-roots declaration))
   (def input-context-refused? #f)
   (def selection #f)
+  (def fast-spec-stamps #f)
   (def compiled (and program (.o value: (program))))
   (def (test-selected-graph)
     (if compiled-selection?
@@ -461,22 +467,100 @@
             (.call build .prepare-compiler-contexts)
             spec)
           refuse-input-context!)))))
+  (def (fast-build-spec (module-ids #f) (mount-names #f) (package-roots? #f) (exclude? #f) (record-stamps? #f))
+    (def retained (if package-roots? package-build-roots '()))
+    (def has-command? (or module-ids mount-names exclude?))
+    (def command
+      (and has-command?
+           (if exclude?
+             (.o exclude?: #t modules: (or module-ids '()) mounts: (or mount-names '()))
+             (.o modules: (or module-ids '()) mounts: (or mount-names '())))))
+    (def command-datum
+      (and has-command?
+           (list (if exclude? 'exclude 'include) (or module-ids '()) (or mount-names '()))))
+    (def (fallback!)
+      (build-spec (prepare-build retained command)))
+    (if (or input-context-refused?
+            compiled-selection?
+            (current-module-source-observer)
+            (current-module-build-phase?)
+            (current-module-ffi-build))
+      (fallback!)
+      (begin
+        (when (not has-command?)
+          (ensure-dependencies! #f #f (pair? retained)))
+        (let* ((init-norm (path-normalize init-file))
+               (hit (module-source-measure-operation 'epoch-spec-lookup
+                      (lambda ()
+                        (epoch-lookup-build-spec init-norm declaration command-datum retained)))))
+          (if hit
+            (begin
+              (when record-stamps? (set! fast-spec-stamps (.ref hit 'stamps)))
+              (.ref hit 'spec))
+            (let ((projected
+                   (with-input-context #f
+                     (lambda ()
+                       (call-with-build-source-fallbacks (list root)
+                         (lambda ()
+                           (module-source-measure-operation 'v2-build-spec-project
+                             (lambda ()
+                               (v2-build-spec-projector
+                                 (list init-norm declaration command retained command-datum)))))
+                         refuse-input-context!)))))
+              (if projected
+                (begin
+                  (when record-stamps? (set! fast-spec-stamps (.ref projected 'stamps)))
+                  (.ref projected 'spec))
+                (fallback!))))))))
+  (def window-hidden-slots '(__std-make-spec no-applicable-method .fallback-handler))
   (def window-build-protocol
-    (.o fallback-slot-names: (lambda (_window names) (remq '__std-make-spec names))))
+    (.o fallback-slot-present?:
+        (lambda (self slot)
+          (and (not (memq slot window-hidden-slots))
+               (.slot? (.ref self '.fallback-handler) slot)))
+        fallback-slot-names:
+        (lambda (self names)
+          (filter (lambda (slot) (not (memq slot window-hidden-slots)))
+            (append names
+                    (filter (lambda (slot) (not (memq slot names)))
+                            (.all-slots (.ref self '.fallback-handler))))))))
+  (def (window-mount-root-path mount)
+    ;; Extract the declared directory string for `mount` directly from `declaration`
+    ;; without loading the linker, so demanding a mounted window with a missing
+    ;; source directory fails immediately with no-such-file-or-directory.
+    (let lp ((rest (if (pair? declaration) (cdr declaration) '())))
+      (cond
+       ((null? rest) #f)
+       ((and (eq? (car rest) ':load-modules) (pair? (cdr rest)) (string? (cadr rest)))
+        (let ((dir (cadr rest)))
+          (let scan ((tail (cddr rest)))
+            (cond
+             ((or (null? tail) (eq? (car tail) ':load-modules)) (lp tail))
+             ((and (eq? (car tail) 'mount:) (pair? (cdr tail)))
+              (if (eq? (cadr tail) mount)
+                (path-expand dir root)
+                (lp (cddr tail))))
+             (else (scan (cdr tail)))))))
+       (else (lp (cdr rest))))))
   (def (window-namespace mount)
     ;; Namespace reads retain the mounted directory's ordinary admission and
-    ;; reflection. The reserved build demand is a lazy, explicit operation.
+    ;; reflection lazily via POO `fallback-to`, so demanding `__std-make-spec`
+    ;; never forces eager runtime module linking of unrelated windows.
     (using (mount : :symbol)
+      (unless compiled
+        (let ((mroot (window-mount-root-path mount)))
+          (when mroot (file-info mroot #t))))
       (make-object
-      supers: (list (.ref (module-namespace) mount))
-      protocol: window-build-protocol
-      slots:
-      (list (cons '__std-make-spec
-              ($thunk-slot-spec
-                (lambda ()
-                  (without-observation
-                    (lambda ()
-                      (build-spec (prepare-selection '() (list mount))))))))))))
+        supers: (list (fallback-to (lambda () (.ref (module-namespace) mount))
+                                   reserved: '(__std-make-spec)))
+        protocol: window-build-protocol
+        slots:
+        (list (cons '__std-make-spec
+                ($thunk-slot-spec
+                  (lambda ()
+                    (without-observation
+                      (lambda ()
+                        (fast-build-spec '() (list mount) #f #f #f))))))))))
   (def (module-namespace (mount #f))
     (cond
       (mount (window-namespace mount))
@@ -492,20 +576,34 @@
       (.get compiled value)
       (selected!)))
   (def exports
-    (.o build: (prepare-build package-build-roots)
-        std-make-spec: (let ((b build)) (without-observation (lambda () (build-spec b))))
+    (.o (:: self)
+        build: (prepare-build package-build-roots)
+        std-make-spec:
+        (without-observation
+          (lambda ()
+            (if (.ref/cached self 'build (lambda () #f))
+              (build-spec (.ref self 'build))
+              (fast-build-spec #f #f #t #f #t))))
         role-preludes: (yuanxu-selected-graph-role-preludes (.get (selected!) selected-graph))
         .make-spec-for:
         (lambda ((module-ids '()) mounts: (mount-names '()) package-roots?: (package-roots? #f))
-          (build-spec (prepare-selection module-ids mount-names package-roots?)))
+          (without-observation
+            (lambda ()
+              (fast-build-spec module-ids mount-names package-roots? #f #f))))
         .make-spec-without:
         (lambda ((module-ids '()) mounts: (mount-names '()) package-roots?: (package-roots? #t))
-          (build-spec (prepare-exclusion module-ids mount-names package-roots?)))
+          (without-observation
+            (lambda ()
+              (fast-build-spec module-ids mount-names package-roots? #t #f))))
         .with-link: with-link
         .compile-selection: compile-selection
         .clean-selection: clean-selection
         admit-current:
         (lambda ()
+          (when (and fast-spec-stamps
+                     (not (.ref/cached self 'build (lambda () #f)))
+                     (not (raw-stamps-all-current? fast-spec-stamps (epoch-now-seconds))))
+            (error "stale selected build input; regenerate the build entry"))
           (with-input-context #f
             (lambda () ((.ref/inline build source-current-site)))))
         activation-receipts: (.get (active-selection!) activation-receipts)
