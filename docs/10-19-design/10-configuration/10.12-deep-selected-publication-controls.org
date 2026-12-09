@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 10.12 Deep Export Paths Through Admitted Selected Records
 #+language: en
 #+property: DOCUMENT_ID 10.12
 #+date: [2026-10-17]
-#+property: STATUS executed-frozen-and-current-source-controls-not-product-loader-integration
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE executed-frozen-and-current-source-controls-not-product-loader-integration
 
 [[file:10.13-selected-contribution-publication.org][10.13]] records the later production migration: the collector and publisher
 attachment no longer live in this test. The five-case receipts below are
@@ -274,7 +279,7 @@ From the CURRENT Core directory, the isolated source tree maps:
 
 #+begin_example
 /private/tmp/poo-current-deep-publication-20261017/source/
-  core -> /Users/guangtao/ghq/github.com/tao3k/agentic-ai-lab/core
+  core -> /Users/guangtao/ghq/github.com/tao3k/downstream-consumer/core
   clan -> the pinned gerbil-poo source namespace used by 10.12
 #+end_example
 

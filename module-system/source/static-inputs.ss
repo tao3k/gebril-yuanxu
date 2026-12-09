@@ -20,16 +20,18 @@
 (def-C-lambda canonical-path-text (CanonicalInputPath*) nonnull-char-string
   "___result = ___arg1;")
 (def (canonical-input-path path)
-  (def pointer (canonical-path-acquire path))
+  (using (path : :string)
+    (def pointer (canonical-path-acquire path))
   (unless pointer (error "native static compiler input cannot be resolved" path))
   (dynamic-wind void
     (lambda () (canonical-path-text pointer))
-    (lambda () (foreign-release! pointer))))
+    (lambda () (foreign-release! pointer)))))
 
 ;; Gerbil's Module ID encoding determines the producer's static product role.
 ;; The imported interface supplies its actual library root, not a disk catalog.
 (def (program-static-input identity path)
-  (def relative (module-id->path-string identity))
+  (using ((identity : :symbol) (path : :string))
+    (def relative (module-id->path-string identity))
   (def suffix (string-append relative ".ssi"))
   (unless (string-suffix? suffix path)
     (error "native interface does not match its compiler identity" identity path))
@@ -68,9 +70,9 @@
                         (equal? (file-info-inode actual) (file-info-inode info)))))
       (error "native static compiler input changed origin" identity source))
     (module-source-admit-current! observation "native static compiler input changed"))
-  witness)
+  witness))
 
-(def (module-static-compiler-inputs contexts owned-identities)
+(def (module-static-compiler-inputs (contexts : :list) (owned-identities : :list))
   (def owned (make-hash-table-eq))
   (for-each (lambda (identity) (hash-put! owned identity #t)) owned-identities)
   (def selected (make-hash-table))

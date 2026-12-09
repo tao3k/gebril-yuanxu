@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #+title: 13.33 Selected Input Retry and Incremental Acceptance
 #+language: en
 #+date: [2026-11-03]
-#+property: STATUS native-lifecycle-and-lab-gates-verified
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE native-lifecycle-and-lab-gates-verified
 
 * Scope and authority
 

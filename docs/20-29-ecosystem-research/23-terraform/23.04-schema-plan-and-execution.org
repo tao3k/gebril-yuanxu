@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 23.04 Terraform Module Research 03: Schema, Dependencies, Plan and Execution
 #+language: en
 #+property: DOCUMENT_ID 23.04
 #+date: [2026-10-17]
-#+property: STATUS pinned-source-and-local-artifact-inspection-not-a-provider-run
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE pinned-source-and-local-artifact-inspection-not-a-provider-run
 
 * A concrete provider artifact
 

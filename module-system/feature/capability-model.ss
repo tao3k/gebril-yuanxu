@@ -29,21 +29,20 @@
 (def +feature-projection-request-kind+
   'yuanxu.feature-projection-request.v1)
 
-;; : (-> Alist POOObject)
-;; : (-> Object Symbol [Symbol] Boolean)
 (def (feature-capability-object-kind? value expected-kind required-slots)
-  (with-catch
-   (lambda (_failure) #f)
-   (lambda ()
-     (and (object? value)
-          (eq? (.ref value 'kind) expected-kind)
-          (let loop ((slots required-slots))
-            (cond
-             ((null? slots) #t)
-             ((.ref value (car slots)) (loop (cdr slots)))
-             (else #f)))))))
+  (using ((expected-kind : :symbol) (required-slots : :list))
+    (if (with-catch
+       (lambda (_failure) #f)
+       (lambda ()
+         (and (object? value)
+              (eq? (.ref value 'kind) expected-kind)
+              (let loop ((slots required-slots))
+                (cond
+                 ((null? slots) #t)
+                 ((.ref value (car slots)) (loop (cdr slots)))
+                 (else #f))))))
+    #t #f)))
 
-;; : (-> Symbol Symbol Symbol Integer PooFeatureAdapterCapability)
 (def (feature-adapter-capability capability-id provider-module-id
                                  contract-id contract-version)
   (object<-alist
@@ -54,14 +53,12 @@
      (contract-id . ,contract-id)
      (contract-version . ,contract-version))))
 
-;; : (-> Object Boolean)
-(def (feature-adapter-capability? value)
+(def (feature-adapter-capability? value) => :boolean
   (feature-capability-object-kind?
    value
    +feature-adapter-capability-kind+
    '(capability-id provider-module-id contract-id contract-version)))
 
-;; : (-> Symbol Symbol Symbol Integer PooFeatureAdapterRequirement)
 (def (feature-adapter-requirement requirement-id capability-id
                                   contract-id contract-version)
   (object<-alist
@@ -72,14 +69,12 @@
      (contract-id . ,contract-id)
      (contract-version . ,contract-version))))
 
-;; : (-> Object Boolean)
-(def (feature-adapter-requirement? value)
+(def (feature-adapter-requirement? value) => :boolean
   (feature-capability-object-kind?
    value
    +feature-adapter-requirement-kind+
    '(requirement-id capability-id contract-id contract-version)))
 
-;; : (-> Symbol Symbol Symbol PooFeatureProjectionRequest)
 (def (feature-projection-request request-id projection-id schema-id)
   (object<-alist
    `((kind . ,+feature-projection-request-kind+)
@@ -88,8 +83,7 @@
      (projection-id . ,projection-id)
      (schema-id . ,schema-id))))
 
-;; : (-> Object Boolean)
-(def (feature-projection-request? value)
+(def (feature-projection-request? value) => :boolean
   (feature-capability-object-kind?
    value
    +feature-projection-request-kind+

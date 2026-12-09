@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -176,7 +180,7 @@ The control protocol consists of three distinct POO object families:
 All three are immutable POO objects.  Their public extension mechanism is
 prototype composition and object extension governed by the runtime
 ~gerbil-poo~ semantics adopted in
-[[file:45-85-poof-proof-adoption-and-agentic-ai-lab-correspondence-obligations.org][45-85]].
+[[file:45-85-poof-proof-adoption-and-downstream-consumer-correspondence-obligations.org][45-85]].
 
 The control protocol shall not be represented as:
 
@@ -595,7 +599,7 @@ Implementation may begin only when:
 
 * References
 
-- [[file:45-85-poof-proof-adoption-and-agentic-ai-lab-correspondence-obligations.org][45-85: POOF proof adoption and Agentic AI Lab correspondence obligations]]
+- [[file:45-85-poof-proof-adoption-and-downstream-consumer-correspondence-obligations.org][45-85: POOF proof adoption and Agentic AI Lab correspondence obligations]]
 - [[file:45-86-poo-conservative-extension-criterion-and-cross-module-obligations.org][45-86: POO conservative-extension criterion and cross-module obligations]]
 - [[file:45-87-live-continuation-capabilities-continuable-conditions-and-portable-suspension-boundary.org][45-87: live continuation capabilities and portable suspension boundary]]
 - [[file:45-88-gerbil-gambit-continuation-and-condition-runtime-correspondence.org][45-88: Gerbil and Gambit continuation and condition runtime correspondence]]

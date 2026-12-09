@@ -66,11 +66,12 @@
    value-kind
    polarity
    metadata)
-  transparent: #t)
+  transparent: #t
+  final: #t)
 
-;; : (-> Symbol Symbol Symbol Symbol Symbol Symbol Symbol [Alist] YuanxuTypeFactContract)
-(def (yuanxu-type-fact key kind owner name source-slot value-kind polarity
-                         . maybe-metadata)
+(def (yuanxu-type-fact (key : :symbol) (kind : :symbol) (owner : :symbol) (name : :symbol)
+                       (source-slot : :symbol) value-kind (polarity : :symbol)
+                       (metadata : :list := '())) => yuanxu-type-fact-contract
   (make-yuanxu-type-fact-contract
    key
    kind
@@ -79,19 +80,20 @@
    source-slot
    value-kind
    polarity
-   (if (null? maybe-metadata) '() (car maybe-metadata))))
+   metadata))
 
-;; : (-> YuanxuTypeFactContract Alist)
 (def (yuanxu-type-fact-contract->alist fact)
-  (list
-   (cons 'key (yuanxu-type-fact-contract-key fact))
-   (cons 'kind (yuanxu-type-fact-contract-kind fact))
-   (cons 'owner (yuanxu-type-fact-contract-owner fact))
-   (cons 'name (yuanxu-type-fact-contract-name fact))
-   (cons 'source-slot (yuanxu-type-fact-contract-source-slot fact))
-   (cons 'value-kind (yuanxu-type-fact-contract-value-kind fact))
-   (cons 'polarity (yuanxu-type-fact-contract-polarity fact))
-   (cons 'metadata (yuanxu-type-fact-contract-metadata fact))))
+  (let (key (yuanxu-type-fact-contract-key fact))
+    (using (fact :- yuanxu-type-fact-contract)
+      (list
+       (cons 'key key)
+       (cons 'kind fact.kind)
+       (cons 'owner fact.owner)
+       (cons 'name fact.name)
+       (cons 'source-slot fact.source-slot)
+       (cons 'value-kind fact.value-kind)
+       (cons 'polarity fact.polarity)
+       (cons 'metadata fact.metadata)))))
 
 ;; yuanxu-lean-fact-contract
 ;;   : (-> Symbol Symbol Symbol Symbol Symbol Symbol Alist YuanxuLeanFactContract)
@@ -107,11 +109,12 @@
    source-slot
    polarity
    metadata)
-  transparent: #t)
+  transparent: #t
+  final: #t)
 
-;; : (-> Symbol Symbol Symbol Symbol Symbol Symbol [Alist] YuanxuLeanFactContract)
-(def (yuanxu-lean-fact key kind lean-owner lean-name source-slot polarity
-                         . maybe-metadata)
+(def (yuanxu-lean-fact (key : :symbol) (kind : :symbol) (lean-owner : :symbol) (lean-name : :symbol)
+                       (source-slot : :symbol) (polarity : :symbol)
+                       (metadata : :list := '())) => yuanxu-lean-fact-contract
   (make-yuanxu-lean-fact-contract
    key
    kind
@@ -119,18 +122,19 @@
    lean-name
    source-slot
    polarity
-   (if (null? maybe-metadata) '() (car maybe-metadata))))
+   metadata))
 
-;; : (-> YuanxuLeanFactContract Alist)
 (def (yuanxu-lean-fact-contract->alist fact)
-  (list
-   (cons 'key (yuanxu-lean-fact-contract-key fact))
-   (cons 'kind (yuanxu-lean-fact-contract-kind fact))
-   (cons 'lean-owner (yuanxu-lean-fact-contract-lean-owner fact))
-   (cons 'lean-name (yuanxu-lean-fact-contract-lean-name fact))
-   (cons 'source-slot (yuanxu-lean-fact-contract-source-slot fact))
-   (cons 'polarity (yuanxu-lean-fact-contract-polarity fact))
-   (cons 'metadata (yuanxu-lean-fact-contract-metadata fact))))
+  (let (key (yuanxu-lean-fact-contract-key fact))
+    (using (fact :- yuanxu-lean-fact-contract)
+      (list
+       (cons 'key key)
+       (cons 'kind fact.kind)
+       (cons 'lean-owner fact.lean-owner)
+       (cons 'lean-name fact.lean-name)
+       (cons 'source-slot fact.source-slot)
+       (cons 'polarity fact.polarity)
+       (cons 'metadata fact.metadata)))))
 
 ;; yuanxu-contract-required-polarity
 ;;   : (-> Boolean Symbol)
@@ -142,7 +146,7 @@
 ;;       # Result
 ;;       'positive
 ;;     %
-(def (yuanxu-contract-required-polarity required?)
+(def (yuanxu-contract-required-polarity required?) => :symbol
   (if required? 'positive 'optional))
 
 ;; yuanxu-contract-slot-fact-metadata
@@ -180,7 +184,7 @@
 ;;       # Result
 ;;       A non-executable type fact contract row.
 ;;     %
-(def (yuanxu-contract-slot->type-fact object-contract slot-contract)
+(def (yuanxu-contract-slot->type-fact object-contract slot-contract) => yuanxu-type-fact-contract
   (yuanxu-type-fact
    (yuanxu-contract-slot-key slot-contract)
    'slot-contract
@@ -217,7 +221,7 @@
 ;;       # Result
 ;;       A non-executable Lean fact contract row.
 ;;     %
-(def (yuanxu-contract-slot->lean-fact-contract object-contract slot-contract)
+(def (yuanxu-contract-slot->lean-fact-contract object-contract slot-contract) => yuanxu-lean-fact-contract
   (yuanxu-lean-fact
    (yuanxu-contract-slot-key slot-contract)
    'slot-contract

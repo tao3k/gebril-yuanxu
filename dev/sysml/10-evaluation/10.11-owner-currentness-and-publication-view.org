@@ -110,6 +110,105 @@ Raw read-table edits, route replacement, unknown callbacks and filesystem
 mutation retain ordinary checking unless the real issuer supplies that full
 frame. A witness revision alone cannot substitute for these premises.
 
+* Checkpoint coverage through POO invalidation
+
+POO's owned schedules use =%register-slot-dependencies!= to enroll the real
+read receivers in the native reverse index. Their witness tree propagates
+invalidation to the root and lets a later consumer check the root revision.
+The source reader can use this pattern for complete signed read support
+under =PublicationWitnessCoverage=. Co-locate registration with the staged
+publication that already holds the original preorder.
+
+Keep uncovered records in that preorder. At each existing checkpoint, check
+the current witness, issuer and route before picking the retained traversal.
+An unsupported or changed witness selects the original traversal and
+preserves its first refusal. Covered writes must reach the protected witness
+before committing. An entry probe cannot authorize the return after Gerbil
+expansion or author code. Filesystem checks still verify their own inputs.
+
+[[file:../../proofs/lean/YuanxuProof/ModuleSystem/Graph/PublicationWitness.lean][PublicationWitness]]
+proves the refusal and invalidation laws under those runtime premises. Its
+work count includes the initial enrollment sweep and all fallback sweeps.
+The runtime still needs an exact coverage check for live routes, mutable
+issued records and transient cache misses. The count excludes enrollment
+allocation, source IO and GC.
+
+The [[file:../../../t/slot-read-replay-test.ss][Scheme replay regression]]
+checks the writer premise against the released POO implementation. A normal
+slot write invalidates the registered witness. A lazy fill or direct store
+write leaves it current while the original replay refuses. Either transition
+requires the original replay unless the producer can exclude it from that
+checkpoint. =checkpoint_must_distinguish_replay= states why equal witness
+observations cannot decide the two outcomes.
+
+The conservative projection covers ordinary stored-slot reads in a
+producer-owned interval with fixed issuer and lookup route, complete reverse
+registration, and tracked writes. Cache misses, bootstrap and structural
+queries remain in the ordered live traversal. An opaque effect ends this
+qualification. Equal revisions and wrapper identities cannot renew it.
+
+The first native checkpoint already derives the read preorder and the
+receiver index. Registration can use that same projection after checking
+the original roots and signed edges. Entry and return still check live state.
+Sharing the return of the checkpoint with the entry of registration also
+requires the same live state across the handoff, including the installed
+route and record state. Registration writes and its final check still run.
+
+The handoff compares the same signed root preorder and the same issued record,
+key, route and live-slot observations. A successful serial return implies
+the split registration entry only under this equality. The split entry
+still checks all issuance before live-state refusal on a changed boundary.
+=registration_fuses_after_observation_preserving_handoff= proves the
+handoff and leaves the post-registration check explicit.
+
+On the current Reader path the source policy check and witness construction
+follow the native return. POO's read protection is thread-local. A peer
+writer can change the observed state before registration, including if both
+checks are called from the same Reader function. The Scheme handoff
+regression covers a controlled unchanged case, a peer write, a direct store
+write and a lazy fill. The live entry remains required on this path.
+
+POO's existing component approval mutex defers peer writes through
+=revise-approval!= on the same domain. A different domain, ordinary
+=.put!=, a lazy fill and a direct slot-store write can still change selected
+observations while that mutex is held. The
+[[file:../../../t/test-publication-upstream-test.ss][native publication control]]
+exercises both outcomes with the actual mutex. The Lean
+=approval_boundary_covers_registration_entry= law requires every writer that
+can run under the mutex to preserve the full selected observations. Since
+the current Reader lacks that writer coverage, it keeps the split registration
+entry. The native post-registration check and both effect boundaries remain.
+
+For mixed support, authenticate issuance across the complete signed preorder
+before checking live state. Only omit records from the live pass when the
+current domain and the actual writer frame preserve their observations.
+Derive the remaining order from the full traversal, including signed
+descendants of omitted records. Build the first-route flags from the
+remaining order. The original split entry runs in full if authority is
+lost or no live record can be omitted.
+=MixedRegistration.domain_partition_preserves_first_refusal= proves the
+entry equivalence and keeps the original independent return check.
+
+On =8192402=, =graph/schedule.ss:attach-source-evidence!= registers reads
+captured from caller programs and bases. The component lock covers
+registration and coordinated revisions. Caller-owned receivers and slot
+stores still have independent writers. Feedback likewise watches supplied
+fragment and lens sources. The private component head and witness stamps
+already use direct revision or identity checks. Core's build-artifact owner
+publishes a private completion record, with the selected Graph checked
+separately. These paths supply no additional domain-qualified SlotRead
+positions for the registration optimization.
+
+The first native checkpoint can pass its receiver index directly to
+registration while retaining it in the same call. The witness producer
+runs after the original checkpoint returns. Registration checks the current
+root spine and reauthenticates its signed edges, and falls back to ordinary
+projection selection if the roots change. =ReceiverHandoff= preserves
+first-occurrence receiver positions and both registration checks. Receiver
+positions carry structure only, so a change during the witness producer
+still reaches the original issuance and live-state refusal. The Reader
+continues to use its original full checkpoints.
+
 * Bind the same publication view
 
 =DependencyPublication.successful_read_keeps_view= strengthens the existing

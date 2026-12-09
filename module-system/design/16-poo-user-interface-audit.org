@@ -1,3 +1,8 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
+#+TITLE: 10.06.16 POO Runtime User Interface Audit
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -15,17 +20,17 @@ are implementation escape hatches, not the recommended interface.
 
 ** 10.06.16.20 Local POO Source Evidence
 =.data/gerbil-poo/object.ss= and the installed =clan/poo/object= package expose
-the object model that =agentic-ai-lab= should use directly:
+the object model that =downstream-consumer= should use directly:
 - objects carry supers, slots, defaults, instances, precedence lists, and slot
   functions;
 - slot resolution is already backed by C4 through =clan/list=;
 - =.def=, =.o=, ==>=, and ==>.+= are the runtime authoring vocabulary.
 
-=agentic-ai-lab= should depend on that instead of reimplementing C4 or presenting a
+=downstream-consumer= should depend on that instead of reimplementing C4 or presenting a
 second profile DSL to users.
 
 ** 10.06.16.30 Current Good Landing
-=modules/sandbox-core/profile-interface.ss= owns public sandbox profile
+=consumer-sandbox-module-core/profile-interface.ss= owns public sandbox profile
 prototypes and reusable resource prototypes. Backend files such as
 =modules/nono-sandbox/profile-interface.ss= extend those prototypes with
 ordinary Gerbil POO supers.
@@ -79,7 +84,7 @@ another recursive merge DSL.
 ** 10.06.16.60 Implementation Implications
 The current implementation should preserve these constraints:
 1. Keep the upstream profile-prototype object layer under
-   =modules/sandbox-core=.
+   =consumer-sandbox-module-core=.
 2. Keep backend sandbox config modules on runtime =.def= profile objects.
 3. Keep doctor output showing prototype chain, direct slots, resolved fields,
    and non-primary authoring diagnostics.

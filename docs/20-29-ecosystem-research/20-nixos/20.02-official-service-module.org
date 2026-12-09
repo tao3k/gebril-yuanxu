@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 20.02 NixOS Module Research: PostgreSQL and the Module Library
 #+language: en
 #+property: DOCUMENT_ID 20.02
 #+date: [2026-10-17]
-#+property: STATUS official-source-inspection-not-a-nixos-evaluation
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE official-source-inspection-not-a-nixos-evaluation
 
 * Scope and source identity
 

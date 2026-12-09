@@ -24,39 +24,41 @@
 (def yuanxu-module-source-collection-prototype
   (.o (module-source-collection? #t)))
 
-(def (yuanxu-module-source-collection? value)
-  (and (object? value)
-       (.slot? value 'module-source-collection?)
-       (.ref value 'module-source-collection?)
-       (.slot? value 'identity)
-       (symbol? (.ref value 'identity))
-       (.slot? value 'locate)
-       (procedure? (.ref value 'locate))))
+(def (yuanxu-module-source-collection? value) => :boolean
+  (if (and (object? value)
+           (.slot? value 'module-source-collection?)
+           (.ref value 'module-source-collection?)
+           (.slot? value 'identity)
+           (symbol? (.ref value 'identity))
+           (.slot? value 'locate)
+           (procedure? (.ref value 'locate)))
+    #t #f))
 
-(def (yuanxu-module-source-collection-identity collection)
+(def (yuanxu-module-source-collection-identity (collection :~ object?))
   (.ref collection 'identity))
 
-(def (yuanxu-module-source-collection-locate collection module-key)
+(def (yuanxu-module-source-collection-locate (collection :~ object?) module-key)
   ((.ref collection 'locate) collection module-key '(interface)))
 
 (def yuanxu-module-load-path-prototype
   (.o (module-load-path? #t)))
 
-(def (yuanxu-module-load-path? value)
-  (and (object? value)
-       (.slot? value 'module-load-path?)
-       (.ref value 'module-load-path?)
-       (.slot? value 'identity)
-       (symbol? (.ref value 'identity))
-       (.slot? value 'collections)
-       (list? (.ref value 'collections))
-       (every yuanxu-module-source-collection?
-              (.ref value 'collections))))
+(def (yuanxu-module-load-path? value) => :boolean
+  (if (and (object? value)
+           (.slot? value 'module-load-path?)
+           (.ref value 'module-load-path?)
+           (.slot? value 'identity)
+           (symbol? (.ref value 'identity))
+           (.slot? value 'collections)
+           (list? (.ref value 'collections))
+           (every yuanxu-module-source-collection?
+                  (.ref value 'collections)))
+    #t #f))
 
-(def (yuanxu-module-load-path-identity load-path)
+(def (yuanxu-module-load-path-identity (load-path :~ object?))
   (.ref load-path 'identity))
 
-(def (yuanxu-module-load-path-collections load-path)
+(def (yuanxu-module-load-path-collections (load-path :~ object?))
   (.ref load-path 'collections))
 
 (def (yuanxu-module-load-path-valid! load-path)
@@ -91,7 +93,7 @@
         (append (yuanxu-module-load-path-collections base)
                 collections-value)))))
 
-(def (yuanxu-module-load-path-locate load-path module-key)
+(def (yuanxu-module-load-path-locate (load-path :~ object?) module-key)
   (or (any (lambda (collection)
              (let (source-refs
                    (yuanxu-module-source-collection-locate

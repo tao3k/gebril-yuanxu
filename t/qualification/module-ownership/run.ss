@@ -22,8 +22,7 @@
         (only-in "../../utilities-functional-test.ss" utilities-functional-test)
         (only-in "../../poo-clos-syntax-test.ss" poo-clos-syntax-test)
         (only-in "../../poo-clos-method-bundle-test.ss" poo-clos-method-bundle-test)
-        (only-in "../../path-slots-test.ss" path-slots-test)
-        (only-in "../../module-scope-syntax-test.ss" module-scope-syntax-test))
+        (only-in "../../path-slots-test.ss" path-slots-test))
 
 ;; Export the existing std/test suites. Gerbil owns their lifecycle and verdict.
 (export composition-roles-test
@@ -45,5 +44,4 @@
         utilities-functional-test
         poo-clos-syntax-test
         poo-clos-method-bundle-test
-        path-slots-test
-        module-scope-syntax-test)
+        path-slots-test)

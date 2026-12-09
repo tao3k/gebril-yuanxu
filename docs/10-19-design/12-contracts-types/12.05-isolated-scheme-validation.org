@@ -1,10 +1,15 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 12.05 Isolated Scheme Validation of Contract Adaptation
 #+property: DOCUMENT_ID 12.05
 #+language: en
 #+date: [2026-10-17]
-#+property: STATUS bounded-runtime-controls-no-module-adapter-loader-or-push
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE bounded-runtime-controls-no-module-adapter-loader-or-push
 
 * Ownership clarification: a public library does not depend on Core
 

@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #+title: 13.35 Profile support, replay and vector-route experiments
 #+language: en
-#+property: STATUS modular-design-and-qualification
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE modular-design-and-qualification
 
 [[file:../13.35-haumea-and-poo-namespace-projection.org][13.35 index]]
 

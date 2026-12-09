@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 13.36 Native Make Spec Projection and Performance Gates
 #+property: DOCUMENT_ID 13.36
 #+language: en

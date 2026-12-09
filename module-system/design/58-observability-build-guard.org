@@ -1,3 +1,8 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
+#+TITLE: 10.06.58 Observability Build Guard Reflection
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -112,7 +117,7 @@ Default budgets:
 When a budget is crossed, the build emits:
 
 #+begin_src scheme
-|agentic-ai-lab-build-observability
+|downstream-consumer-build-observability
 #+end_src
 
 Warning budgets produce a diagnostic line. Failure budgets raise an error and
@@ -125,7 +130,7 @@ time of the current single-target compile. If the target is still running after
 =AGENTIC_AI_LAB_BUILD_FAIL_SINGLE_TARGET_SECONDS=, it emits:
 
 #+begin_src scheme
-|agentic-ai-lab-build-observability
+|downstream-consumer-build-observability
 #+end_src
 
 with =budget-status= =single-target-live-time-budget-exceeded=, then exits the
@@ -160,7 +165,7 @@ flowchart TB
 
 The implementation invariants are:
 - =build.ss compile= enters the guarded API and invokes
-  =agentic-ai-lab-project-compile!= exactly once;
+  =downstream-consumer-project-compile!= exactly once;
 - Building Framework exclusively owns currentness, topology, source order,
   parallel compilation, stage execution, and build receipts;
 - the guard does not construct spec chunks, topology layers, retry queues, or
@@ -208,7 +213,7 @@ artifacts are skipped without replaying a second project scheduler.
 ** 10.06.58.45 Scenario Test Placement Rule
 The profile library gate exposed a second build-shape issue. A scenario test placed directly under =t/= became part of the package =tests= compile stage, even though it was meant to run through the gxtest scenario harness. On a cold compile this single target took more than a minute and emitted:
 #+begin_src scheme
-|agentic-ai-lab-build-observability
+|downstream-consumer-build-observability
 #+end_src
 with =budget-status= =single-target-time-budget-warning=.
 

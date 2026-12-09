@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 13.06 Init to Ordinary Build-spec Adapter
 #+property: DOCUMENT_ID 13.06
 #+language: en

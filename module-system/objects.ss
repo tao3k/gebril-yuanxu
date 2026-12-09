@@ -20,9 +20,10 @@
 (def ModuleAuthoringProfile. (.ref ModuleAuthoringProfileContract 'proto))
 
 (def (compose-semantic-module-imports inherited local)
-  (if (eq? inherited SemanticImports.)
+  (using ((inherited :~ object?) (local :~ object?))
+    (if (eq? inherited SemanticImports.)
     local
-    (.mix local inherited)))
+    (.mix local inherited))))
 
 (def (make-semantic-module identity-value authoring-value
                            imports: (imports-value (yuanxu-empty-imports))

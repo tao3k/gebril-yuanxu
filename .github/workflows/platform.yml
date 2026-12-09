@@ -17,6 +17,7 @@ jobs:
       artifact-id: ${{ steps.package-artifact.outputs.artifact-id }}
     env:
       GERBIL_PATH: ${{ github.workspace }}/.gerbil
+      CORCXXFLAGS_GAMBUILD: -pipe -foptimize-sibling-calls -D___SINGLE_HOST_LIMIT=512
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
       - uses: ./.github/actions/setup-gerbil
@@ -37,6 +38,9 @@ jobs:
         run: |
           echo "BUILD-WORKERS $GERBIL_BUILD_CORES"
           GERBIL_BUILD_VERBOSE=1 gerbil deps --install
+          if [ -x "$GERBIL_PATH/pkg/github.com/tao3k/gerbil-poo/testing/build.ss" ]; then
+            (cd "$GERBIL_PATH/pkg/github.com/tao3k/gerbil-poo" && GERBIL_BUILD_VERBOSE=1 GERBIL_LOADPATH="$GERBIL_PATH/lib" ./testing/build.ss compile)
+          fi
       # Publish the exact dependency cohort after its native install succeeds.
       # A later Core failure should not require another cold dependency build.
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -80,6 +84,7 @@ jobs:
       matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
     env:
       GERBIL_PATH: ${{ github.workspace }}/.gerbil
+      CORCXXFLAGS_GAMBUILD: -pipe -foptimize-sibling-calls -D___SINGLE_HOST_LIMIT=512
       YUANXU_TEST_FILES: ${{ matrix.files }}
       YUANXU_TEST_HEAP: ${{ matrix.heap }}
       YUANXU_TEST_BATCH: ${{ matrix.batch }}
@@ -190,6 +195,7 @@ jobs:
     timeout-minutes: 15
     env:
       GERBIL_PATH: ${{ github.workspace }}/.gerbil
+      CORCXXFLAGS_GAMBUILD: -pipe -foptimize-sibling-calls -D___SINGLE_HOST_LIMIT=512
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
       - uses: ./.github/actions/restore-yuanxu

@@ -1,20 +1,25 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 13.19 Source-Qualified Init Exports
 #+language: en
 #+date: [2026-10-23]
-#+property: STATUS implemented-focused-qualification
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-focused-qualification
 
 * Identity and one public entry
 
-The current runtime package names are =yuanxu= and =agentic-ai-lab=. The independently
+The current runtime package names are =yuanxu= and =downstream-consumer=. The independently
 named =:tao3k/yuanxu/prelude= supplies language syntax; it does not rename either
 package. Repository URLs, installation directories and mount names are not
 package identities.
 
 =yuanxu!= obtains its enclosing runtime module Context through
 =core-context-top= and =expander-context-id=. For =yuanxu/init= it exports
-=yuanxu.init.exports=; for =agentic-ai-lab/init= it exports
-=agentic-ai-lab.init.exports=. The same declaration can appear in any Scheme module:
-=agentic-ai-lab/selection= exports =agentic-ai-lab.selection.exports=. The final runtime
+=yuanxu.init.exports=; for =downstream-consumer/init= it exports
+=downstream-consumer.init.exports=. The same declaration can appear in any Scheme module:
+=downstream-consumer/selection= exports =downstream-consumer.selection.exports=. The final runtime
 module separator becomes a dot; preceding namespace components remain intact.
 =init.ss= is a conventional entry file, not a required suffix. A REPL-only
 declaration without an enclosing module still has no source-qualified export
@@ -28,23 +33,23 @@ binding. There is no compatibility facade, new resolver or cache protocol.
 * Ordinary imports and runtime paths
 
 #+begin_src scheme
-(import :yuanxu/init :agentic-ai-lab/init)
+(import :yuanxu/init :downstream-consumer/init)
 (.get yuanxu.init.exports Modules ops scope)
-(.get agentic-ai-lab.init.exports Core json-schema scope)
+(.get downstream-consumer.init.exports Core json-schema scope)
 #+end_src
 
 The filename does not grant module-loading authority. For example, the same
-directory declaration in =agentic-ai-lab/selection.ss= is valid:
+directory declaration in =downstream-consumer/selection.ss= is valid:
 
 #+begin_src scheme
-;; selection.ss, inside the agentic-ai-lab package
+;; selection.ss, inside the downstream-consumer package
 (import :yuanxu/module-system/selection/init-syntax)
 (yuanxu! :load-modules "./modules" mode: explicit mount: Services
   (checks))
 
 ;; A consumer imports the owning module, without prefix-in.
-(import :agentic-ai-lab/selection)
-(.get agentic-ai-lab.selection.exports Services checks scope)
+(import :downstream-consumer/selection)
+(.get downstream-consumer.selection.exports Services checks scope)
 #+end_src
 
 These are separate source-file examples. Loading remains demand-driven; changing

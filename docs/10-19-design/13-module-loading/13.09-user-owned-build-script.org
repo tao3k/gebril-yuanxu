@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 13.09 User-Owned Build Script with Direct Repository Source Targets
 #+property: DOCUMENT_ID 13.09
 #+language: en

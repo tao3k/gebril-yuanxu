@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.62 Config Languages 61: Currentness Cost and Shared Source Validation
 #+property: DOCUMENT_ID 11.62
-#+property: STATUS runtime-ops-three-round-controls-passed
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE runtime-ops-three-round-controls-passed
 
 * What the historical 27 seconds establishes
 

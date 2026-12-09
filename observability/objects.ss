@@ -131,33 +131,29 @@
   owns: '(doctor-report graph-preview proof-preview runtime-preview)
   requires: '(producer source-receipt projection-kind))
 
-;; : (-> YuanxuObservabilityFamilyCandidate Boolean)
-(def (yuanxu-observability-family? family)
-  (and (symbol? family)
-       (member family +yuanxu-observability-object-families+)
-       #t))
+(def (yuanxu-observability-family? family) => :boolean
+  (if (and (symbol? family)
+           (member family +yuanxu-observability-object-families+))
+    #t #f))
 
-;; : (-> YuanxuObservabilityPrototypeCandidate Boolean)
-(def (yuanxu-observability-prototype? value)
-  (and (object? value)
-       (with-catch
-        (lambda (_failure) #f)
-        (lambda ()
-          (yuanxu-observability-family? (.ref value 'id))))))
+(def (yuanxu-observability-prototype? value) => :boolean
+  (if (and (object? value)
+           (with-catch
+            (lambda (_failure) #f)
+            (lambda ()
+              (yuanxu-observability-family? (.ref value 'id)))))
+    #t #f))
 
-;; : (-> YuanxuObservabilityPrototype Symbol)
-(def (yuanxu-observability-prototype-id prototype)
+(def (yuanxu-observability-prototype-id (prototype :~ object?))
   (.ref prototype 'id))
 
-;; : (-> YuanxuObservabilityPrototype Alist)
-(def (yuanxu-observability-prototype->alist prototype)
+(def (yuanxu-observability-prototype->alist (prototype :~ object?))
   (list
    (cons 'id (.ref prototype 'id))
    (cons 'boundary (.ref prototype 'boundary))
    (cons 'owns (.ref prototype 'owns))
    (cons 'requires (.ref prototype 'requires))))
 
-;; : (-> Symbol Symbol Symbol YuanxuGraphNodeRef YuanxuGraphEdgeRef Symbol String YuanxuRepairTarget [Alist] YuanxuObservabilityDiagnostic)
 (def (yuanxu-observability-diagnostic-record severity boundary validator node edge reason message repair-target . maybe-artifacts)
   (let ((prototype yuanxu-observability-diagnostic-prototype)
         (severity-value severity)
@@ -182,7 +178,7 @@
          repair-target: repair-target-value
          artifacts: artifacts-value))))
 
-(def (yuanxu-observability-diagnostic? value)
+(def (yuanxu-observability-diagnostic? value) => :boolean
   (yuanxu-observability-diagnostic-contract? value))
 
 (defpoo-object-family
@@ -199,12 +195,10 @@
    (yuanxu-observability-diagnostic-artifacts artifacts))
   (projections))
 
-;; : (-> YuanxuObservabilityDiagnostic Symbol)
-(def (yuanxu-observability-diagnostic-code diagnostic)
+(def (yuanxu-observability-diagnostic-code (diagnostic :~ object?))
   (yuanxu-observability-diagnostic-reason diagnostic))
 
-;; : (-> YuanxuObservabilityDiagnostic Alist)
-(def (yuanxu-observability-diagnostic->alist diagnostic)
+(def (yuanxu-observability-diagnostic->alist (diagnostic :~ object?))
   (list
    (cons 'family (yuanxu-observability-diagnostic-family diagnostic))
    (cons 'severity (yuanxu-observability-diagnostic-severity diagnostic))
@@ -219,7 +213,6 @@
    (cons 'artifacts
          (yuanxu-observability-diagnostic-artifacts diagnostic))))
 
-;; : (-> String YuanxuSourceRef Alist [YuanxuObservabilityDiagnostic] Alist Alist [Alist] YuanxuObservabilityReceipt)
 (def (yuanxu-observability-receipt-record schema source graph diagnostics repair readiness . maybe-artifacts)
   (let ((prototype yuanxu-observability-receipt-prototype)
         (schema-value schema)
@@ -240,7 +233,7 @@
          readiness: readiness-value
          artifacts: artifacts-value))))
 
-(def (yuanxu-observability-receipt? value)
+(def (yuanxu-observability-receipt? value) => :boolean
   (yuanxu-observability-receipt-contract? value))
 
 (defpoo-object-family
@@ -255,49 +248,40 @@
    (yuanxu-observability-receipt-artifacts artifacts))
   (projections))
 
-;; : (-> YuanxuObservabilityReceipt Boolean)
-(def (yuanxu-observability-receipt-valid? receipt)
-  (and (yuanxu-observability-receipt? receipt)
-       (null? (yuanxu-observability-receipt-diagnostics receipt))
-       (eq? (cdr (assq 'state (yuanxu-observability-receipt-readiness receipt)))
-            'ready)))
+(def (yuanxu-observability-receipt-valid? receipt) => :boolean
+  (if (and (yuanxu-observability-receipt? receipt)
+           (null? (yuanxu-observability-receipt-diagnostics receipt))
+           (eq? (cdr (assq 'state (yuanxu-observability-receipt-readiness receipt)))
+                'ready))
+    #t #f))
 
-;; : (-> YuanxuObservabilityReceipt [Symbol])
-(def (yuanxu-observability-receipt-diagnostic-codes receipt)
+(def (yuanxu-observability-receipt-diagnostic-codes (receipt :~ object?))
   (map yuanxu-observability-diagnostic-code
        (yuanxu-observability-receipt-diagnostics receipt)))
 
-;; : (-> YuanxuObservabilityReceipt Symbol)
-(def (yuanxu-observability-receipt-next-action receipt)
+(def (yuanxu-observability-receipt-next-action receipt) => :symbol
   (if (yuanxu-observability-receipt-valid? receipt)
     'accept-graph
     'repair-graph))
 
-;; : (-> Symbol YuanxuGraphSummary [Alist] Alist)
-(def (yuanxu-observability-graph kind summary . maybe-metadata)
+(def (yuanxu-observability-graph (kind : :symbol) summary (metadata : :list := '()))
   (list
    (cons 'kind kind)
    (cons 'summary summary)
-   (cons 'metadata
-         (if (null? maybe-metadata) '() (car maybe-metadata)))))
+   (cons 'metadata metadata)))
 
-;; : (-> (Or Symbol False) (Or Symbol False) [Alist] Alist)
-(def (yuanxu-observability-repair target-layer repair-target . maybe-hints)
+(def (yuanxu-observability-repair target-layer repair-target (hints : :list := '()))
   (list
    (cons 'target-layer target-layer)
    (cons 'repair-target repair-target)
-   (cons 'hints
-         (if (null? maybe-hints) '() (car maybe-hints)))))
+   (cons 'hints hints)))
 
-;; : (-> Symbol Boolean [Alist] Alist)
-(def (yuanxu-observability-readiness state valid? . maybe-metadata)
+(def (yuanxu-observability-readiness (state : :symbol) (valid? : :boolean) (metadata : :list := '()))
   (list
    (cons 'state state)
    (cons 'valid? valid?)
-   (cons 'metadata
-         (if (null? maybe-metadata) '() (car maybe-metadata)))))
+   (cons 'metadata metadata)))
 
-;; : (-> String YuanxuSourceRef Alist [YuanxuObservabilityDiagnostic] Alist Alist [Alist] YuanxuObservabilityReceipt)
 (def (yuanxu-observability-feedback-receipt schema source graph diagnostics repair readiness . maybe-artifacts)
   (yuanxu-observability-receipt-record
    schema
@@ -308,12 +292,10 @@
    readiness
    (if (null? maybe-artifacts) '() (car maybe-artifacts))))
 
-;; : (-> Boolean Symbol Symbol Symbol)
-(def (yuanxu-observability-domain-next-action valid? accept-action repair-action)
+(def (yuanxu-observability-domain-next-action valid? (accept-action : :symbol) (repair-action : :symbol)) => :symbol
   (if valid? accept-action repair-action))
 
-;; : (-> Symbol Symbol Symbol YuanxuObservabilityReceipt Alist)
-(def (yuanxu-observability-agent-feedback kind accept-action repair-action receipt)
+(def (yuanxu-observability-agent-feedback (kind : :symbol) (accept-action : :symbol) (repair-action : :symbol) (receipt :~ object?))
   (cons
    (cons 'kind kind)
    (cons
@@ -324,9 +306,7 @@
            repair-action))
     (yuanxu-observability-receipt->alist receipt))))
 
-;; : (forall (a) (-> YuanxuObservabilityReceipt (List (Pair Symbol a))))
-;; : (-> YuanxuObservabilityReceipt Alist)
-(def (yuanxu-observability-receipt->alist receipt)
+(def (yuanxu-observability-receipt->alist (receipt :~ object?))
   (list
    (cons 'family (yuanxu-observability-receipt-family receipt))
    (cons 'schema (yuanxu-observability-receipt-schema receipt))

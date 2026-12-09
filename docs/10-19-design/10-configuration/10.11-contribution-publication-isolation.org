@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 10.11 Selected Contributions: Isolated Runtime Publication Controls
 #+language: en
 #+property: DOCUMENT_ID 10.11
 #+date: [2026-10-17]
-#+property: STATUS bounded-runtime-fixture-not-production-loader-integration
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE bounded-runtime-fixture-not-production-loader-integration
 
 * Question and executable owner
 

@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: index
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.69 AWS Configuration: Capability, Recipes and Ordinary User Data
 #+property: DOCUMENT_ID 11.69
-#+property: STATUS design-source-not-built-no-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE design-source-not-built-no-loader
 
 The canonical source directory is now
 [[file:../../../scenarios/aws/README.org][Core scenarios/aws]]. Its implemented root roles, public ObjectContract

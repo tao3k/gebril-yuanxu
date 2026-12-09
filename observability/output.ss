@@ -10,9 +10,10 @@
 (export yuanxu-write-observation-line!)
 
 ;;; Materialize a complete receipt before it reaches the shared runtime port.
-(def (yuanxu-write-observation-line! template . values)
-  (let* ((line (apply format template values))
-         (record (string-append "\n" line "\n"))
-         (port (current-output-port)))
-    (write-substring record 0 (string-length record) port)
-    (force-output port)))
+(def (yuanxu-write-observation-line! template . items)
+  (using (template : :string)
+    (let* ((line (apply format template items))
+           (record (string-append "\n" line "\n"))
+           (port (current-output-port)))
+      (write-substring record 0 (string-length record) port)
+      (force-output port))))

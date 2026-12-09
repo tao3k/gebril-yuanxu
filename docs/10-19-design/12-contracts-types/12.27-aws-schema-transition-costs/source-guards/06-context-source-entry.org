@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.19 Context Source Collection and Complete Admission
 #+property: DOCUMENT_ID 12.27.19
 #+language: en
-#+property: STATUS source-only-qualified
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE source-only-qualified
 
 * Actual call chain and ownership
 

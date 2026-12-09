@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -82,7 +86,7 @@ AXLE:
 The receipt proves the model and the refinement consequence. It does not prove
 that the concrete Marlin runtime has emitted a receipt satisfying the premise.
 Current Agentic AI Lab source and tests explicitly keep runtime execution false and
-name =marlin-agent-core= as runtime owner. Therefore:
+name =external-agent-runtime= as runtime owner. Therefore:
 
 - =EFF-005CR-M= is =theorem-proven=: the runtime receipt proof contract is
   modeled and checked;

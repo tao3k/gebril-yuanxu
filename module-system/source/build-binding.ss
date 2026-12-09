@@ -15,11 +15,11 @@
 (def current-module-build-selection (make-parameter #f))
 
 ;; Build callbacks read facts from the active compiler selection.
-(def (module-build-feature-selected? leaf feature)
+(def (module-build-feature-selected? (leaf : :symbol) (feature : :symbol)) => :boolean
   (def graph (current-module-build-selection))
   (unless graph
     (error "Feature decision requires an admitted build selection" leaf feature))
-  (module-selected-feature? graph leaf feature))
+  (if (module-selected-feature? graph leaf feature) #t #f))
 
 (def current-module-build-resolver (make-parameter #f))
 (def (module-build-binding-value state)

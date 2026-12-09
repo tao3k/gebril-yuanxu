@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,7 +9,8 @@
 #+property: DOCUMENT_ID 11.09
 #+date: [2026-10-16]
 #+filetags: :config-language:contracts:scenarios:kubernetes:design:
-#+property: STATUS proposed-declaration-and-graph-adapters-no-implementation-no-loader
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE proposed-declaration-and-graph-adapters-no-implementation-no-loader
 
 The public design name YuanxuObjectContract. follows the [[file:11.01-index.org][chapter naming policy]];
 its Core export rename is pending. This example does not introduce an alias.
@@ -326,7 +331,7 @@ server = pkg.Server {
 The corpus now includes actual [[https://github.com/kcl-lang/konfig/blob/12025e8e250ca409006879126761c40e0eb0c0e0/examples/appops/guestbook/base/base.k][Konfig Guestbook source]] with frontend, Redis
 Leader and Redis Follower, plus the [[https://github.com/kcl-lang/konfig/blob/12025e8e250ca409006879126761c40e0eb0c0e0/models/kube/render/render.k][renderer]]. This is a verified three-workload
 source case, though not the exact proposed Web/API/PostgreSQL workload or typed
-connection protocol. See [[file:../../../../docs/10-19-design/10.08-config-languages/10-source-scenario-research.org][the source-level study]] for that distinction.
+connection protocol. See =the source-level study= for that distinction.
 
 Scheme's matched intended declaration is WebProfile @ WebProfileContract plus its
 business values, not an untyped object followed by repeated caller-owned checks.

@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 23.05 Terraform Module Research 04: Issues and Engineering Limitations
 #+language: en
 #+property: DOCUMENT_ID 23.05
 #+date: [2026-10-17]
-#+property: STATUS primary-reports-reviewed-not-locally-reproduced
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE primary-reports-reviewed-not-locally-reproduced
 
 * Reading the evidence
 

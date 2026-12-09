@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.49 EffectiveMethod Candidate Admission
 #+property: DOCUMENT_ID 12.27.49
 #+language: en
-#+property: STATUS staged-runtime-controls-qualified-capacity-pending
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE staged-runtime-controls-qualified-capacity-pending
 
 * Actual owner and use case
 

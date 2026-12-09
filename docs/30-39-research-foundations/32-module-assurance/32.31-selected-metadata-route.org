@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.31 Selected Metadata Routes and the Missing Issuer Witness
 #+language: en
 #+startup: overview

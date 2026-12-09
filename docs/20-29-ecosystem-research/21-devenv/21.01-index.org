@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: index
+:END:
 #+title: 21.01 devenv: Independent Module-System Research
 #+language: en
 #+property: DOCUMENT_ID 21.01
 #+date: [2026-10-17]
-#+property: STATUS documentation-and-service-source-reviewed-not-executed
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE documentation-and-service-source-reviewed-not-executed
 
 * Reading map
 

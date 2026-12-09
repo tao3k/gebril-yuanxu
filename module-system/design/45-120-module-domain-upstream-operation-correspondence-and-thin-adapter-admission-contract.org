@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -361,7 +365,7 @@ flowchart LR
 The repository already contains =core/module-system/schema/interface.ss= and
 =core/module-system/schema/support/contracts.ss= as generic implementation
 evidence below the Module layer.  The Sandbox-specific object belongs to
-=modules/sandbox-core/shared-object.ss=, not the generic Type foundation.
+=consumer-sandbox-module-core/shared-object.ss=, not the generic Type foundation.
 The current contract helpers do not by
 themselves admit the intended POO type foundation: the exact owner
 =src/module-system/types.ss= is still missing.
@@ -397,7 +401,7 @@ The project foundation must satisfy all of these boundaries:
 
 * References
 
-- [[file:45-98-gerbil-poo-boundary-and-agentic-ai-lab-adapter-minimization.org][RFC 45-98: upstream gerbil-poo operations and adapter boundary]]
+- [[file:45-98-gerbil-poo-boundary-and-downstream-consumer-adapter-minimization.org][RFC 45-98: upstream gerbil-poo operations and adapter boundary]]
 - [[file:45-99-module-domain-prototype-minimal-projection-and-derived-closure-contract.org][RFC 45-99: Module-domain prototype contract]]
 - [[file:45-110-recovery-observability-profile-projection-and-minimal-use-composition-surface.org][RFC 45-110: minimal composition surface]]
 - [[file:45-111-profile-ownership-naming-export-identity-and-composition-repository-boundaries.org][RFC 45-111: ownership and repository boundaries]]

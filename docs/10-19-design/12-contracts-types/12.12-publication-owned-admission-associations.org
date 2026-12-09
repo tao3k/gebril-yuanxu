@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 12.12 Publication-owned admission associations
 #+property: DOCUMENT_ID 12.12
 

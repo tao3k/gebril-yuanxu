@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 13.27 Publication Chain Work and Refactor CI
 
 * Init-owned manifest ownership
@@ -7,7 +11,7 @@ The build entry only consumes =init.exports.std-make-spec= with runtime
 System; runtime selection, source authentication and lazy projections stay with
 their existing owners. They are not a build.ss program or compile-time effects.
 
-[[file:../../../../dev/sysml/20-module-loading/20.21-build-execution-cost.org][20.21]] traces the actual manifest demand to first publication construction and
+=20.21= traces the actual manifest demand to first publication construction and
 admission. Retained library headers account for .077–.145 seconds of the measured
 roughly five-to-six-second projection; they are not its dominant cost. Internal
 public-binding factories now inherit Gerbil's runtime language frame instead of
@@ -26,7 +30,7 @@ these numbers. No additional Builder, cache protocol or public entry is added.
 * Measurement boundary
 
 The latest role-prelude follow-up in
-[[file:../../../../dev/sysml/20-module-loading/20.21-build-execution-cost.org][20.21]] separates compiled-library probes from the actual source build entry.
+=20.21= separates compiled-library probes from the actual source build entry.
 Role prelude imports shrink from 6888/7107 entries to 2/221 runtime entries;
 binding/phase/weakness and dependency DFS identity/order are checked against
 the former source forms. Config completes previously omitted weak Core bindings
@@ -524,7 +528,7 @@ representation step, not closure of the 2 GiB architecture goal.
 
 ** Strong, weak and shared edges
 
-[[file:../../../../dev/sysml/20-module-loading/20.15-strong-weak-and-shared-retention.org][20.15]] corrects the previous broad use of "Gerbil": the measured objects are
+=20.15= corrects the previous broad use of "Gerbil": the measured objects are
 installed Gerbil expander contexts, runtime tables and receiver captures.
 There is no separate Gerbil dependency and no Gerbil compiler source change.
 The shared binding universe must not be charged once per module. Weak-key
@@ -539,7 +543,7 @@ No weak registry is cleared and no read edge is discarded as an optimization.
 
 ** Reduce factory receipt query construction
 
-[[file:../../../../dev/sysml/20-module-loading/20.16-factory-receipt-inventory.org][20.16]] follows the strong path from an authoring receipt's presence-query
+=20.16= follows the strong path from an authoring receipt's presence-query
 records through its instance, specifications and captured functions. The
 production predicate now uses one original runtime inventory for a freshly
 owned, unexposed receipt in a closed observation scope. Public/contributed
@@ -556,7 +560,7 @@ inventories remain separate inputs to root =build.ss=.
 
 ** Avoid per-Core temporary Feature specifications
 
-[[file:../../../../dev/sysml/20-module-loading/20.17-synthetic-core-descriptor-and-construction.org][20.17]] traces the next receiver-retention path: mandatory Core selection
+=20.17= traces the next receiver-retention path: mandatory Core selection
 constructed a temporary three-slot Feature specification for every module.
 The closed route now obtains complete defaults from the existing Feature
 publisher once and uses runtime =.cc= with fresh identity, owner and dependency
@@ -582,7 +586,7 @@ No ten-thousand-module run, commit or push is part of this qualification.
 
 ** Use upstream runtime entries and receiver-local indexes
 
-[[file:../../../../dev/sysml/20-module-loading/20.18-index-and-module-actions.org][20.18]] replaces six runtime factory/trace import promises with upstream
+=20.18= replaces six runtime factory/trace import promises with upstream
 =io.module-action=, removes the positional artifact-procedure bundle, and uses
 runtime demand-filled access sites for Core dependencies and prepared build
 spec/currentness methods. Sites are candidate/init-owned rather than global
@@ -598,7 +602,7 @@ unpublished implementation and no parallel cache protocol is introduced.
 
 ** Empty-library source bootstrap
 
-[[file:../../../../dev/sysml/20-module-loading/20.19-source-bootstrap-and-cold-query.org][20.19]] closes the compiled-only entry defect using the existing deferred
+=20.19= closes the compiled-only entry defect using the existing deferred
 declaration owner: actual source creation uses official import; compiled creation
 uses upstream module-action. No caught loader failure selects a fallback. The
 unchanged root build passes with an empty Core output; a same-output hot build
@@ -612,7 +616,7 @@ preparation receipts and limits on causal/performance claims.
 
 ** First namespace: binding acquisition versus whole runtime loading
 
-[[file:../../../../dev/sysml/20-module-loading/20.20-namespace-loading-and-factory-boundaries.org][20.20]] separates the original entry's load, lookup and apply operations. The
+=20.20= separates the original entry's load, lookup and apply operations. The
 observed 2.639 s belongs to loading; lookup is .000053 s and namespace execution
 .001609 s. POO preparation counters show no same-revision repeated preparation
 in that load. A synchronized runtime sample identifies dyld/image work, with
@@ -628,7 +632,7 @@ See 20.20 for observations and limits; no capacity or remote CI pass is claimed.
 
 ** Core package build accounting
 
-[[file:../../../../dev/sysml/20-module-loading/20.21-build-execution-cost.org][20.21 Build Execution Cost]] treats the zero-compilation package build as a
+=20.21 Build Execution Cost= treats the zero-compilation package build as a
 separate workload. Existing optional diagnostics now distinguish compiler-spec
 projection, runtime std/make, independent compiler-current calls and product
 repair/completeness. Ordinary package compilation does not mint publication

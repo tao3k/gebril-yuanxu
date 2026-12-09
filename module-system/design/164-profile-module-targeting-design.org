@@ -1,10 +1,15 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+title: Scenario CompositionContracts and Runtime Profiles Objectification
 #+date: [2026-10-15]
 #+property: SDD_KIND interface-design
-#+property: STATUS proposed-not-implemented
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE proposed-not-implemented
 
 * Downstream use comes before implementation details
 
@@ -27,10 +32,10 @@ declarations and handoff; users do not rebuild those assemblies. No new
 composition wrapper or user Case declaration is required. Contract construction
 is an optional advanced path, not the first example downstream users must read.
 
-* LangGraph Scenario
+* example-graph-framework Scenario
 
-Sources: [[file:../../../user-interface/scenarios/langgraph/scenario.ss][current Scenario data]] and
-[[file:../../../user-interface/profiles/langgraph.ss][current Module publication]].
+Sources: =current Scenario data= and
+=current Module publication=.
 Existing source stage defaults: fuel 8, terminal-edge exit, marlin-control-plane handoff. Proposed complete state-graph Profile: no checkpoint selected, resume false, declaration-order routing.
 
 These complete Profile/policy exports are proposed, not existing exported names.
@@ -39,9 +44,9 @@ is not implicitly selected. No internal component list or repeated default stage
 assembly is required in user config.
 
 #+begin_src scheme
-(.def (MyGraphScenario @ LangGraphScenario)
+(.def (MyGraphScenario @ example-graph-frameworkScenario)
   graph:
-  (use-module LangGraphModule as lg
+  (use-module example-graph-frameworkModule as lg
     (.+ lg
         {profiles: =>.+
          {state-graph: =>.+
@@ -60,10 +65,10 @@ runtime ancestry remain inherited. No raw constructor or prototype lookup is
 needed for this ordinary change. Inherited Scenario graph/stage/proof/handoff declarations
 remain configuration defaults, not executed runtime evidence.
 
-* CrewAI Scenario
+* example-crew-framework Scenario
 
-Sources: [[file:../../../user-interface/scenarios/crewai/scenario.ss][current Scenario data]] and
-[[file:../../../user-interface/profiles/crewai.ss][current Module publication]].
+Sources: =current Scenario data= and
+=current Module publication=.
 Existing source stage defaults: fuel 6, final-output exit, marlin-control-plane handoff. Proposed complete crew-workflow Profile: inherited task graph, no extra goal, capacity 1, FIFO scheduling.
 
 These complete Profile/policy exports are proposed, not existing exported names.
@@ -72,9 +77,9 @@ is not implicitly selected. No internal component list or repeated default stage
 assembly is required in user config.
 
 #+begin_src scheme
-(.def (MyCrewScenario @ CrewAIScenario)
+(.def (MyCrewScenario @ example-crew-frameworkScenario)
   crew:
-  (use-module CrewAIModule as cr
+  (use-module example-crew-frameworkModule as cr
     (.+ cr
         {profiles: =>.+
          {crew-workflow: =>.+
@@ -95,8 +100,8 @@ remain configuration defaults, not executed runtime evidence.
 
 * Tool Calling Scenario
 
-Sources: [[file:../../../user-interface/scenarios/tool-calling-agent-loop/scenario.ss][current Scenario data]] and
-[[file:../../../user-interface/profiles/tool-calling.ss][current Module publication]].
+Sources: =current Scenario data= and
+=current Module publication=.
 Existing source stage defaults: fuel 5, tool-result-accepted exit, python-runtime-tool-plane handoff. Proposed complete tool-loop Profile: empty allowlist, 30000 ms timeout and validator depth bound 64.
 
 These complete Profile/policy exports are proposed, not existing exported names.
@@ -165,7 +170,7 @@ The default downstream workflow above does not require Contract/proto plumbing.
 
 * User configuration inherits the feature; it does not assemble its internals
 
-The downstream LangGraph, CrewAI and Tool Calling examples above are the accepted
+The downstream example-graph-framework, example-crew-framework and Tool Calling examples above are the accepted
 user-first presentation: upstream assets, Scenario inheritance, explicit Module
 selection, configuration refinement, then effective selected composition.
 Explicit use-module reveals ownership and intended published contributions; it
@@ -219,7 +224,7 @@ Flow's core mechanism have different purposes and disclosure requirements.
 
 This design builds on existing POO lazy slot evaluation and existing
 Loader plans; it does not add another loader, scheduler, cache or object system.
-The declaration (use-module CrewAIModule) means a binding to that Module's
+The declaration (use-module example-crew-frameworkModule) means a binding to that Module's
 maintained default contribution, with local instance identity supplied by crew:.
 It means neither all exported Profiles nor all possible internal components.
 The default must be unambiguous and owner-defined; absence or ambiguity is an
@@ -244,7 +249,7 @@ unevaluated until runtime. Lazy POO fields and deferred source loading are
 separate existing mechanisms with different triggers.
 
 A bare Gerbil identifier already depends on its lexical import. Writing
-(use-module CrewAIModule) cannot undo an eager import or turn an already
+(use-module example-crew-frameworkModule) cannot undo an eager import or turn an already
 constructed Module into an unloaded reference. A scalable interface must connect
 its public binding to the existing precise source/interface and Loader boundary;
 facades must not eagerly reexport/import all concrete Profiles and Scenarios.
@@ -296,14 +301,14 @@ Existing source evidence:
   explicit force delegates to the strict source-receipt path. This source loader
   boundary does not prove per-Component lazy loading inside an imported owner.
 - [[file:../schema/support/object.ss][Runtime object field support]] resolves fields through the runtime lazy slot chain.
-- [[file:../../../modules/module-authoring/module-source-collection.ss][Contribution collection]] locates selected contribution sources on demand.
+- =Contribution collection= locates selected contribution sources on demand.
 - [[file:../../types.ss][Contract admission]] checks responsibilities/obligations; demanding those facts
   may evaluate their slots.
 
 Still proposed: no-selection use-module, authoritative maintained defaults,
 slot-context instance naming, default-binding-to-Loader integration, recursive
 contract-driven construction and selected effective composition/admission.
-Current [[file:../../profile-composition/selection-syntax.ss][use-module syntax]] requires at least one exported Profile and otherwise
+Current [[file:../../profile-composition/profile-bundle.ss][Profile selection]] requires at least one exported Profile and otherwise
 uses Module identity as its default instance name; the new behavior is not an
 existing zero-argument overload. The internal explicit export lists below stand
 for owner-defined defaults and must be resolved on demand, not embedded as an
@@ -406,8 +411,8 @@ The [[file:164-core-functional-and-extend-interface-audit.org][Core audit]], [[f
 #+begin_example
 CompositionContract
   -> SDLCCompositionContract / CICDCompositionContract
-  -> LangGraphCompositionContract
-  -> CrewAICompositionContract
+  -> example-graph-frameworkCompositionContract
+  -> example-crew-frameworkCompositionContract
   -> ToolCallingCompositionContract
 
 Each domain Contract.proto
@@ -901,10 +906,10 @@ can use runtime multiple inheritance:
 
 #+begin_src scheme
 ;; Proposed upstream defaults, not user configuration or existing exports.
-(.def (LangGraphProfileDefaults. @
-       [LangGraphProductionProfile EffectiveProfileProjection.]))
-(.def (CrewAIProfileDefaults. @
-       [CrewAIProductionProfile EffectiveProfileProjection.]))
+(.def (example-graph-frameworkProfileDefaults. @
+       [example-graph-frameworkProductionProfile EffectiveProfileProjection.]))
+(.def (example-crew-frameworkProfileDefaults. @
+       [example-crew-frameworkProductionProfile EffectiveProfileProjection.]))
 (.def (ToolCallingProfileDefaults. @
        [ToolCallingAgentLoopProfile EffectiveProfileProjection.]))
 #+end_src
@@ -985,8 +990,8 @@ or source Profile choices. Repeated explicit introductions in separate
 application Profiles are meaningful per-occurrence declarations, not an
 invitation to hoist them into a hidden global singleton.
 
-See [[file:164-user-interface-scenario-case-previews.org][source-grounded User Interface Scenario/Case previews]] for LangGraph,
-CrewAI, Tool Calling, Funflow CI/CD and the POO authoring gate. They are proposed
+See [[file:164-user-interface-scenario-case-previews.org][source-grounded User Interface Scenario/Case previews]] for example-graph-framework,
+example-crew-framework, Tool Calling, Funflow CI/CD and the POO authoring gate. They are proposed
 surface examples, not edits to the executable user-interface sources.
 
 ** Required runtime expansion
@@ -1207,10 +1212,10 @@ existing guarantees of .def, brace or validate.
 ** Evidence and qualification
 
 Inspected owners: [[file:../../types.ss][Contract/responsibility admission]],
-[[file:../../profile-composition/selection-syntax.ss][use-module]],
+[[file:../../profile-composition/profile-bundle.ss][profile-bundle]],
 [[file:../../profile-composition/profile-bundle.ss][Core composition]],
-[[file:../../../modules/workflow/scenario/profile-root.ss][Bundle-to-Scenario root]] and
-[[file:../../../modules/user-interface/profile-core.ss][current user Profiles]].
+=Bundle-to-Scenario root= and
+=current user Profiles=.
 Pinned upstream [[https://github.com/tao3k/gerbil-poo/blob/099b381588360a8a49fd772f666a1a00351366f5/object.ss][gerbil-poo object]] supplies runtime construction, inheritance,
 refinement and multi-parent precedence. Local research used Gerbil 1cfb032.
 

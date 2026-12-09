@@ -16,7 +16,7 @@ prelude: :gerbil/core
 
 (def execution-idle-seconds 60)
 (def execution-total-seconds 600)
-(defstruct execution-progress (started last idle total counters sequence emitted scope clock))
+(defstruct execution-progress (started last idle total counters sequence emitted scope clock) final: #t)
 (def current-execution-progress (make-parameter '()))
 (def current-execution-progress-port (make-parameter #f))
 (def (milliseconds)
@@ -24,7 +24,7 @@ prelude: :gerbil/core
 
 ;; Only bounded scalar progress metadata is retained. No source contexts,
 ;; objects, outputs or validation results become roots here.
-(def (call-with-execution-progress idle total thunk clock: (clock milliseconds))
+(def (call-with-execution-progress idle total (thunk : :procedure) clock: (clock milliseconds))
   (unless (and (or (not idle) (and (real? idle) (> idle 0) (< idle +inf.0)))
                (or (not total) (and (real? total) (> total 0) (< total +inf.0))))
     (error "invalid execution progress budget" idle total))
@@ -35,18 +35,23 @@ prelude: :gerbil/core
     (parameterize ((current-execution-progress (cons state (current-execution-progress))))
       (thunk state))))
 (def (execution-progress-idle-milliseconds state)
-  (- ((execution-progress-clock state)) (execution-progress-last state)))
-(def (execution-progress-limit state reason)
-  (if (eq? reason 'idle) (execution-progress-idle state) (execution-progress-total state)))
-(def (execution-progress-status state)
+  (let (clock (execution-progress-clock state))
+    (using (state :- execution-progress)
+      (- (clock) state.last))))
+(def (execution-progress-limit state (reason : :symbol))
+  (let (idle (execution-progress-idle state))
+    (using (state :- execution-progress)
+      (if (eq? reason 'idle) idle state.total))))
+(def (execution-progress-status state) => (Maybe :symbol)
   (let (now ((execution-progress-clock state)))
-    (cond ((and (execution-progress-total state)
-                (>= (- now (execution-progress-started state)) (execution-progress-total state))) 'total)
-          ((and (execution-progress-idle state)
-                (>= (- now (execution-progress-last state)) (execution-progress-idle state))) 'idle)
-          (else #f))))
+    (using (state :- execution-progress)
+      (cond ((and state.total
+                  (>= (- now state.started) state.total)) 'total)
+            ((and state.idle
+                  (>= (- now state.last) state.idle)) 'idle)
+            (else #f)))))
 (def current-execution-progress-check (make-parameter #f))
-(def (execution-progress! key count)
+(def (execution-progress! key count) => :boolean
   ;; A Case can have an authoritative stop even when an inner speculative
   ;; operation caught its interrupt. Reject before advancing any progress.
   (let (check! (current-execution-progress-check))
@@ -58,37 +63,38 @@ prelude: :gerbil/core
     (lambda (state)
       (let* ((counts (execution-progress-counters state))
              (prior (or (hash-get counts key) 0)))
-        (when (and (not (execution-progress-status state)) (> count prior)
-                   (or (hash-key? counts key) (< (hash-length counts) 4096)))
-          (hash-put! counts key count)
-          (execution-progress-last-set! state ((execution-progress-clock state)))
-          (execution-progress-sequence-set! state (+ 1 (execution-progress-sequence state)))
-          (set! advanced? #t))))
+        (using (state :- execution-progress)
+          (when (and (not (execution-progress-status state)) (> count prior)
+                     (or (hash-key? counts key) (< (hash-length counts) 4096)))
+            (hash-put! counts key count)
+            (set! state.last (let (clock state.clock) (clock)))
+            (set! state.sequence (+ 1 state.sequence))
+            (set! advanced? #t)))))
     (current-execution-progress))
   ;; Relay genuine progress to the supervising Ops process, at most once per
   ;; second. Nothing emits merely because a timer fired. Replays are inert.
   (when (and advanced? (pair? (current-execution-progress)))
     (let* ((state (car (reverse (current-execution-progress))))
            (now ((execution-progress-clock state))))
-      (when (>= (- now (execution-progress-emitted state)) 1000)
-        (execution-progress-emitted-set! state now)
-        (let (line (call-with-output-string
-                     (lambda (port)
-                       ;; A preceding command may have emitted an unterminated
-                       ;; stdout fragment; protocol records need their own line.
-                       (newline port)
-                       (display "@yuanxu-progress " port)
-                       (write-json port (vector (execution-progress-scope state)
-                                                (execution-progress-sequence state)))
-                       (newline port))))
-          (let (port (or (current-execution-progress-port) (current-error-port)))
-            (display line port)
-            (force-output port))))))
-  advanced?)
+      (using (state :- execution-progress)
+        (when (>= (- now state.emitted) 1000)
+          (set! state.emitted now)
+          (let (line (call-with-output-string
+                       (lambda (port)
+                         ;; A preceding command may have emitted an unterminated
+                         ;; stdout fragment; protocol records need their own line.
+                         (newline port)
+                         (display "@yuanxu-progress " port)
+                         (write-json port (vector state.scope state.sequence))
+                         (newline port))))
+            (let (port (or (current-execution-progress-port) (current-error-port)))
+              (display line port)
+              (force-output port)))))))
+  (if advanced? #t #f))
 
 ;; Ops and the Case memory sampler share this state. Ops needs a sampler only
 ;; when it owns an external effect; std/run-process still owns spawn/wait.
-(def (call-with-execution-watchdog idle total thunk)
+(def (call-with-execution-watchdog idle total (thunk : :procedure))
   (call-with-execution-progress idle total
     (lambda (state)
       (def owner (current-thread))
@@ -112,7 +118,7 @@ prelude: :gerbil/core
         ;; joining it here would deadlock unwinding. Match the Case watchdog.
         (lambda () (set! done? #t) (thread-terminate! sampler))))))
 
-(def (progress-record line prefix)
+(def (progress-record (line : :string) (prefix : :string))
   (and (<= (string-length line) 65536) (string-prefix? prefix line)
        (with-catch (lambda (_) #f)
          (lambda ()
@@ -122,7 +128,8 @@ prelude: :gerbil/core
              (call-with-input-string
                (substring line (string-length prefix) (string-length line)) read-json))))))
 (def (field record name)
-  (and (hash-table? record) (hash-get record name)))
+  (using (name : :symbol)
+    (and (hash-table? record) (hash-get record name))))
 (def (make-test-progress-reader . readers)
   (lambda (line)
     (for-each (lambda (reader) (reader line)) readers)
@@ -135,7 +142,7 @@ prelude: :gerbil/core
 ;; std/run-process owns spawn, wait and status propagation. The caller sends
 ;; stdin before this pump closes it. Lines preserve the Ops progress protocol;
 ;; chunk modes forward available output without waiting for a newline or EOF.
-(def (copy-process-output process port progress forward mode: (mode 'lines))
+(def (copy-process-output (process : :port) (port : :port) (progress :? :procedure) (forward :? :port) mode: (mode 'lines))
   (unless (memq mode '(lines text bytes))
     (error "invalid process output mode" mode))
   (when (and progress (not (eq? mode 'lines)))

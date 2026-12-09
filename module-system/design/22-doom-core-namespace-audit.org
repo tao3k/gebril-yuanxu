@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -17,7 +21,7 @@ Focused files:
 - =static/init.example.el= for the user-facing declaration shape.
 
 This audit studies namespace and module-system boundaries only. It does not
-copy Doom internals into =agentic-ai-lab=.
+copy Doom internals into =downstream-consumer=.
 
 ** 10.06.22.20 Doom Boundary Pattern
 Doom keeps its module-system mechanics under core/library names:
@@ -33,7 +37,7 @@ The important naming lesson is that =:user= is a virtual module and
 implementation files as "user interface" components.
 
 ** 10.06.22.30 Agentic AI Lab Namespace Consequence
-=agentic-ai-lab= should keep three namespaces distinct:
+=downstream-consumer= should keep three namespaces distinct:
 - =src/module-system/*= for module-system mechanics, root profile projection
   helpers, loader/doctor/projection owners, and shared POO object contracts.
 - =modules/<domain>/*= for developer-owned built-in modules such as

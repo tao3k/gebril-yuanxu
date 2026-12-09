@@ -1,6 +1,11 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: Init Import, Namespace Discovery and Publication Demand
 #+language: en
-#+property: STATUS runtime-demand-qualified-capacity-refused
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE runtime-demand-qualified-capacity-refused
 
 * Problem and scope
 

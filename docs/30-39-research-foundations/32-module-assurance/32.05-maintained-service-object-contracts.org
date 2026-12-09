@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.05 Maintained Service Contracts: One Canonical Configuration
 #+language: en
 #+property: DOCUMENT_ID 32.05
-#+property: STATUS implemented-focused-qualification
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-focused-qualification
 #+date: [2026-10-18]
 
 * Ownership and implemented change

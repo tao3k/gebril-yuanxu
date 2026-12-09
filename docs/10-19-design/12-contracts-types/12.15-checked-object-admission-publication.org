@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.15 Checked Objects, Contextual Admission and Publication
 #+property: DOCUMENT_ID 12.15
 #+language: en
-#+property: STATUS design-only-no-implementation-loader-tests-or-push
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE design-only-no-implementation-loader-tests-or-push
 
 * Source boundary and decision
 

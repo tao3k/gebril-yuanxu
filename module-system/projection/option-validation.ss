@@ -8,8 +8,8 @@
 
 (import (only-in :tao3k/yuanxu/module-system/config yuanxu-module-kind=? yuanxu-module-object-ref/default)
         (runtime: :clan/poo/object)
-        (only-in :clan/poo/value-diagnostics diagnose-value)
-        (only-in :clan/poo/object-contract checked-issues)
+        (only-in :clan/poo/types/value-diagnostics diagnose-value)
+        (only-in :clan/poo/types/object-contract checked-issues)
         :tao3k/yuanxu/module-system/projection/option-objects)
 
 (export yuanxu-module-find-schema
@@ -18,13 +18,13 @@
         yuanxu-module-options-validate
         yuanxu-module-config-validation-receipts)
 
-(def (yuanxu-module-find-schema schemas option-id-value)
+(def (yuanxu-module-find-schema (schemas : :list) option-id-value)
   (find (lambda (schema)
           (yuanxu-module-kind=? (.ref schema 'id)
                                   option-id-value))
         schemas))
 
-(def (yuanxu-module-missing-schema-receipt config)
+(def (yuanxu-module-missing-schema-receipt (config :~ object?))
   (missing-schema-receipt (.ref config 'id) (.ref config 'source-module)))
 
 (def (missing-schema-receipt option-id contributor)
@@ -35,11 +35,12 @@
       messages: '("option schema is not declared")
       metadata: '()))
 
-(def (yuanxu-module-option-schema-validation-receipt schema config)
+(def (yuanxu-module-option-schema-validation-receipt (schema :~ object?) (config :~ object?))
   (validate-option schema config (.ref config 'id) (.ref config 'source-module)))
 
 (def (validate-option schema config option-id contributor)
-  (def issues
+  (using ((schema :~ object?) (config :~ object?) (option-id : :string))
+    (def issues
     (checked-issues
       (diagnose-value
         (yuanxu-module-option-schema-contract schema)
@@ -54,11 +55,11 @@
       valid?: (null? issues)
       code: (if (null? issues) 'ok (.ref (car issues) 'kind))
       messages: issues
-      metadata: annotations))
+      metadata: annotations)))
 
 ;; Preserve input order while traversing only once; schema-ref is supplied by
 ;; the owner of the concrete Module Interface or descriptor.
-(def (yuanxu-module-options-validate schema-ref configs)
+(def (yuanxu-module-options-validate (schema-ref : :procedure) (configs : :list))
   (let loop ((remaining configs) (receipts-rev '()))
     (if (null? remaining)
       (reverse receipts-rev)
@@ -75,7 +76,7 @@
 
 ;; Read input names before author diagnostics can change the candidate's shape.
 ;; The owner supplies effective Slot metadata after diagnostics are grouped.
-(def (yuanxu-module-config-validation-receipts declaration schema-ref config owner)
+(def (yuanxu-module-config-validation-receipts (declaration :~ object?) (schema-ref : :procedure) config owner)
   (def names (if (object? config) (.all-slots config) '()))
   (def issues (checked-issues (diagnose-value declaration config '())))
   (def seen (make-hash-table))

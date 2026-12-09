@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.48 Authoring Dispatch Work And Open Return Boundaries
 #+property: DOCUMENT_ID 12.27.48
 #+language: en
-#+property: STATUS runtime-work-and-return-qualified-capacity-open
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE runtime-work-and-return-qualified-capacity-open
 
 This topic records the pre-staging probe. The follow-up
 [[file:36-carrier-candidate-admission.org][EffectiveMethod candidate admission]] implements the closed-path construction/

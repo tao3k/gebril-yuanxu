@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.61 Config Languages 60: Explicit Authorization and One Source Tree
 #+property: DOCUMENT_ID 11.61
-#+property: STATUS local-functional-controls-passed-currentness-followup-61
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE local-functional-controls-passed-currentness-followup-61
 
 * Selection is authorization, not an inferred root list
 

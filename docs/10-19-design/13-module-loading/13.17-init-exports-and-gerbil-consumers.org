@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 13.17 Init Exports and Gerbil-Owned Build/Test Consumers
 #+language: en
 #+date: [2026-10-22]
-#+property: STATUS implemented-interface
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-interface
 
 * Decision and correction
 

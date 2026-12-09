@@ -3,8 +3,8 @@
 ;;; SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 ;;; Explicit build-tool evaluation of an observed role, not a Module Loader.
 (import (runtime: :clan/poo/object)
-        (only-in :clan/poo/slot-observation without-observation)
-        (only-in :clan/poo/read-projection owned-read-function-scope?)
+        (only-in :clan/poo/object/slot-observation without-observation)
+        (only-in :clan/poo/object/read-projection owned-read-function-scope?)
         (only-in :tao3k/yuanxu/module-system/source/preparation yuanxu-prepare-module-build-source)
         (only-in :tao3k/yuanxu/module-system/source/admission module-source-type module-source-admit-current! call-with-module-source-read-cache
                  current-module-source-phase current-module-source-observer module-source-object-policy
@@ -22,7 +22,7 @@
        (eq? invoke (configuration-request-check-invoke check))
        ((configuration-request-check-ready? check))
        (configuration-request-check-closed check)))
-(def (yuanxu-configuration-source path binding context-current! role-sources: (roles '()) package-request?: (package-request? #f))
+(def (yuanxu-configuration-source path binding (context-current! : :procedure) role-sources: (roles '()) package-request?: (package-request? #f))
   (unless (and (symbol? binding) (eq? (module-source-type path) 'regular))
     (error "configuration source requires a regular role and runtime binding" path binding))
   (def phase (make-parameter #f))
@@ -32,14 +32,16 @@
   (def (context!)
     (unless (phase) (admit-context!)))
   (def (with-checked-context thunk)
-    (admit-context!)
-    (parameterize ((phase #t)) (thunk)))
+    (using (thunk : :procedure)
+      (admit-context!)
+    (parameterize ((phase #t)) (thunk))))
   (def source-checks '())
   (def (prepare-request-input file)
     ;; Capture the existing native source-only guard at its constructor.
     ;; The reader view still brackets imports/initializers with the original
     ;; Context callback. Only the private source checks can share a window.
-    (call-with-module-source-callback context!)
+    (using (file : :string)
+      (call-with-module-source-callback context!)
     (yuanxu-prepare-module-build-source file void
       capture: (lambda (input check _path _ready? state)
                  (def intact? (object-construction-current?))
@@ -61,17 +63,19 @@
                                          (eq? admit! (.ref/cached view 'admit-current
                                                                (lambda () #f))))))))
                          source-checks))
-                 view)))
+                 view))))
   (def (prepare file)
-    (if package-request? (prepare-request-input file)
-      (yuanxu-prepare-module-build-source file void)))
-  (def (source-checks-current?)
-    (and (object-construction-current?) (not (current-module-source-observer)) (owned-read-function-scope?)
-         (with-catch (lambda (_unsupported) #f)
-           (lambda ()
-             (without-observation
+    (using (file : :string)
+      (if package-request? (prepare-request-input file)
+      (yuanxu-prepare-module-build-source file void))))
+  (def (source-checks-current?) => :boolean
+    (if (and (object-construction-current?) (not (current-module-source-observer)) (owned-read-function-scope?)
+             (with-catch (lambda (_unsupported) #f)
                (lambda ()
-                 (andmap (lambda (row) (and (cdr row) ((cdr row)))) source-checks)))))))
+                 (without-observation
+                   (lambda ()
+                     (andmap (lambda (row) (and (cdr row) ((cdr row)))) source-checks))))))
+      #t #f))
   ;; Preparation and preflight precede import. Only the package request
   ;; owns the split checks; the ordinary reader keeps its Context callbacks.
   (def (prepare-related)

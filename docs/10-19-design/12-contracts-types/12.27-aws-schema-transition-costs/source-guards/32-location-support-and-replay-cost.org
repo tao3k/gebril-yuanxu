@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.45 Candidate Location Support And Runtime Replay Cost
 #+property: DOCUMENT_ID 12.27.45
 #+language: en
-#+property: STATUS location-qualified-capacity-open
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE location-qualified-capacity-open
 
 * Question and control
 

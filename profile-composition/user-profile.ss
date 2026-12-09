@@ -75,23 +75,21 @@
   "yuanxu.modules.user-profile-set.policy-receipt.v1")
 
 ;;; Boundary: profile checks keep root user files independent of constructors.
-;; : (-> POOObject String Boolean)
-(def (yuanxu-user-profile-object-kind? value expected-kind)
-  (and (object? value)
-       (equal? (.ref value 'kind) expected-kind)))
+(def (yuanxu-user-profile-object-kind? value (expected-kind : :string)) => :boolean
+  (if (and (object? value)
+           (equal? (.ref value 'kind) expected-kind))
+    #t #f))
 
 ;;; Boundary: user profile alist ref is the policy-visible edge for module-
 ;;; system, core behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> Alist Symbol Value Value)
-(def (yuanxu-user-profile-alist-ref entries key default-value)
+(def (yuanxu-user-profile-alist-ref (entries : :list) key default-value)
   (let (entry (assoc key entries))
     (if entry (cdr entry) default-value)))
 
 ;;; Boundary: a user profile is the Doom-style high-level entrypoint; it groups
 ;;; module bundles, settings, and public setting keys without realizing modules.
-;; : (-> Symbol [[PooUserModuleSelection]] POOObject [Symbol] POOObject)
-(def (yuanxuUserProfile name module-bundles settings setting-keys)
+(def (yuanxuUserProfile (name : :symbol) (module-bundles : :list) (settings :~ object?) (setting-keys : :list))
   (.o kind: yuanxu-user-profile-kind
       profile-name: name
       profile-selection-bundles: module-bundles
@@ -101,8 +99,7 @@
 ;;; Profile sets are the Agentic AI Lab analogue of Doom's profiles.el: a named
 ;;; registry, a default profile key, and profile objects. No package or runtime
 ;;; synchronization happens here.
-;; : (-> Symbol Symbol [PooUserProfile] POOObject)
-(def (yuanxuUserProfileSet set-name default-name profile-list)
+(def (yuanxuUserProfileSet (set-name : :symbol) (default-name : :symbol) (profile-list : :list))
   (.o kind: yuanxu-user-profile-set-kind
       profile-set-name: set-name
       default-profile-name: default-name
@@ -110,8 +107,7 @@
 
 ;;; Default user settings are upstream-owned so root init.ss can stay close to
 ;;; Doom's init.el: module activation only, no strategy projection details.
-;; : (-> Symbol POOObject)
-(def (yuanxuDefaultUserSettings profile-name)
+(def (yuanxuDefaultUserSettings (profile-name : :symbol))
   (yuanxu-settings
    surface: "yuanxu"
    profile: (symbol->string profile-name)
@@ -133,88 +129,73 @@
 
 ;;; Profile projection is the only adapter from Doom-style profile data into
 ;;; the stable config object consumed by existing tests and tooling.
-;; : (-> PooUserProfile PooUserConfig)
-(def (yuanxuUserConfigFromProfile profile)
+(def (yuanxuUserConfigFromProfile (profile :~ object?))
   (yuanxuUserConfig
    (yuanxu-user-profile-modules profile)
    (yuanxu-user-profile-settings profile)))
 
-;; : (-> PooUserProfileCandidate Boolean)
-(def (yuanxu-user-profile? value)
+(def (yuanxu-user-profile? value) => :boolean
   (yuanxu-user-profile-object-kind? value yuanxu-user-profile-kind))
 
-;; : (-> PooUserProfileSetCandidate Boolean)
-(def (yuanxu-user-profile-set? value)
+(def (yuanxu-user-profile-set? value) => :boolean
   (yuanxu-user-profile-object-kind? value yuanxu-user-profile-set-kind))
 
-;; : (-> PooUserProfile Symbol)
-(def (yuanxu-user-profile-name profile)
+(def (yuanxu-user-profile-name (profile :~ object?))
   (.ref profile 'profile-name))
 
-;; : (-> PooUserProfileSet Symbol)
-(def (yuanxu-user-profile-set-name profile-set)
+(def (yuanxu-user-profile-set-name (profile-set :~ object?))
   (.ref profile-set 'profile-set-name))
 
-;; : (-> PooUserProfileSet Symbol)
-(def (yuanxu-user-profile-set-default-profile-name profile-set)
+(def (yuanxu-user-profile-set-default-profile-name (profile-set :~ object?))
   (.ref profile-set 'default-profile-name))
 
-;; : (-> PooUserProfileSet [PooUserProfile])
-(def (yuanxu-user-profile-set-profiles profile-set)
+(def (yuanxu-user-profile-set-profiles (profile-set :~ object?))
   (.ref profile-set 'user-profiles))
 
 ;;; Profile names are registry keys. They are stable user-facing selectors,
 ;;; matching Doom's profile name role without inheriting its env var machinery.
-;; : (-> PooUserProfileSet [Symbol])
-(def (yuanxu-user-profile-set-profile-names profile-set)
+(def (yuanxu-user-profile-set-profile-names (profile-set :~ object?))
   (map yuanxu-user-profile-name
        (yuanxu-user-profile-set-profiles profile-set)))
 
 ;;; Profile lookup is pure data selection; missing profiles are reported by the
 ;;; policy path instead of triggering runtime loading.
-;; : (-> Symbol [PooUserProfile] MaybePooUserProfile)
 (def (yuanxu-user-profile-set-find-profile/add profile-name profiles)
-  (cond
+  (using ((profile-name : :symbol) (profiles :- :list))
+    (cond
    ((null? profiles) #f)
    ((equal? profile-name (yuanxu-user-profile-name (car profiles))) (car profiles))
    (else
-    (yuanxu-user-profile-set-find-profile/add profile-name (cdr profiles)))))
+    (yuanxu-user-profile-set-find-profile/add profile-name (cdr profiles))))))
 
-;; : (-> PooUserProfileSet Symbol MaybePooUserProfile)
-(def (yuanxu-user-profile-set-find-profile profile-set profile-name)
+(def (yuanxu-user-profile-set-find-profile (profile-set :~ object?) (profile-name : :symbol))
   (yuanxu-user-profile-set-find-profile/add
    profile-name
    (yuanxu-user-profile-set-profiles profile-set)))
 
-;; : (-> PooUserProfileSet MaybePooUserProfile)
-(def (yuanxu-user-profile-set-default-profile profile-set)
+(def (yuanxu-user-profile-set-default-profile (profile-set :~ object?))
   (yuanxu-user-profile-set-find-profile
    profile-set
    (yuanxu-user-profile-set-default-profile-name profile-set)))
 
-;; : (-> PooUserProfile [[PooUserModuleSelection]])
-(def (yuanxu-user-profile-module-bundles profile)
+(def (yuanxu-user-profile-module-bundles (profile :~ object?))
   (.ref profile 'profile-selection-bundles))
 
-;; : (-> PooUserProfile [PooUserModuleSelection])
-(def (yuanxu-user-profile-modules profile)
+(def (yuanxu-user-profile-modules (profile :~ object?))
   (yuanxu-user-module-bundles->modules
    (yuanxu-user-profile-module-bundles profile)))
 
-;; : (-> PooUserProfile POOObject)
-(def (yuanxu-user-profile-settings profile)
+(def (yuanxu-user-profile-settings (profile :~ object?))
   (.ref profile 'user-settings))
 
-;; : (-> PooUserProfile [Symbol])
-(def (yuanxu-user-profile-setting-keys profile)
+(def (yuanxu-user-profile-setting-keys (profile :~ object?))
   (.ref profile 'public-setting-keys))
 
 ;;; Profile extension is an upstream helper for user init surfaces. Downstream
 ;;; init.ss files can patch kernel module features or append custom modules
 ;;; without manually rebuilding config objects. The derived profile receives
 ;;; user defaults for its own name; kernel settings remain kernel-owned.
-;; : (-> Symbol PooUserProfile [[PooUserModuleSelection]] PooUserProfile)
-(def (yuanxuUserProfileExtend profile-name base-profile extra-module-bundles)
+(def (yuanxuUserProfileExtend (profile-name : :symbol) (base-profile :~ object?) (extra-module-bundles : :list))
   (yuanxuUserProfile profile-name
                       (yuanxu-user-module-bundles-extend
                        (yuanxu-user-profile-module-bundles base-profile)

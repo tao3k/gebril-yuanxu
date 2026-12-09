@@ -4,10 +4,9 @@
 
 ;;; Value contracts only. Schema compilation does not import Core admission,
 ;;; emitted module contracts, observability receipts or provider/Loader policy.
-(import (only-in :gerbil/core/contract using)
-        (only-in :clan/poo/object .o .cc .ref)
+(import (only-in :clan/poo/object .o .cc .ref)
         (only-in :clan/poo/type Type. define-type raise-type-error)
-        (only-in :clan/poo/object-contract diagnose as-value-contract)
+        (only-in :clan/poo/types/object-contract diagnose as-value-contract)
         (only-in "./functional.ss" yuanxu-contract-object-ref)
         (only-in "./json-schema-normalize.ss" yuanxu-json-schema-normalize)
         (only-in "./json-schema-ir.ss"
@@ -42,16 +41,15 @@
              (.o kind: 'schema-rejected path: instance-path diagnostic: diagnostic-value)))
          (yuanxu-json-schema-node-validate node value location))))
 
-(def (schema-value-contract identity-value schema-value)
-  (using (identity-value :~ symbol?)
-    (let (normalization (yuanxu-json-schema-normalize schema-value))
-      ;; Warnings/unsupported constraints may not silently weaken validation.
-      (unless (null? (yuanxu-json-schema-normalization-diagnostics normalization))
-        (error "Schema contains invalid or unsupported constraints" identity-value
-               (yuanxu-json-schema-normalization-diagnostics normalization)))
-      (.cc SchemaContract.
-           'identity identity-value
-           'node (yuanxu-json-schema-normalization-schema normalization)))))
+(def (schema-value-contract (identity-value : :symbol) schema-value)
+  (let (normalization (yuanxu-json-schema-normalize schema-value))
+    ;; Warnings/unsupported constraints may not silently weaken validation.
+    (unless (null? (yuanxu-json-schema-normalization-diagnostics normalization))
+      (error "Schema contains invalid or unsupported constraints" identity-value
+             (yuanxu-json-schema-normalization-diagnostics normalization)))
+    (.cc SchemaContract.
+         'identity identity-value
+         'node (yuanxu-json-schema-normalization-schema normalization))))
 
 ;; Project the CURRENT value, never a captured parent. The original object is
 ;; returned by ordinary Type validation; projection is not normalization.

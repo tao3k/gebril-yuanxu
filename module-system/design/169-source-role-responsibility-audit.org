@@ -1,0 +1,179 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
+# SPDX-FileCopyrightText: 2026 tao3k team and Contributors
+# SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
+
+#+title: 169 Source-Role Responsibility Audit and Executable Role Contract
+#+date: [2026-12-05]
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE step-1-implemented-report-mode-default-consumer-migration-pending
+
+* Why this belongs to Yuanxu
+
+Yuanxu replaces the weak points of NixOS modules with an explicit module system
+over =gerbil-poo=: named prototypes instead of anonymous imports, one
+precedence rule instead of numeric priorities, Contracts instead of untyped
+option merging, and dispatch instead of option-driven behavior. The same split
+of responsibilities also applies to ordinary Scheme programs: a Module's
+=types=, =objects=, =func=, =config= and =interface= roles are its program
+structure, not only its configuration surface.
+
+That promise only holds if the roles mean what
+[[file:44-current-project-programming-style/01-module-interface-and-source-roles.org][RFC 44 module 01]] says. This audit measures where they do not and proposes how the
+existing authoring admission enforces them. The configuration layering that
+depends on it is [[file:../../docs/10-19-design/11-configuration-languages/11.72-layered-configuration-json-layers-and-final-admission.org][11.72]].
+
+* What Yuanxu enforces today
+
+| Mechanism | Source | Effect |
+|-----------+--------+--------|
+| Admitted role files | =source/role-forms.ss=: =(types objects func config interface build)= | Only =func.ss= is the function role. Role admission runs only for these files. |
+| Default prelude | =source/preparation.ss= | Applied to =types.ss=, =objects.ss=, =func.ss=, =config.ss=, =build.ss= only |
+| Function-role naming | =source/admission.ss= maps =func= to the authoring role =funs= | Two names for one role inside Core |
+| Build seeding | =building/dependency-packages.ss= seeds =funcs.ss= as a special case | A third spelling is tolerated by build, not by admission |
+| Role Profiles | =authoring/roles.ss= | =recommended-forms= and =freedom= are recorded in diagnostics but no admission rule reads =recommended-forms=; all non-interface roles are =open-*= |
+| Enforced rules | =authoring/admission.ss= | domain slots must be nouns (no =add/remove/replace/delete=), =config= root forms may not be =stage graph loop prove handoff provider runtime=, raw query initializers, self references |
+| Interface | =source/deferred-declaration.ss= | exactly one top-level =.def= publication; explicit role imports rejected |
+
+Only the Interface has a shape contract. The other roles are named but their
+responsibilities are not checked.
+
+* Measured state (2026-12-05)
+
+Method: a heuristic top-level form classifier over managed Modules only (a
+directory whose =interface.ss= has a top-level =.def=). It is a reader, not the
+Gerbil expander; counts are indicative and the executable gate must be the
+authoring admission, not this script. Native library directories under
+=module-system/= are excluded because they are not managed Modules.
+
+** Function-role file names
+
+| Repository | =func.ss= (admitted) | =funs.ss= | =funcs.ss= |
+|------------+---------------------+-----------+------------|
+| Agentic AI Lab =modules=, =profiles= | 6 | 26 | 1 |
+| external-agent-runtime =scheme= | 0 | 0 | 30 |
+| Yuanxu =modules= | 1 | 0 | 0 |
+
+57 of 64 function files are not admitted as the function role: they receive
+neither role admission nor the default prelude. They are ordinary imported files
+that happen to carry a role-like name.
+
+** Out-of-role top-level forms
+
+| Repository | Role | Files | Files with out-of-role forms | Main out-of-role kinds |
+|------------+------+-------+------------------------------+------------------------|
+| Agentic AI Lab | objects | 43 | 24 | 117 standalone functions, 7 =defpoo-*= family generators |
+| Agentic AI Lab | config | 32 | 9 | 32 functions, 14 macros, 12 =defpoo-module-config-*= generators |
+| Agentic AI Lab | func/funs | 33 | 7 | generics, methods, structs, prototype generators |
+| Agentic AI Lab | types | 37 | 3 | generics, POO values; 212 helper functions beside 133 type declarations |
+| external-agent-runtime | objects | 40 | 9 | project-local declaration macros (=defasp-language=, =deftool=, ...) |
+| external-agent-runtime | config | 35 | 9 | functions, =defui-hydra= |
+| external-agent-runtime | funcs | 30 | 4 | POO values |
+| all three | interface | 84 | 0 | none: every managed Interface is imports plus one =.def= |
+
+Largest Agentic AI Lab examples: =modules/funflow/control-plane/config.ss=
+(37 functions, 4 structs), =modules/standards/objects.ss= (27 functions),
+=modules/authorization/providers/cedar/objects.ss= (21 functions, 9 family
+generators).
+
+** Root causes
+
+1. Naming drift: Core recognizes =func.ss=, authoring calls the role =funs=,
+   build tolerates =funcs.ss=, RFC 44 module 01 writes =funs.ss=. Authors copied
+   whichever they saw.
+2. Advisory Profiles: =recommended-forms= is data without a reader, and every
+   non-interface role is declared open. Misplacement never fails.
+3. Declaration generators: project macros such as =defpoo-object-family= and
+   =defpoo-module-config-prototype= introduce new top-level forms. A role check
+   that only knows core forms cannot classify them, so they escape review.
+4. Missing home for macros: RFC 44 module 01 lists =syntax.ss= as a role file,
+   but it is not in =yuanxu-module-allowed-entrypoint-roles=, so macros land in
+   =config.ss= and =objects.ss=.
+
+* Proposed role contract
+
+Each role owns one responsibility. "May contain" lists what admission accepts;
+anything else is a diagnostic.
+
+| Role file | Owns | May contain | Must not contain |
+|-----------+------+-------------+------------------|
+| =types.ss= | value boundaries | =define-type=, =Record=/=ObjectContract= values, closed vocabularies, predicates and normalizers that a declared Type calls | prototypes, generics, algorithms unrelated to a Type, effects |
+| =objects.ss= | inert POO values and one-receiver behavior | =.def=, =.o= values, slot =.defgeneric=/=.defmethod= | standalone algorithms, Type declarations, macros |
+| =func.ss= | pure algorithms, indexes, relations, receipts | named functions, constant tables | prototype declarations, generics, structs, load-time effects |
+| =syntax.ss= | macros owned by the Module | =defrules=, =defsyntax= that expand to ordinary POO/function code | runtime values |
+| =config.ss= | Profile composition and final admission | =.def= with parents, =.new/checked=, =instantiate=, =json-proto= layers, =use-module=, plain values | function definitions, macros, structs, generators |
+| =interface.ss= | one public publication | imports and one =.def= (already enforced) | behavior |
+| =build.ss= | one Build object | =.def Build= | anything else |
+
+Classification of project generators: a generator macro must declare which role
+its expansion belongs to (for example =defpoo-object-family= expands to
+objects). Admission classifies a generator by that declaration; an undeclared
+generator is a diagnostic. This keeps generators possible without letting them
+bypass the contract.
+
+* Enforcement design
+
+1. One canonical file name, =func.ss=, and one role name. Rename the authoring
+   role =funs= to =func= (or the reverse) so Core uses a single word. =funs.ss=
+   and =funcs.ss= produce =role-file-noncanonical=. Remove the =funcs.ss= build
+   seed after migration.
+2. Add =syntax= to the admitted roles, with its own Profile.
+3. Give each role Profile an =admitted-form-classes= slot and make
+   =yuanxu-module-authoring-source-admit= check it. Diagnostic code
+   =role-form-outside-responsibility= carries role, form head, file, line and
+   the target role to move it to.
+4. Stage the gate: report-only with a committed baseline per repository, then
+   error for new violations, then error for all. The baseline is a structured
+   summary, not a log.
+5. Keep the check syntactic. Purity of a function, or whether a predicate really
+   belongs to a Type, remains a review/test obligation; admission must not
+   pretend to prove it.
+
+* Migration order
+
+| Step | Scope | Size |
+|------+-------+------|
+| 1 | Core: single role name, =syntax= role, =admitted-form-classes=, report-only diagnostics, tests | implemented 2026-12-05 (see Implementation status) |
+| 2 | Rename =funs.ss=/=funcs.ss= to =func.ss= and fix imports | 57 files, mechanical |
+| 3 | Agentic AI Lab: move functions out of =objects.ss= and =config.ss= into =func.ss=; macros into =syntax.ss= | 33 files; start with the five largest |
+| 4 | external-agent-runtime: classify declaration macros; move =config.ss= functions | 18 files |
+| 5 | Switch the gate to error | Core policy change |
+
+Step 2 changes which files receive role admission and the default prelude, so
+each renamed Module must be built and tested through the heap-fenced Just
+entrypoints before it is counted as migrated.
+
+* Implementation status (step 1, 2026-12-05)
+
+Implemented in Core and covered by =t/module-authoring-role-forms-test.ss=:
+
+- The authoring role is =func= (identity ='func=, file =func.ss=). =FunsSourceRole.=
+  became =FuncSourceRole.=; the Profile slot =funs:= became =func:=. A new
+  =syntax= role (=SyntaxSourceRole.=, file =syntax.ss=) admits module shells and
+  macros only.
+- =module-system/authoring/form-classes.ss= classifies a datum syntactically
+  (module-shell, type-declaration, type-value, native-struct, macro, dispatch,
+  poo-declaration, poo-value, function, value, undeclared). Each role Profile
+  declares =admitted-form-classes=; =interface= and =build= stay unrestricted.
+- =form-class-mode= defaults to ='report=. Nothing is refused until a Profile sets
+  ='enforce=. With ='enforce=, admission raises =YUANXU-MODULE-E010=
+  (=role-form-outside-responsibility=, recommending =move-form-to-<role>= or
+  =declare-project-form-class=) and =YUANXU-MODULE-E011=
+  (=role-file-noncanonical=, recommending =rename-to-func-ss= for =funs.ss= and
+  =funcs.ss=). The file check detects the file by name and kind, because the
+  reader only reads admitted role files.
+- =declared-form-classes= lets a Profile classify project generators.
+
+Not yet done: the 57 renames, the Lab and marlin cleanup, flipping any Profile
+to ='enforce=, and removing the =funcs.ss= seed in
+=building/dependency-packages.ss=. Report mode is not wired to a baseline
+summary yet.
+
+* Evidence boundary
+
+The table of enforced mechanisms is read from source. The measured counts come
+from a heuristic classifier and are not a gate. Step 1 is implemented in Core
+and tested against stock Profiles and temporary Modules. No consumer Module
+(Agentic AI Lab, external-agent-runtime) has been migrated or enforced.

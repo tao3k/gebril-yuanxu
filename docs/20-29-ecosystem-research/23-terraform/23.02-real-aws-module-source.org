@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 23.02 Terraform Module Research 01: Real AWS Configuration and Source Trace
 #+language: en
 #+property: DOCUMENT_ID 23.02
 #+date: [2026-10-17]
-#+property: STATUS source-audited-not-initialized-planned-or-deployed
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE source-audited-not-initialized-planned-or-deployed
 
 * Evidence scope
 

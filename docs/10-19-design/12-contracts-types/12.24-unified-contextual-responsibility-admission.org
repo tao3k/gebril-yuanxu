@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.24 Unified Checked-Value and Contextual Responsibility Admission
 #+property: DOCUMENT_ID 12.24
 #+language: en
-#+property: STATUS implemented-with-focused-source-tests-no-loader-or-push
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-with-focused-source-tests-no-loader-or-push
 
 * One producer, separate responsibilities
 

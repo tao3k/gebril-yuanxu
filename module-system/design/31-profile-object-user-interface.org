@@ -1,3 +1,8 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
+#+TITLE: 10.06.31 Profile Object User Interface
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -59,7 +64,7 @@ manifest, bridge, or Marlin ABI boundaries.
 
 ** 10.06.31.20 Evidence
 =.data/grafonnix/README.md= states that most functions return POP objects and
-that those objects are extended by methods on the object. In =agentic-ai-lab= the
+that those objects are extended by methods on the object. In =downstream-consumer= the
 Gerbil POO syntax already gives the better version of that idea: the object is
 the profile, and extension is ordinary prototype inheritance.
 
@@ -198,9 +203,9 @@ The removed row DSL has no downstream compatibility surface. The replacement is
 plain POO:
 
 #+begin_src scheme
-(import :agentic-ai-lab/src/user-interface/init-syntax
-        :agentic-ai-lab/modules/nono-sandbox/profile-interface
-        :agentic-ai-lab/modules/sandbox-core/profile-interface)
+(import :downstream-consumer/src/user-interface/init-syntax
+        :downstream-consumer/modules/nono-sandbox/profile-interface
+        :downstream-consumer/consumer-sandbox-module-core/profile-interface)
 
 (def session-metadata
   '((intent . coding-agent)
@@ -391,7 +396,7 @@ the stable request surface as POO slots: =observability:=, =observes:=,
 
 ** 10.06.31.110 Upstream Owners
 The upstream owners are:
-- =modules/sandbox-core/profile-interface.ss=: backend-neutral profile
+- =consumer-sandbox-module-core/profile-interface.ss=: backend-neutral profile
   prototypes, shared resource prototypes, network constructors, and derivation
   helpers.
 - =modules/nono-sandbox/profile-interface.ss=: =nono-sandbox-profile= and

@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #+title: 13.18 Export batching and original integration
 #+language: en
-#+property: STATUS historical-superseded
+#+PROPERTY: STATUS superseded
+#+PROPERTY: STATUS_NOTE historical-superseded
 
 [[file:../13.18-guarded-test-precompilation.org][13.18 index]]
 

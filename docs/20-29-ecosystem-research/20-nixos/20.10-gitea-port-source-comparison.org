@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 20.10 Gitea/PostgreSQL Port Changes: Fixed-Source Comparison
 #+language: en
 #+property: DOCUMENT_ID 20.10
 #+date: [2026-10-17]
-#+property: STATUS pinned-source-reviewed-no-new-platform-installation
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE pinned-source-reviewed-no-new-platform-installation
 
 * Question, version and scope
 

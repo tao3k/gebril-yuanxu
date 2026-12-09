@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.24 Graph Cost And Guard Ownership
 #+property: DOCUMENT_ID 12.27.24
 #+language: en
-#+property: STATUS design-with-bounded-runtime-evidence
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE design-with-bounded-runtime-evidence
 
 * Why another local deletion is insufficient
 

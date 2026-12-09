@@ -14,6 +14,7 @@ import YuanxuProof.ModuleSystem.Building.SelectedPackages
 import YuanxuProof.ModuleSystem.Building.PreludeEntry
 import YuanxuProof.ModuleSystem.Building.SourceView
 import YuanxuProof.ModuleSystem.Building.InterfaceRoots
+import YuanxuProof.ModuleSystem.Building.BuildRootOwnership
 import YuanxuProof.ModuleSystem.Workflow
 import YuanxuProof.ModuleSystem.Selection.FeatureScopes
 import YuanxuProof.ModuleSystem.Selection.CoreRows
@@ -27,6 +28,7 @@ import LeanPoo.Functional.ComponentWitness
 import YuanxuProof.ModuleSystem.Graph.SemanticReads
 import YuanxuProof.ModuleSystem.Graph.OwnedReads
 import YuanxuProof.ModuleSystem.Graph.PublicationReads
+import YuanxuProof.ModuleSystem.Graph.PublicationWitness
 import YuanxuProof.Composition.Overlay
 import YuanxuProof.Composition.Identity
 import YuanxuProof.PooClos.Outcomes
@@ -276,6 +278,28 @@ run_cmd do
       `YuanxuProof.ModuleSystem.Graph.PublicationReads.TrackedEdit.publication_read_keeps_current_roots,
       `YuanxuProof.ModuleSystem.Graph.PublicationReads.TrackedEdit.incomplete_index_can_miss_stale_support,
       `YuanxuProof.ModuleSystem.Graph.PublicationReads.TrackedEdit.untracked_write_cannot_transport_currentness,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.covered_read_is_current,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.covered_edit_reaches_protected_witness,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.independent_effect_preserves_result,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.checkpoint_must_distinguish_replay,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.covered_partition_preserves_first_refusal,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.opaque_effect_requires_new_qualification,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.registration_reuses_topology_with_live_entry,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.registration_reuses_validated_projection,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.post_registration_refusal_keeps_witness_private,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.effect_return_refusal_precedes_registration,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.successful_return_covers_registration_entry,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.registration_fuses_after_observation_preserving_handoff,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.ApprovalBoundary.only_writers_in_the_held_domain_are_deferred,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.ApprovalBoundary.approval_boundary_covers_registration_entry,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.ApprovalBoundary.uncoordinated_change_can_refuse_registration,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.MixedRegistration.domain_partition_preserves_first_refusal,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.MixedRegistration.independent_effect_keeps_original_return,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.MixedRegistration.empty_coverage_uses_complete_entry,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.MixedRegistration.unblocked_residual_change_still_refuses,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.ReceiverHandoff.direct_handoff_keeps_effects_and_refusals,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.ReceiverHandoff.matching_signed_support_preserves_receiver_ordinals,
+      `YuanxuProof.ModuleSystem.Graph.PublicationWitness.covered_partition_accounts_for_all_checks,
       `YuanxuProof.ModuleSystem.Loading.DependencyPublication.successful_read_keeps_view,
       `YuanxuProof.ModuleSystem.Loading.DependencyPublication.reseal_after_merge_matches_restart,
       `YuanxuProof.ModuleSystem.Loading.DependencyPublication.merge_rejects_staged_even_after_more_steps,
@@ -320,6 +344,10 @@ run_cmd do
       `YuanxuProof.ModuleSystem.Loading.NamespaceProjection.admitted_branch_rows_no_growth,
       `YuanxuProof.ModuleSystem.Building.InterfaceRoots.contribution_root_has_selected_owner,
       `YuanxuProof.ModuleSystem.Building.InterfaceRoots.demanded_roots_split,
+      `YuanxuProof.ModuleSystem.Building.BuildRootOwnership.build_root_inside_window_rejected,
+      `YuanxuProof.ModuleSystem.Building.BuildRootOwnership.admitted_build_roots_disjoint_from_windows,
+      `YuanxuProof.ModuleSystem.Building.BuildRootOwnership.unowned_target_inside_window_rejected,
+      `YuanxuProof.ModuleSystem.Building.BuildRootOwnership.admitted_window_target_has_declared_owner,
       `YuanxuProof.ModuleSystem.Building.Inputs.tool_source_accepted_iff,
       `YuanxuProof.ModuleSystem.Building.Inputs.publication_role_not_a_tool,
       `YuanxuProof.Admission.RootChild.Routing.callback_reentry_is_independent,

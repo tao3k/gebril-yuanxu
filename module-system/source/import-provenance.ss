@@ -5,9 +5,9 @@
 ;;; Gerbil owns module resolution and loading. std/make owns compilation.
 (import (only-in :gerbil/expander expander-context-id module-context-path module-context? __module-registry)
         (only-in :clan/poo/object .ref)
-        (only-in :clan/poo/read-route require-read-route!)
-        (only-in :clan/poo/slot-observation without-observation)
-        (only-in :clan/poo/read-projection owned-read-function-scope?)
+        (only-in :clan/poo/object/read-route require-read-route!)
+        (only-in :clan/poo/object/slot-observation without-observation)
+        (only-in :clan/poo/object/read-projection owned-read-function-scope?)
         :tao3k/yuanxu/module-system/source/reader-support
         :tao3k/yuanxu/module-system/source/preparation
         :tao3k/yuanxu/module-system/source/admission
@@ -23,7 +23,7 @@
 
 ;; One canonical-library check for publication and configuration readers. This
 ;; prepares observations, never imports, expands or initializes the dependency.
-(def (public-dependency-input path (prepared #f) (report-refusal? #f)
+(def (public-dependency-input (path : :string) (prepared #f) (report-refusal? #f)
                               capture: (capture #f) binding: (binding #f) bind: (bind void))
   ;; Eligibility probes may return #f. A previously enrolled dependency must
   ;; retain its actual refusal cause; do not replace a stale-source error with
@@ -113,7 +113,7 @@
               'binding-path (and observed (vector-ref observed 2))))))
 ;; Check the demanded Gerbil dependency subgraph, not every selected role on each
 ;; import edge. Complete role/asset guards still bracket expansion/evaluation.
-(def (admit-compiler-inputs! context inputs-for (visit (lambda (_input) (void))))
+(def (admit-compiler-inputs! context (inputs-for : :procedure) (visit : :procedure := (lambda (_input) (void))))
   (module-source-measure-operation 'reader-tool-inputs
    (lambda () (call-with-module-source-read-cache
     (lambda ()
@@ -126,7 +126,7 @@
 ;; Keep the projection, never an admission result. Every reuse checks bytes and
 ;; runtime package identity again; changed code needs a fresh compiler context.
 (def compiler-tool-inputs (make-hash-table-eq weak-keys: #t))
-(def (compiler-tool-input context path (owner-projection? #f))
+(def (compiler-tool-input context (path : :string) (owner-projection? #f))
   (let* ((normalized (path-normalize path))
          (previous (hash-get compiler-tool-inputs context)))
     (if previous
@@ -152,7 +152,7 @@
           (error "compiler tool source identity mismatch" (expander-context-id context) path))
         (hash-put! compiler-tool-inputs context origin)
         input))))
-(def (record-source-observations! observations rows)
+(def (record-source-observations! (observations :~ hash-table?) (rows : :list))
   (for-each
     (lambda (observation)
       (let (file (car observation))
@@ -160,22 +160,24 @@
                    (not (equal? (hash-ref observations file) (cdr observation))))
           (error "inconsistent compiler tool source observations" file))
         (hash-put! observations file (cdr observation)))) rows))
-(def (compiler-context-origin-current? context origin)
-  (and origin (eq? (car origin) (expander-context-id context))
-       (equal? (cdr origin) (module-context-path context))))
-(def (registered-native-context-current? context origin)
-  (and (compiler-context-origin-current? context origin)
-       (begin
-         (require-read-route! 'compiler-module-cache __module-registry #f)
-         (eq? context (or (hash-get __module-registry (cdr origin))
-                          (hash-get __module-registry (path-normalize (cdr origin))))))))
+(def (compiler-context-origin-current? context origin) => :boolean
+  (if (and origin (eq? (car origin) (expander-context-id context))
+           (equal? (cdr origin) (module-context-path context)))
+    #t #f))
+(def (registered-native-context-current? context origin) => :boolean
+  (if (and (compiler-context-origin-current? context origin)
+           (begin
+             (require-read-route! 'compiler-module-cache __module-registry #f)
+             (eq? context (or (hash-get __module-registry (cdr origin))
+                              (hash-get __module-registry (path-normalize (cdr origin)))))))
+    #t #f))
 (def (registered-native-context-origin context)
   (and (module-context? context)
        (let (path (module-context-path context))
          (and (string? path) (string=? (path-extension path) ".ssi")
               (let (origin (cons (expander-context-id context) (string-copy path)))
                 (and (registered-native-context-current? context origin) origin))))))
-(def (captured-import-context? contexts context)
+(def (captured-import-context? (contexts :~ hash-table?) context) => :boolean
   ;; Point queries authenticate the actual captured instance before reading it.
   (compiler-context-origin-current? context (hash-get contexts context)))
 (def (module-import-provenance)
@@ -189,7 +191,8 @@
   (def tool-paths (make-hash-table))
   (def tool-path-candidates (make-hash-table))
   (def (index-tool-path! path context)
-    (hash-update! tool-path-candidates (path-normalize path) (cut cons context <>) '()))
+    (using (path : :string)
+      (hash-update! tool-path-candidates (path-normalize path) (cut cons context <>) '())))
   (def tool-inputs (make-hash-table-eq))
   (def tool-observations (make-hash-table))
   (def dependency-index (make-hash-table-eq))

@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 10.08 Guestbook Construction: Runtime Contract Metadata, Bindings and Publication
 #+language: en
 #+property: DOCUMENT_ID 10.08
 #+date: [2026-10-17]
-#+property: STATUS concrete-design-listings-not-imported-compiled-or-runtime-validated
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE concrete-design-listings-not-imported-compiled-or-runtime-validated
 
 * Scope and source authority
 
@@ -17,7 +22,7 @@ construction results use defstruct, not another public configuration model.
 CoreObjectAdmissionContract. below is a documentation-local name for the older
 Core prototype-aware admission base, currently exported as
 YuanxuObjectContract. It is not the public ObjectContract. value Type
-from :clan/poo/object-contract. The older descriptor carries proto and recursive
+from :clan/poo/types/object-contract. The older descriptor carries proto and recursive
 Core admission responsibilities; the public Type carries value responsibilities
 and validate/diagnose. This proposal does not add an alias export, rename the
 implementation or qualify the construction kernel. Its source remains in

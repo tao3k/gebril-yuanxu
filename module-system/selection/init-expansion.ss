@@ -27,7 +27,9 @@
   (def (expand-declaration stx (program #f) (origin #f))
   (syntax-case stx ()
     ((ctx option value init-clause ...)
-     (memq (syntax->datum (syntax option)) '(mode: source: :load-modules :test-dir :build-roots))
+     (memq (syntax->datum (syntax option))
+           '(mode: source: :load-modules :profiles :test-dir :build-roots
+             :test-independent-dirs require-owner-tests?: allow-root-independent-tests?:))
      ;; Normalize literal data only. One private getter is shared by all mounts;
      ;; expansion does not demand a Module scope or a test executor.
      (let* ((owner (core-context-top (current-expander-context) module-context?))
@@ -37,7 +39,7 @@
                              (list (cons 'yuanxu! (cdr (syntax->datum stx))))
                              (or (and origin (syntax->datum origin)) (and owner (module-context-path owner))))))
                (if mounted? parsed '())))
-            (mounts (if (null? windows) '(#f) (map (lambda (window) (with ([_ _ mount _ _ _ _ _] window) mount)) windows)))
+            (mounts (if (null? windows) '(#f) (map (lambda (window) (with ([_ _ mount _ _ _ _ _ _ _] window) mount)) windows)))
             (getter (genident 'init-modules-getter))
             (base-exports (genident 'init-exports))
             ;; An exported identifier transformer needs a stable private runtime
@@ -67,7 +69,7 @@
                      (id (identifier? #'id) (.ref value 'name))))
                  (export name)))))
        (def (source-export window)
-         (with ([_ _ name _ _ _ _ binding] window)
+         (with ([_ _ name _ _ _ _ binding _ _] window)
            (and binding
                 (with-syntax ((binding (datum->syntax (syntax ctx) binding))
                               (id (datum->syntax (syntax ctx) (expander-context-id owner)))
@@ -76,13 +78,14 @@
                       (def binding (make-module-source 'id 'mount))
                       (export binding))))))
        (when (ormap (lambda (mount)
-                      (memq mount '(tests std-make-spec admit-current))) mounts)
+                      (memq mount '(tests std-make-spec role-preludes admit-current))) mounts)
          (raise-syntax-error #f "mount conflicts with an init export" stx))
        (with-syntax
          ((exports-binding
             (datum->syntax (syntax ctx)
               (module-init-export-name (expander-context-id owner))))
           (make-spec-binding (datum->syntax (syntax ctx) 'std-make-spec))
+          (role-preludes-binding (datum->syntax (syntax ctx) 'role-preludes))
           (exports-base base-exports)
           (compiled-program (or program #'#f))
           (compiled-selection? (if program #'#t #'#f))
@@ -114,7 +117,13 @@
                (identifier-rules ()
                  (id (identifier? #'id)
                      (.ref exports-value 'std-make-spec))))
-             (export exports-binding make-spec-binding)
+             ;; Per-role prelude collection is projected symmetrically with
+             ;; std-make-spec from the same init-owned selection.
+             (defsyntax role-preludes-binding
+               (identifier-rules ()
+                 (id (identifier? #'id)
+                     (.ref exports-value 'role-preludes))))
+             (export exports-binding make-spec-binding role-preludes-binding)
              mount-export ...
              source-export-form ...
              ;; Runtime runtime modules have one result, not projection values.

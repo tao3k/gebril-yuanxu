@@ -5,8 +5,8 @@
 (import (only-in :clan/poo/object .cc .ref .ref/cached object?
                  object-instantiated? object-construction-current?
                  require-object-instance-route!)
-        (only-in :clan/poo/slot-observation without-observation)
-        (only-in :clan/poo/read-projection owned-read-function-scope?)
+        (only-in :clan/poo/object/slot-observation without-observation)
+        (only-in :clan/poo/object/read-projection owned-read-function-scope?)
         :tao3k/yuanxu/module-system/source/admission
         :tao3k/yuanxu/module-system/source/preparation
         :tao3k/yuanxu/module-system/source/objects
@@ -21,7 +21,7 @@
         reader-prepare-publication reader-check-preparation-policy!
         reader-prepare-public-dependency reader-for-each-kernel-context reader-role-transfer)
 
-(def (reader-enroll-candidate! session guard (input #f))
+(def (reader-enroll-candidate! (session : reader-session) guard (input #f))
   (let (candidate ((reader-session-candidate session)))
     (when candidate
       (let* ((origin (and input (hash-get (reader-session-input-origins session) input)))
@@ -33,7 +33,7 @@
                           (and checker (eq? checker guard) (source-preparation-ready? origin))))))
         (set! (candidate-support-guards candidate)
           (cons entry (candidate-support-guards candidate)))))))
-(def (reader-capture-input session value checker path ready? state (kind 'origin))
+(def (reader-capture-input (session : reader-session) value checker (path : :string) ready? state (kind : :symbol := 'origin))
   (def origin (capture-source-preparation value checker path ready? state))
   (if (eq? kind 'origin)
     ;; Constructor associations belong to this reader. The transferable
@@ -43,7 +43,7 @@
     ;; association before a later derivation can replace this last view.
     (hash-put! (reader-session-preparations session) (list 'derived (path-normalize path)) origin))
   value)
-(def (reader-input-origin session input (known-path #f))
+(def (reader-input-origin (session : reader-session) input (known-path #f))
   (and (object? input)
     (or (hash-get (reader-session-input-origins session) input)
         (let (path
@@ -57,7 +57,7 @@
                   (and origin (eq? input (source-preparation-value origin)) origin))
                 (let (context (hash-get (reader-session-tool-paths session) (path-normalize path)))
                   (and context (hash-get compiler-tool-inputs context)))))))))
-(def (reader-bind-input-state session input (path #f))
+(def (reader-bind-input-state (session : reader-session) input (path #f))
   (with-catch (lambda (_unsupported) #f)
     (lambda ()
       (without-observation
@@ -68,25 +68,27 @@
                  (lambda ()
                    (and (not (reader-session-refused? session)) (object-construction-current?)
                         (source-preparation-current? origin))))))))))
-(def (reader-input-state-current? session input)
-  (and (owned-read-function-scope?) (not (current-module-source-observer))
-   (with-catch (lambda (_unsupported) #f)
-    (lambda ()
-      (without-observation
-        (lambda ()
-          (and (object-construction-current?)
-               (let (origin (reader-input-origin session input))
-                 (and origin (eq? input (source-preparation-value origin))
-                      (source-preparation-current? origin))))))))))
-(def (reader-source-state-current? session)
-  (and (owned-read-function-scope?) (not (current-module-source-observer))
-   (with-catch (lambda (_unsupported) #f)
-    (lambda ()
-      (without-observation
-        (lambda ()
-          (and (not (reader-session-refused? session)) (object-construction-current?)
-               (andmap source-preparation-current? (reader-session-guards session)))))))))
-(def (reader-add-input-guard! session input (public-path #f))
+(def (reader-input-state-current? (session : reader-session) input) => :boolean
+  (if (and (owned-read-function-scope?) (not (current-module-source-observer))
+           (with-catch (lambda (_unsupported) #f)
+             (lambda ()
+               (without-observation
+                 (lambda ()
+                   (and (object-construction-current?)
+                        (let (origin (reader-input-origin session input))
+                          (and origin (eq? input (source-preparation-value origin))
+                               (source-preparation-current? origin)))))))))
+    #t #f))
+(def (reader-source-state-current? (session : reader-session)) => :boolean
+  (if (and (owned-read-function-scope?) (not (current-module-source-observer))
+           (with-catch (lambda (_unsupported) #f)
+             (lambda ()
+               (without-observation
+                 (lambda ()
+                   (and (not (reader-session-refused? session)) (object-construction-current?)
+                        (andmap source-preparation-current? (reader-session-guards session))))))))
+    #t #f))
+(def (reader-add-input-guard! (session : reader-session) (input :~ object?) (public-path #f))
   (def invoke (.ref input 'admit-current))
   (def origin (or (without-observation (lambda () (reader-input-origin session input)))
                    (make-source-preparation input #f #f #f #f #f #f)))
@@ -94,7 +96,7 @@
   (set! (source-preparation-public-path origin) public-path)
   (reader-session-add-guard! session origin)
   origin)
-(def (reader-derived-input session prepared source (related #f))
+(def (reader-derived-input (session : reader-session) (prepared :~ object?) (source :~ yuanxu-module-source-ref?) (related #f))
   (def origin (without-observation (lambda () (reader-input-origin session prepared))))
   (def checker (and (reader-input-state-current? session prepared) (source-preparation-checker origin)))
   (def intact? (object-construction-current?))
@@ -108,7 +110,7 @@
 ;; current! below checks the retained byte/package guards before EVERY use.
 ;; This does not retain an evaluated publication or skip macro/initializer
 ;; execution. Fresh SourceRef provenance is attached to the returned view.
-(def (reader-preparation-key session source)
+(def (reader-preparation-key (session : reader-session) source)
   (unless (yuanxu-module-source-ref? source)
     (error "publication preparation requires a SourceRef" source))
   (let (metadata (yuanxu-module-source-ref-metadata source))
@@ -116,7 +118,7 @@
                 (cons (path-normalize (yuanxu-module-source-ref-value source))
                   (map (lambda (name) (assq name metadata))
                        '(module-id declaration-id module-root module-tree-root))))))
-(def (reader-prepare-publication session source)
+(def (reader-prepare-publication (session : reader-session) source)
   (let* ((key (reader-preparation-key session source))
          (previous (hash-get (reader-session-preparations session) key)))
     (when (current-module-source-observer)
@@ -134,7 +136,7 @@
         (set! (reader-session-publication-prepared-count session) (+ (reader-session-publication-prepared-count session) 1))
         (reader-add-input-guard! session value)
         value))))
-(def (reader-check-preparation-policy! session prepared)
+(def (reader-check-preparation-policy! (session : reader-session) (prepared :~ object?))
   ;; Never cache authoring admission: MOP policy objects may change without
   ;; changing source bytes. Recheck the actual policy before using syntax.
   (let* ((source (.ref prepared 'source))
@@ -147,7 +149,7 @@
     ((.ref policy 'validate) policy owner root module-source-read)
     ;; A policy is an author-code boundary, not a source-cache window.
     ((.ref prepared 'admit-current))))
-(def (reader-prepare-public-dependency session path)
+(def (reader-prepare-public-dependency (session : reader-session) (path : :string))
   ;; The SAME preparation owns source bytes and its original public binding.
   ;; On a hit run that original checker; do not recapture a changed ambient
   ;; name as a new successful identity. Compiler association remains scoped.
@@ -179,7 +181,7 @@
 ;; input index. Do not retain a transitive context list for every root: on
 ;; overlapping/deep graphs those lists duplicate already-owned references.
 ;; Registration can grow, so resolve kernel-inputs afresh on EVERY visit.
-(def (reader-for-each-kernel-context compiler-contexts context visit)
+(def (reader-for-each-kernel-context (compiler-contexts :~ hash-table?) context (visit : :procedure))
   (when (current-module-source-observer)
     ((current-module-source-observer) 'kernel-closure-requests 1)
     ((current-module-source-observer) 'kernel-closure-walks 1))
@@ -198,7 +200,7 @@
 ;; Capture only the existing native Context associations. Capturing the
 ;; session would also keep earlier sessions, preparation origins and the old
 ;; reader's publication guards alive across every refresh.
-(def (reader-role-transfer contexts inputs owners data initializers compiler-contexts native-contexts)
+(def (reader-role-transfer (contexts :~ hash-table?) (inputs :~ hash-table?) (owners :~ hash-table?) (data :~ hash-table?) (initializers :~ hash-table?) (compiler-contexts :~ hash-table?) (native-contexts :~ hash-table?)) => :procedure
   (lambda (path owner-at available? install! tool? install-native!)
     (def native-rows '())
     (def context (transfer-role-context (hash-get contexts path)

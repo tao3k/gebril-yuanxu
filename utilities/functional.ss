@@ -43,8 +43,8 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-any? predicate values)
-  (if (any predicate values) #t #f))
+(def (yuanxu-any? (predicate : :procedure) (items : :list)) => :boolean
+  (if (any predicate items) #t #f))
 
 ;; yuanxu-all?
 ;;   : (-> Procedure [Object] Boolean)
@@ -59,8 +59,8 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-all? predicate values)
-  (if (every predicate values) #t #f))
+(def (yuanxu-all? (predicate : :procedure) (items : :list)) => :boolean
+  (if (every predicate items) #t #f))
 
 ;; yuanxu-member?
 ;;   : (-> Object [Object] Boolean)
@@ -75,14 +75,14 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-member? value values)
-  (if (member value values) #t #f))
+(def (yuanxu-member? value (items : :list)) => :boolean
+  (if (member value items) #t #f))
 
 ;; yuanxu-set-subset?
 ;;   : (-> [Object] [Object] Boolean)
 ;;   | contract: compare list-shaped sets without rescanning the allowed set
 ;;   | complexity: O(requested + allowed) expected time
-(def (yuanxu-set-subset? requested allowed)
+(def (yuanxu-set-subset? (requested : :list) (allowed : :list)) => :boolean
   (let (allowed-index (make-hash-table))
     (for-each
      (lambda (value)
@@ -100,16 +100,16 @@
 ;;       The implementation composes the maintained `std/misc/list` hash
 ;;       algorithms instead of repeatedly scanning an accumulated list.
 ;;     %
-(def (yuanxu-stable-duplicates values)
+(def (yuanxu-stable-duplicates (items : :list))
   (let (duplicate-table (make-hash-table))
     (for-each
      (lambda (entry)
        (hash-put! duplicate-table (car entry) #t))
-     (duplicates values))
+     (duplicates items))
     (filter
      (lambda (value)
        (hash-key? duplicate-table value))
-     (delete-duplicates/hash values from-end?: #t))))
+     (delete-duplicates/hash items from-end?: #t))))
 
 ;; yuanxu-alist?
 ;;   : (-> Object Boolean)
@@ -124,9 +124,10 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-alist? value)
-  (and (list? value)
-       (yuanxu-all? pair? value)))
+(def (yuanxu-alist? value) => :boolean
+  (if (and (list? value)
+           (yuanxu-all? pair? value))
+    #t #f))
 
 ;; yuanxu-list-of?
 ;;   : (-> Procedure Object Boolean)
@@ -141,9 +142,10 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-list-of? predicate value)
-  (and (list? value)
-       (yuanxu-all? predicate value)))
+(def (yuanxu-list-of? (predicate : :procedure) value) => :boolean
+  (if (and (list? value)
+           (yuanxu-all? predicate value))
+    #t #f))
 
 ;; yuanxu-string-prefix?
 ;;   : (-> String String Boolean)
@@ -158,10 +160,11 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-string-prefix? prefix value)
-  (and (string? prefix)
-       (string? value)
-       (string-prefix? prefix value)))
+(def (yuanxu-string-prefix? prefix value) => :boolean
+  (if (and (string? prefix)
+           (string? value)
+           (string-prefix? prefix value))
+    #t #f))
 
 ;; yuanxu-string-drop-prefix
 ;;   : (-> String String MaybeString)
@@ -193,7 +196,7 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-predicate-and predicates)
+(def (yuanxu-predicate-and (predicates : :list)) => :procedure
   (lambda (value)
     (yuanxu-all?
      (lambda (predicate)
@@ -213,7 +216,7 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-predicate-or predicates)
+(def (yuanxu-predicate-or (predicates : :list)) => :procedure
   (lambda (value)
     (yuanxu-any?
      (lambda (predicate)
@@ -235,7 +238,7 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-predicate-exactly-one predicates)
+(def (yuanxu-predicate-exactly-one (predicates : :list)) => :procedure
   (lambda (value)
     (= (fold
         (lambda (predicate count)
@@ -259,13 +262,12 @@
 ;;       ;; => fallback
 ;;       ```
 ;;     %
-(def (yuanxu-alist-ref/default alist key default-value)
+(def (yuanxu-alist-ref/default (alist : :list) key default-value)
   (let (entry (assoc key alist))
     (if entry
       (cdr entry)
       default-value)))
 
-;; : (forall (k v) (-> [k] [(Pair k v)] [(Pair k v)]))
 ;; yuanxu-alist-select
 ;;   : (-> [Symbol] Alist Alist)
 ;;   | doc m%
@@ -279,7 +281,7 @@
 ;;       ;; => ((mode . strict) (owner . kernel))
 ;;       ```
 ;;     %
-(def (yuanxu-alist-select keys alist)
+(def (yuanxu-alist-select (keys : :list) (alist : :list))
   (filter-map
    (lambda (key)
      (let (entry (assoc key alist))
@@ -287,7 +289,6 @@
             (cons key (cdr entry)))))
    keys))
 
-;; : (forall (k v) (-> k [(Pair k v)] [(Pair k v)]))
 ;; yuanxu-alist-delete-key
 ;;   : (-> Symbol Alist Alist)
 ;;   | doc m%
@@ -301,13 +302,12 @@
 ;;       ;; => ((mode . strict))
 ;;       ```
 ;;     %
-(def (yuanxu-alist-delete-key key alist)
+(def (yuanxu-alist-delete-key key (alist : :list))
   (remove
    (lambda (entry)
      (equal? key (car entry)))
    alist))
 
-;; : (forall (k v) (-> [(Pair k v)] [(Pair k v)] [(Pair k v)]))
 ;; yuanxu-alist-merge-right
 ;;   : (-> Alist Alist Alist)
 ;;   | doc m%
@@ -321,7 +321,7 @@
 ;;       ;; => ((mode . relaxed))
 ;;       ```
 ;;     %
-(def (yuanxu-alist-merge-right left right)
+(def (yuanxu-alist-merge-right (left : :list) (right : :list))
   (foldr
    (lambda (entry merged)
      (cons entry

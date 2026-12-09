@@ -8,7 +8,6 @@
         (only-in :tao3k/yuanxu/ops/interface Ops)
         (only-in :tao3k/yuanxu/ops/types OpsScopeContract)
         (only-in :tao3k/yuanxu/module-system/interface yuanxu-load-modules)
-        (only-in :tao3k/yuanxu/profile-composition/selection-syntax use-module)
         (only-in :tao3k/yuanxu/observability/testing-case yuanxu-test-case))
 (export ops-module-publication-test)
 (def core-root (path-expand ".." (path-directory (this-source-file))))
@@ -22,9 +21,8 @@
         (lambda (directory)
           (let* ((marker (path-expand "started" directory))
                  (Operation
-                   (use-module Ops as ops
-                     (.o (:: @ (.get ops prototypes Script))
-                       command: (list "touch" marker)))))
+                   (.o (:: @ (.get Ops prototypes Script))
+                     command: (list "touch" marker))))
             (check-equal? (procedure? (.get Operation .run)) #t)
             (check-equal? (file-exists? marker) #f)
             (check-equal? (.get (.call Operation .run) status) 0)
@@ -46,9 +44,9 @@
           (call-with-output-file init
             (lambda (out)
               (write `(yuanxu! :test-dir "./t" mode: explicit source: ,(path-expand "modules" core-root)
-                        (funflow)) out)))
+                        (json-schema)) out)))
           (def view (yuanxu-load-modules init))
-          (check-equal? (.get view selected-graph module-order) '(funflow))
+          (check-equal? (.get view selected-graph module-order) '(json-schema))
           ((.get view admit-current))
           (call-with-output-file (list path: init append: #t)
             (cut display "\n;; changed consumer declaration\n" <>))
