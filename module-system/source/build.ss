@@ -357,6 +357,7 @@
           (risk-memo := (make-hash-table))
           (ssi-cache := (make-hash-table-eq))
           (prelude-cache := (make-hash-table-eq))
+          (dir-build-targets := (make-hash-table))
           (.package-context :=
             (lambda (package-root package owner contributor)
               (let ((key (cons package-root package)))
@@ -373,6 +374,70 @@
                                                      (owner := owner) (contributor := contributor))))))
                       (hash-put! packages key ctx)
                       ctx)))))))
+    (def (extract-static-build-spec forms)
+      (let lp ((xs forms))
+        (if (not (pair? xs)) #f
+          (let ((f (car xs)))
+            (or (and (pair? f) (eq? (car f) '.def) (pair? (cdr f)) (eq? (cadr f) 'Build)
+                     (let scan ((kv (cddr f)))
+                       (and (pair? kv) (pair? (cdr kv))
+                            (if (eq? (car kv) defbuild-script:)
+                              (let ((obj (cadr kv)))
+                                (and (pair? obj) (eq? (car obj) '.o)
+                                     (let sk ((okv (cdr obj)))
+                                       (and (pair? okv) (pair? (cdr okv))
+                                            (if (eq? (car okv) spec:)
+                                              (let ((sv (cadr okv)))
+                                                (and (pair? sv) (eq? (car sv) 'quote) (pair? (cdr sv)) (list? (cadr sv))
+                                                     (cadr sv)))
+                                              (sk (cddr okv)))))))
+                              (scan (cddr kv))))))
+                (lp (cdr xs)))))))
+    (def (dir-build-gxc-targets epoch mdir)
+      (let ((cache (.ref epoch 'dir-build-targets)))
+        (let ((hit (hash-ref cache mdir missing-build-input)))
+          (if (not (eq? hit missing-build-input))
+            hit
+            (let ((res
+                   (let ((bpath (path-expand "build.ss" mdir))
+                         (ipath (path-expand "interface.ss" mdir)))
+                     (and (eq? (module-source-type ipath) 'regular)
+                          (eq? (module-source-type bpath) 'regular)
+                          (let* ((text (module-source-read bpath))
+                                 (forms (with-catch (lambda (_) '())
+                                          (lambda ()
+                                            (call-with-input-string text
+                                              (lambda (p)
+                                                (let lp ((acc '()))
+                                                  (let ((d (read p)))
+                                                    (if (eof-object? d) (reverse acc) (lp (cons d acc))))))))))
+                                 (spec (extract-static-build-spec forms)))
+                            (when spec
+                              (set! make-inputs (cons (cons (path-normalize bpath) text) make-inputs)))
+                            (and spec
+                                 (let ((tbl (make-hash-table)))
+                                   (for-each
+                                     (lambda (row)
+                                       (when (and (pair? row) (eq? (car row) gxc:) (make-target? row))
+                                         (hash-put! tbl (confined-build-path mdir (cadr row)) row)))
+                                     spec)
+                                   tbl)))))))
+              (hash-put! cache mdir res)
+              res)))))
+    (def (transitive-make-target-for epoch pkg-root path)
+      (let ((root-clean (path-strip-trailing-directory-separator pkg-root)))
+        (let walk ((dir (path-strip-trailing-directory-separator (path-directory path))))
+          (cond
+           ((or (string=? dir "") (string=? dir "/")
+                (<= (string-length dir) (string-length root-clean))
+                (not (string-prefix? root-clean dir)))
+            #f)
+           ((let ((tbl (dir-build-gxc-targets epoch dir)))
+              (and tbl (hash-get tbl path)))
+            => (lambda (row) row))
+           (else
+            (let ((parent (path-strip-trailing-directory-separator (path-directory dir))))
+              (if (equal? parent dir) #f (walk parent))))))))
     ;; Package public entries belong to their declaring Module. Gerbil supplies
     ;; the actual import graph; the existing preparer guards every local source.
     ;; Owner-relative roots remain confined and keep their explicit options.
@@ -448,7 +513,12 @@
             (add-source! path (.ref native-package 'owner) (.ref native-package 'contributor)
                          #f #t (hash-get scan-memo path) prelude-cache)
             (unless (hash-key? make-targets path)
-              (hash-put! make-targets path (list gxc: (symbol->string identity))))))
+              (let ((explicit-row (transitive-make-target-for epoch package-root path)))
+                (if explicit-row
+                  (hash-put! make-targets path
+                    (resolve-make-target-inputs explicit-row package-root
+                      (lambda (input) (set! make-inputs (cons input make-inputs)))))
+                  (hash-put! make-targets path (list gxc: (symbol->string identity))))))))
         (def program-externals (and program-source (make-hash-table-eq)))
         (call-with-build-source-fallbacks (list package-root)
           (lambda ()

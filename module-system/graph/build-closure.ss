@@ -506,9 +506,22 @@
               (unless mu (bail #f))
               (hash-put! inspected-modules key mu)
               mu))))
+    ;; Lazily index any `mode: auto` window whose root contains `p` (`auto-cache` memoized).
+    (def (ensure-auto-window-for-path! p)
+      (when windows
+        (for-each
+          (lambda (w)
+            (when (and (eq? (.ref w 'mode) 'auto) (not (hash-key? auto-cache w)))
+              (let ((wroot (window-root-path w)))
+                (when (and (string? wroot)
+                           (or (equal? p wroot)
+                               (string-prefix? (string-append wroot "/") p)))
+                  (auto-owners-for w)))))
+          windows)))
     ;; Find the owning module key for any `.ss` file inside a declared or auto
     ;; module directory (handles both `M/interface.ss` and `M/helper.ss` imports!).
     (def (owner-key-for-path p)
+      (ensure-auto-window-for-path! p)
       (let walk ((dir (path-strip-trailing-directory-separator (path-directory p))))
         (cond
          ((or (string=? dir "") (string=? dir "/") (not (string-prefix? root dir))) #f)
@@ -744,6 +757,45 @@
                   (when (pair? next) (wavefront (reverse next)))))))))
       ;; Bail if `init.ss` itself entered the target closure (compiled-init lowering).
       (when (hash-key? wave-seen init-norm) (bail #f))
+      ;; Harvest explicit `(gxc: mod (extra-inputs: ...) ...)` target options from
+      ;; transitive module owners discovered during the wavefront import scan
+      ;; (including `mode: auto` windows), strictly scoped to files in `wave-seen`.
+      (module-source-measure-operation 'v2-transitive-owner-targets
+        (lambda ()
+          (let ((extra-owners '())
+                (seen-eo (make-hash-table-eq)))
+            (hash-for-each
+              (lambda (wp _present)
+                (let ((okey (owner-key-for-path wp)))
+                  (when (and okey
+                             (not (hash-key? inspected-modules okey))
+                             (not (hash-key? seen-eo okey))
+                             (not (hash-key? denied-by-key okey)))
+                    (hash-put! seen-eo okey #t)
+                    (set! extra-owners (cons okey extra-owners)))))
+              wave-seen)
+            (for-each
+              (lambda (okey)
+                (let* ((mu (inspect-module! okey))
+                       (proj (unit-project mu 'std-make-spec epoch))
+                       (mroot (.ref proj 'module-root)))
+                  (for-each
+                    (lambda (spec-row)
+                      (when (and (pair? spec-row) (eq? (car spec-row) gxc:))
+                        (unless (make-target? spec-row) (error "invalid Module Make target" spec-row))
+                        (let ((p (confined-source-path mroot (cadr spec-row))))
+                          (when (hash-key? wave-seen p)
+                            (let ((resolved (resolve-make-target-inputs spec-row root
+                                              (lambda (inp)
+                                                (when (and (pair? inp) (string? (car inp)))
+                                                  (epoch-watch-file! epoch (car inp)))))))
+                              (when (hash-key? make-targets p)
+                                (if (equal? (hash-ref make-targets p) resolved)
+                                  (error "duplicate Module Make target" okey resolved)
+                                  (error "conflicting Module Make targets" (hash-ref make-targets p) resolved)))
+                              (hash-put! make-targets p resolved))))))
+                    (.ref proj 'build-targets))))
+              (list-sort (lambda (a b) (string<? (symbol->string a) (symbol->string b))) extra-owners)))))
       ;; ── Deterministic Post-Order DFS matching `source/build.ss` + `build-projection.ss` ──
       (module-source-measure-operation 'v2-dfs-emit
         (lambda ()
