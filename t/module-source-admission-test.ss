@@ -42,6 +42,7 @@
        (write-role root "types" "(def PublicContract 'contract)")
        (write-role root "objects" "(import \"types.ss\") (def Defaults 'default)")
        (write-role root "config" "(import \"objects.ss\") (def Config 'configured)")
+       (write-role root "build" "(import (only-in :clan/poo/object .def .o)) (.def Build defbuild-script: (.o spec: '()))")
        ;; Publish one object, without importing/re-exporting every private role.
        (write-role root "interface" "(import \"config.ss\") (.def Published identity: 'custom/example) (export Published)")
        (call-with-output-file (path-expand "init.ss" root)

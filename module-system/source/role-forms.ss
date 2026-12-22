@@ -157,7 +157,7 @@ prelude: :gerbil/core
 (def (module-role-file (role : :symbol))
   (string-append (symbol->string role) ".ss"))
 (def yuanxu-module-required-role-files
-  (map module-role-file '(types objects interface)))
+  (map module-role-file '(types objects interface build)))
 (def (module-publication-role-imports (root : :string) (present? : :procedure))
   (filter-map
     (lambda (role)

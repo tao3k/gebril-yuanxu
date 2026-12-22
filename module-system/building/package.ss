@@ -78,9 +78,13 @@
                             (cdr observation)))))
               (.get source input source-inputs)))))
         (.get graph entries))
-      ;; interface is not a source entry: copy its admitted body, without absolute includes.
+      ;; interface and build are required module roles: copy their admitted bodies.
       (def interface-path (path-expand "interface.ss" source-root))
       (stage! (string-append relative "/interface.ss") (cdr (assoc interface-path (.get input source-inputs))))
+      (let* ((build-path (path-expand "build.ss" source-root))
+             (build-snapshot (assoc build-path (.get input source-inputs))))
+        (when (and build-snapshot (string? (cdr build-snapshot)))
+          (stage! (string-append relative "/build.ss") (cdr build-snapshot))))
       (for-each
         (lambda (asset)
           (when (eq? (.get asset owner) owner)
