@@ -36,13 +36,15 @@
       forbidden-projections: '()))
 
 (def (yuanxu-module-import-datum-first-member datum members)
-  (yuanxu-scheme-datum-find
+  (using (members : :list)
+    (yuanxu-scheme-datum-find
    (lambda (candidate)
      (and (symbol? candidate) (memq candidate members) candidate))
-   datum))
+   datum)))
 
 (def (yuanxu-module-owner-import-observation scope owner)
-  (list
+  (using (scope : :symbol)
+    (list
    (cons 'kind yuanxu-module-owner-import-observation-kind)
    (cons 'scope scope)
    (cons 'owner owner)
@@ -53,10 +55,9 @@
          (list
           (cons 'code 'module-owner-import-expands-aggregate-facade)
           (cons 'recommendation 'import-precise-owner)))
-   (cons 'runtime-executed #f)))
+   (cons 'runtime-executed #f))))
 
-;; : (-> Symbol SchemeDatum [Alist])
-(def (yuanxu-module-owner-import-datum-observations scope datum (policy SourceInspectionPolicy.))
+(def (yuanxu-module-owner-import-datum-observations (scope : :symbol) datum (policy SourceInspectionPolicy.))
   (if (and (pair? datum) (eq? (car datum) 'import))
     (let (owner
           (yuanxu-module-import-datum-first-member
@@ -67,14 +68,12 @@
         '()))
     '()))
 
-;; : (-> Symbol InputPort [Alist])
-(def (yuanxu-module-owner-import-port-observations scope port (policy SourceInspectionPolicy.))
+(def (yuanxu-module-owner-import-port-observations (scope : :symbol) (port : :port) (policy SourceInspectionPolicy.))
   (yuanxu-read-datums/append-map
    (cut yuanxu-module-owner-import-datum-observations scope <> policy)
    port))
 
-;; : (-> Symbol PathString [Alist])
-(def (yuanxu-module-owner-import-file-observations scope path (policy SourceInspectionPolicy.))
+(def (yuanxu-module-owner-import-file-observations (scope : :symbol) (path : :string) (policy SourceInspectionPolicy.))
   (call-with-input-file
    path
    (lambda (port)
@@ -84,7 +83,8 @@
 ;;; local package owner here creates a loaded-module/currentness cycle on
 ;;; macOS, where the compiler emits numbered replacement objects forever.
 (def (yuanxu-build-bootstrap-package-owner datum policy)
-  (yuanxu-scheme-datum-find
+  (using (policy :~ object?)
+    (yuanxu-scheme-datum-find
    (lambda (candidate)
      (cond
       ((string? candidate)
@@ -96,10 +96,11 @@
             (string-prefix? (.ref policy 'package-prefix) (symbol->string candidate))
             candidate))
       (else #f)))
-   datum))
+   datum)))
 
 (def (yuanxu-build-bootstrap-import-observation scope owner)
-  (list
+  (using (scope : :symbol)
+    (list
    (cons 'kind yuanxu-module-owner-import-observation-kind)
    (cons 'scope scope)
    (cons 'owner (if (string? owner) (string->symbol owner) owner))
@@ -110,19 +111,21 @@
          (list
           (cons 'code 'build-bootstrap-self-import)
           (cons 'recommendation 'declare-package-spec-only)))
-   (cons 'runtime-executed #f)))
+   (cons 'runtime-executed #f))))
 
 (def (yuanxu-build-bootstrap-projection-form datum policy)
-  (yuanxu-scheme-datum-find
+  (using (policy :~ object?)
+    (yuanxu-scheme-datum-find
    (lambda (candidate)
      (and (pair? candidate)
           (memq (car candidate)
                 (.ref policy 'forbidden-projections))
           (car candidate)))
-   datum))
+   datum)))
 
 (def (yuanxu-build-bootstrap-projection-observation scope form)
-  (list
+  (using (scope : :symbol)
+    (list
    (cons 'kind yuanxu-module-owner-import-observation-kind)
    (cons 'scope scope)
    (cons 'owner form)
@@ -133,27 +136,26 @@
          (list
           (cons 'code 'build-bootstrap-parallel-projection)
           (cons 'recommendation 'declare-public-entry-modules)))
-   (cons 'runtime-executed #f)))
+   (cons 'runtime-executed #f))))
 
-(def (yuanxu-build-bootstrap-import-datum-observations scope datum (policy SourceInspectionPolicy.))
+(def (yuanxu-build-bootstrap-import-datum-observations (scope : :symbol) datum (policy SourceInspectionPolicy.))
   (if (and (pair? datum) (eq? (car datum) 'import))
     (alet (owner (yuanxu-build-bootstrap-package-owner (cdr datum) policy))
       (list (yuanxu-build-bootstrap-import-observation scope owner)))
     '()))
 
-(def (yuanxu-build-bootstrap-import-port-observations scope port (policy SourceInspectionPolicy.))
+(def (yuanxu-build-bootstrap-import-port-observations (scope : :symbol) (port : :port) (policy SourceInspectionPolicy.))
   (yuanxu-read-datums/append-map
    (cut yuanxu-build-bootstrap-import-datum-observations scope <> policy)
    port))
 
-(def (yuanxu-build-bootstrap-import-file-observations scope path (policy SourceInspectionPolicy.))
+(def (yuanxu-build-bootstrap-import-file-observations (scope : :symbol) (path : :string) (policy SourceInspectionPolicy.))
   (call-with-input-file
    path
    (lambda (port)
      (yuanxu-build-bootstrap-import-port-observations scope port policy))))
 
-;; : (-> Symbol SchemeDatum [Alist])
-(def (yuanxu-build-bootstrap-datum-observations scope datum (policy SourceInspectionPolicy.))
+(def (yuanxu-build-bootstrap-datum-observations (scope : :symbol) datum (policy SourceInspectionPolicy.))
   (append
    (or (yuanxu-build-bootstrap-import-datum-observations scope datum policy) '())
    (let (form (yuanxu-build-bootstrap-projection-form datum policy))
@@ -161,14 +163,12 @@
        (list (yuanxu-build-bootstrap-projection-observation scope form))
        '()))))
 
-;; : (-> Symbol InputPort [Alist])
-(def (yuanxu-build-bootstrap-port-observations scope port (policy SourceInspectionPolicy.))
+(def (yuanxu-build-bootstrap-port-observations (scope : :symbol) (port : :port) (policy SourceInspectionPolicy.))
   (yuanxu-read-datums/append-map
    (cut yuanxu-build-bootstrap-datum-observations scope <> policy)
    port))
 
-;; : (-> Symbol PathString [Alist])
-(def (yuanxu-build-bootstrap-file-observations scope path (policy SourceInspectionPolicy.))
+(def (yuanxu-build-bootstrap-file-observations (scope : :symbol) (path : :string) (policy SourceInspectionPolicy.))
   (call-with-input-file
    path
    (lambda (port)

@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: qualification-report
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -40,7 +44,7 @@ instantiate-protos
 #+end_src
 
 All three binding shape predicates are named
-=agentic-ai-lab.shape/procedure=.  The required capabilities are:
+=downstream-consumer.shape/procedure=.  The required capabilities are:
 
 #+begin_src text
 poo.prototype-composition

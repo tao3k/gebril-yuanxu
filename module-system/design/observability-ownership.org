@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -253,7 +257,7 @@ hand identifier as a self slot.  It does not capture a same-named constructor
 parameter.  The generated getters recurse and allocate until heap exhaustion.
 Constructors must first bind differently named lexical values, for example
 =policy-value=, and use =policy: policy-value=.  The reader-runtime
-=agentic-ai-lab-poo-slot-authoring-{datum,port,file}-observations= APIs inspect both
+=downstream-consumer-poo-slot-authoring-{datum,port,file}-observations= APIs inspect both
 =slot: initializer= and =(slot initializer)= spellings without expansion or
 evaluation. They reject the same slot identifier anywhere in its unquoted
 initializer, including nested forms such as =(reverse diagnostics)=. The
@@ -264,7 +268,7 @@ performance root is included because a cyclic fixture can otherwise turn a
 bounded scale gate into unbounded heap growth before its first receipt.
 
 Ordinary lexical bindings have a separate reader-runtime gate.  The
-=agentic-ai-lab-scheme-lexical-call-shadow-{datum,port,file}-observations= APIs find
+=downstream-consumer-scheme-lexical-call-shadow-{datum,port,file}-observations= APIs find
 function formals named =values= whose body later uses =(values ...)= as a call
 head.  This catches the argument-shadowing defect that replaced Scheme's
 multiple-value procedure with accumulator data, while leaving an ordinary
@@ -274,9 +278,9 @@ evaluates the inspected source.  The same module-system test applies this gate
 to every =src/**/*.ss= file.
 
 The killed =gxtest= investigation found the same defect in the parenthesized
-POO form used by =agentic-ai-lab-session-registry-receipt=: =(project-id project-id)=
+POO form used by =downstream-consumer-session-registry-receipt=: =(project-id project-id)=
 created a lazy self lookup.  Receipt construction appeared successful; reading
-=project-id= during =agentic-ai-lab-session-agent-graph->alist= recursed through POO's
+=project-id= during =downstream-consumer-session-agent-graph->alist= recursed through POO's
 slot hash until =hash-ensure-ref= or =make-vector= exhausted the heap.  The
 constructor now captures every input under a distinct =*-value= binding.
 
@@ -299,7 +303,7 @@ substitute for a full pinned build, parser qualification, or full-suite run.
 The original six-suite command completed on 2026-09-08 with 174 checks and exit
 code 0. After the memory slice and root-cause repairs landed, one source-first
 runtime test run with the declarative 1 GiB POO memory profile passed the observability framework,
-module-system authoring observation, loop-engine capability and runtime
+module-system authoring observation, example-control-loop capability and runtime
 manifest, session registry, and multi-agent session graph suites.  The runtime
 manifest case alone exercised 169 assertions.  The standalone demo produced:
 
@@ -314,6 +318,6 @@ observation
 
 Additional JSON Schema bridge and Funflow integration tests could not run in
 the current cached environment: importing =json-schema-emit.ss= failed to
-resolve =:agentic-ai-lab/src/contract/json-schema-emit-runtime=. The source exists,
-but its =.gerbil/lib/agentic-ai-lab/src/contract/json-schema-emit-runtime.ssi= was
+resolve =:downstream-consumer/src/contract/json-schema-emit-runtime=. The source exists,
+but its =.gerbil/lib/downstream-consumer/src/contract/json-schema-emit-runtime.ssi= was
 absent. Those two suites exited 42 during import and are not counted as passes.

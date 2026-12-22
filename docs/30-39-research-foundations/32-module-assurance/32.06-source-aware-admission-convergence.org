@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.06 Source-aware admission convergence
 #+language: en
 #+property: DOCUMENT_ID 32.06
-#+property: STATUS implemented-focused-qualification
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-focused-qualification
 #+date: [2026-10-18]
 
 * Status and question

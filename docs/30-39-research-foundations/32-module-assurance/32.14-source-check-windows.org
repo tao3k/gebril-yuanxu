@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.14 Source-check windows in real service admission
 #+language: en
 #+property: DOCUMENT_ID 32.14
-#+property: STATUS final-window-merge-rejected-by-counterexample
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE final-window-merge-rejected-by-counterexample
 #+date: [2026-10-18]
 
 * Qualification boundary

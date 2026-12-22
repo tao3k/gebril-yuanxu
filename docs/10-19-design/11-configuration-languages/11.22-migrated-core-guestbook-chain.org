@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,7 +9,8 @@
 #+property: DOCUMENT_ID 11.22
 #+date: [2026-10-16]
 #+filetags: :config-language:guestbook:module-system:feature-system:design:
-#+property: STATUS current-api-audit-and-design-no-implementation-no-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE current-api-audit-and-design-no-implementation-no-loader
 
 * Historical revision inspection
 
@@ -29,15 +34,15 @@ not an implemented renderer hidden behind a procedure name.
 
 * 1. Root init.ss: an existing source object, not a selection interpreter
 
-Actual product [[file:../../../../init.ss][root init.ss]]:
+Actual product =root init.ss=:
 
 #+begin_src scheme
 (import (only-in :clan/poo/object .def)
-        (only-in :agentic-ai-lab/modules/module-authoring/module-source-collection
-                 agentic-ai-lab-maintained-module-source))
+        (only-in :downstream-consumer/modules/module-authoring/module-source-collection
+                 downstream-consumer-maintained-module-source))
 (export AgenticAILabModules)
 
-(.def (AgenticAILabModules @ agentic-ai-lab-maintained-module-source))
+(.def (AgenticAILabModules @ downstream-consumer-maintained-module-source))
 #+end_src
 
 This declares a source collection. It neither enumerates files nor initializes
@@ -48,15 +53,15 @@ respect the declared location/root, not assume an extra namespace object layer.
 Directly reusable current consumer call:
 
 #+begin_src scheme
-(import (only-in :agentic-ai-lab/init AgenticAILabModules)
-        (only-in :agentic-ai-lab/modules/module-authoring/module-source-collection
+(import (only-in :downstream-consumer/init AgenticAILabModules)
+        (only-in :downstream-consumer/modules/module-authoring/module-source-collection
                  yuanxu-load-modules))
 
 (def ProductInterfaceSources
   (yuanxu-load-modules AgenticAILabModules))
 #+end_src
 
-Current [[file:../../../../modules/module-authoring/module-source-collection.ss][yuanxu-load-modules]] projects the collection's conventional interface.ss
+Current =yuanxu-load-modules= projects the collection's conventional interface.ss
 SourceRefs and validates directory naming. It enumerates the direct collection
 when asked for the collection. It does not return a linked module namespace,
 resolve root/user init policy, normalize disable, bind Guestbook or build anything.
@@ -105,7 +110,7 @@ The target Guestbook interface is maintained only in the
 [[file:11.23-source-ref-to-admitted-scope.org][canonical complete Guestbook chain]]. It supersedes this audit's earlier
 handwritten make-guestbook-module factory, imports and export. Role definitions
 remain in module 20; generated dependency injection replaces user assembly.
-The current :core imports and agentic-ai-lab- bindings printed in this audit describe
+The current :core imports and downstream-consumer- bindings printed in this audit describe
 actual implementation, not target naming. Do not copy them as the final Core API.
 
 Here Core means the selected Module's baseline. Schema compilation and Guestbook

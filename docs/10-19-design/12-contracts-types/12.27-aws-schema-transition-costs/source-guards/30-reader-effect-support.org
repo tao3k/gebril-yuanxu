@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: Reader Source Closure and Ambient Effect Support
 #+property: DOCUMENT_ID 12.27.43
 #+language: en
-#+property: STATUS capacity-open
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE capacity-open
 
 * Question and result boundary
 

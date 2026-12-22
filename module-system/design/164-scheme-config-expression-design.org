@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+title: Scheme Config Expression Design
-#+property: STATUS superseded-by-consolidated-design
+#+PROPERTY: STATUS superseded
+#+PROPERTY: STATUS_NOTE superseded-by-consolidated-design
 
 * Consolidated design
 

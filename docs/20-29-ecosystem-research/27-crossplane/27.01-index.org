@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: index
+:END:
 #+title: 27.01 Crossplane: Independent Research Map
 #+language: en
 #+property: DOCUMENT_ID 27.01
 #+date: [2026-10-17]
-#+property: STATUS primary-source-notes-case-reproduction-pending
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE primary-source-notes-case-reproduction-pending
 
 * Research scope
 

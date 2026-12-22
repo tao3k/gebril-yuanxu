@@ -31,7 +31,7 @@
     (yuanxu-json-schema-validation-diagnostic-metadata metadata))
   (projections))
 
-(def (yuanxu-json-schema-validation-diagnostic->alist diagnostic)
+(def (yuanxu-json-schema-validation-diagnostic->alist (diagnostic :~ yuanxu-json-schema-validation-diagnostic?))
   (list
    (cons 'severity
          (yuanxu-json-schema-validation-diagnostic-severity diagnostic))
@@ -48,7 +48,7 @@
    (cons 'metadata
          (yuanxu-json-schema-validation-diagnostic-metadata diagnostic))))
 
-(def (yuanxu-json-schema-missing-path-diagnostic path value contract)
+(def (yuanxu-json-schema-missing-path-diagnostic (path : :list) value contract)
   (make-yuanxu-json-schema-validation-diagnostic
    'error
    'missing-required-slot
@@ -59,7 +59,7 @@
    `((owner . json-schema-validate)
      (path . ,path))))
 
-(def (yuanxu-json-schema-invalid-path-diagnostic reason message path value
+(def (yuanxu-json-schema-invalid-path-diagnostic (reason : :symbol) (message : :string) (path : :list) value
                                                    contract)
   (make-yuanxu-json-schema-validation-diagnostic
    'error

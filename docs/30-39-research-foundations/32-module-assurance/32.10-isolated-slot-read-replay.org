@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.10 Isolated runtime cold-read recording and warm replay
 #+language: en
 #+property: DOCUMENT_ID 32.10
-#+property: STATUS isolated-runtime-qualified
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE isolated-runtime-qualified
 #+date: [2026-10-18]
 
 * Scope and source identity

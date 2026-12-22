@@ -48,12 +48,9 @@
 (def +feature-runtime-handoff-manifest-kind+
   'yuanxu.feature-runtime-handoff-manifest.v1)
 
-;; : (-> Alist POOObject)
-;; : (-> Symbol Symbol Symbol Symbol Symbol Integer Symbol PooFeatureRuntimeHandoff)
-(def (feature-runtime-handoff-value
-      kind handoff-id adapter-requirement-id projection-request-id
-      contract-id contract-version schema-id)
-  (object<-alist
+(def (feature-runtime-handoff-value kind handoff-id adapter-requirement-id projection-request-id contract-id contract-version schema-id)
+  (using (kind : :symbol)
+    (object<-alist
    `((kind . ,kind)
      (schema-version . 1)
      (handoff-id . ,handoff-id)
@@ -61,22 +58,23 @@
      (projection-request-id . ,projection-request-id)
      (contract-id . ,contract-id)
      (contract-version . ,contract-version)
-     (projection-schema-id . ,schema-id))))
+     (projection-schema-id . ,schema-id)))))
 
-;; : (-> Object Symbol Boolean)
 (def (feature-runtime-handoff-kind? value expected-kind)
-  (with-catch
-   (lambda (_failure) #f)
-   (lambda ()
-     (and (object? value)
-          (eq? (.ref value 'kind) expected-kind)
-          (.ref value 'handoff-id)
-          (.ref value 'adapter-requirement-id)
-          (.ref value 'projection-request-id)
-          (.ref value 'contract-id)
-          (.ref value 'contract-version)
-          (.ref value 'projection-schema-id)
-          #t))))
+  (using (expected-kind : :symbol)
+    (if (with-catch
+       (lambda (_failure) #f)
+       (lambda ()
+         (and (object? value)
+              (eq? (.ref value 'kind) expected-kind)
+              (.ref value 'handoff-id)
+              (.ref value 'adapter-requirement-id)
+              (.ref value 'projection-request-id)
+              (.ref value 'contract-id)
+              (.ref value 'contract-version)
+              (.ref value 'projection-schema-id)
+              #t)))
+    #t #f)))
 
 ;; define-feature-runtime-handoff-family
 ;;   : (-> Syntax Syntax)
@@ -104,7 +102,7 @@
         contract-id
         contract-version
         schema-id))
-     (def (predicate value)
+     (def (predicate value) => :boolean
        (feature-runtime-handoff-kind? value kind-constant)))))
 
 (define-feature-runtime-handoff-family
@@ -122,26 +120,25 @@
   feature-evidence-obligation
   feature-evidence-obligation?)
 
-;; : (-> Object Boolean)
-(def (feature-runtime-handoff? value)
-  (or (feature-runtime-bundle-handoff? value)
-      (feature-cedar-input-handoff? value)
-      (feature-evidence-obligation? value)))
+(def (feature-runtime-handoff? value) => :boolean
+  (if (or (feature-runtime-bundle-handoff? value)
+          (feature-cedar-input-handoff? value)
+          (feature-evidence-obligation? value))
+    #t #f))
 
-;; : (-> Symbol Symbol Object Object Object Alist)
-(def (feature-runtime-handoff-diagnostic
-      code channel subject expected observed)
-  (object<-alist
+(def (feature-runtime-handoff-diagnostic code channel subject expected observed)
+  (using ((code : :symbol) (channel : :symbol))
+    (object<-alist
    `((kind . yuanxu.feature-runtime-handoff-diagnostic.v1)
      (code . ,code)
      (channel . ,channel)
      (subject . ,subject)
      (expected . ,expected)
-     (observed . ,observed))))
+     (observed . ,observed)))))
 
-;; : (-> [Object] [Alist])
 (def (feature-runtime-handoff-invalid-diagnostics handoffs)
-  (filter-map
+  (using (handoffs : :list)
+    (filter-map
    (lambda (handoff)
      (and (not (feature-runtime-handoff? handoff))
           (feature-runtime-handoff-diagnostic
@@ -150,17 +147,17 @@
            handoff
            'poo-feature-runtime-handoff
            handoff)))
-   handoffs))
+   handoffs)))
 
-;; : (-> [Object] [PooFeatureRuntimeHandoff])
 (def (feature-runtime-handoff-valid-values handoffs)
-  (filter-map
+  (using (handoffs : :list)
+    (filter-map
    (lambda (handoff) (and (feature-runtime-handoff? handoff) handoff))
-   handoffs))
+   handoffs)))
 
-;; : (-> [PooFeatureRuntimeHandoff] [Alist])
 (def (feature-runtime-handoff-duplicate-diagnostics handoffs)
-  (let ((seen (make-hash-table))
+  (using (handoffs : :list)
+    (let ((seen (make-hash-table))
         (duplicates (make-hash-table)))
     (reverse
      (fold
@@ -182,18 +179,17 @@
             (hash-put! seen handoff-id #t)
             diagnostics))))
       '()
-      handoffs))))
+      handoffs)))))
 
-;; : (-> [POOObject] Symbol HashTable)
-(def (feature-runtime-handoff-index values id-slot)
-  (let (index (make-hash-table))
+(def (feature-runtime-handoff-index items id-slot)
+  (using ((items : :list) (id-slot : :symbol))
+    (let (index (make-hash-table))
     (for-each
      (lambda (value) (hash-put! index (.ref value id-slot) value))
-     values)
-    index))
+     items)
+    index)))
 
-;; : (-> Symbol [PooFeatureRuntimeHandoff] PooFeatureRuntimeHandoffManifest)
-(def (feature-runtime-handoff-manifest manifest-id handoffs)
+(def (feature-runtime-handoff-manifest (manifest-id : :symbol) (handoffs : :list))
   (let* ((valid-handoffs
           (feature-runtime-handoff-valid-values handoffs))
          (diagnostics
@@ -215,16 +211,15 @@
        (status . ,(if accepted? 'ready 'rejected))
        (diagnostics . ,diagnostics)))))
 
-;; : (-> Object Boolean)
-(def (feature-runtime-handoff-manifest? value)
-  (with-catch
-   (lambda (_failure) #f)
-   (lambda ()
-     (and (object? value)
-          (eq? (.ref value 'kind)
-               +feature-runtime-handoff-manifest-kind+)))))
+(def (feature-runtime-handoff-manifest? value) => :boolean
+  (if (with-catch
+       (lambda (_failure) #f)
+       (lambda ()
+         (and (object? value)
+              (eq? (.ref value 'kind)
+                   +feature-runtime-handoff-manifest-kind+))))
+    #t #f))
 
-;; : (-> PooFeatureRuntimeHandoffManifest Symbol MaybeFeatureRuntimeHandoff)
 (def (feature-runtime-handoff-manifest-ref manifest handoff-id)
   (and (feature-runtime-handoff-manifest? manifest)
        (.ref manifest 'accepted?)
@@ -237,7 +232,6 @@
     manifest
     (error "feature runtime handoff manifest rejected" manifest)))
 
-;; : (-> PooFeatureRuntimeHandoffManifest Symbol PooFeatureRuntimeHandoff)
 (def (require-feature-runtime-handoff-manifest-ref manifest handoff-id)
   (or (feature-runtime-handoff-manifest-ref manifest handoff-id)
       (error "feature runtime handoff is not declared"
@@ -264,41 +258,43 @@
     (list #f 'feature-runtime-handoff-manifest-rejected))
    (else (list #t #f))))
 
-;; : (-> PooFeatureRuntimeHandoff PooFeatureAdapterBinding Boolean)
 (def (feature-runtime-handoff-contract-matches? handoff adapter-binding)
-  (and (equal? (.ref handoff 'contract-id)
-               (.ref adapter-binding 'contract-id))
-       (equal? (.ref handoff 'contract-version)
-               (.ref adapter-binding 'contract-version))))
+  (using ((handoff :~ object?) (adapter-binding :~ object?))
+    (if (and (equal? (.ref handoff 'contract-id)
+                   (.ref adapter-binding 'contract-id))
+           (equal? (.ref handoff 'contract-version)
+                   (.ref adapter-binding 'contract-version)))
+    #t #f)))
 
-;; : (-> PooFeatureRuntimeHandoff PooFeatureProjectionBinding Boolean)
 (def (feature-runtime-handoff-schema-matches? handoff projection-binding)
-  (equal? (.ref handoff 'projection-schema-id)
-          (.ref projection-binding 'schema-id)))
+  (using ((handoff :~ object?) (projection-binding :~ object?))
+    (if (equal? (.ref handoff 'projection-schema-id)
+              (.ref projection-binding 'schema-id))
+    #t #f)))
 
-;; : (-> PooFeatureRuntimeHandoff MaybeFeatureAdapterBinding MaybeAlist)
 (def (missing-handoff-adapter-diagnostic handoff adapter-binding)
-  (and (not adapter-binding)
+  (using (handoff :~ object?)
+    (and (not adapter-binding)
        (feature-runtime-handoff-diagnostic
         'missing-handoff-adapter-requirement
         (.ref handoff 'kind)
         (.ref handoff 'handoff-id)
         (.ref handoff 'adapter-requirement-id)
-        #f)))
+        #f))))
 
-;; : (-> PooFeatureRuntimeHandoff MaybeFeatureProjectionBinding MaybeAlist)
 (def (missing-handoff-projection-diagnostic handoff projection-binding)
-  (and (not projection-binding)
+  (using (handoff :~ object?)
+    (and (not projection-binding)
        (feature-runtime-handoff-diagnostic
         'missing-handoff-projection-request
         (.ref handoff 'kind)
         (.ref handoff 'handoff-id)
         (.ref handoff 'projection-request-id)
-        #f)))
+        #f))))
 
-;; : (-> PooFeatureRuntimeHandoff MaybeFeatureAdapterBinding MaybeAlist)
 (def (handoff-contract-mismatch-diagnostic handoff adapter-binding)
-  (and adapter-binding
+  (using (handoff :~ object?)
+    (and adapter-binding
        (not (feature-runtime-handoff-contract-matches?
              handoff adapter-binding))
        (feature-runtime-handoff-diagnostic
@@ -306,11 +302,11 @@
         (.ref handoff 'kind)
         (.ref handoff 'handoff-id)
         handoff
-        adapter-binding)))
+        adapter-binding))))
 
-;; : (-> PooFeatureRuntimeHandoff MaybeFeatureProjectionBinding MaybeAlist)
 (def (handoff-schema-mismatch-diagnostic handoff projection-binding)
-  (and projection-binding
+  (using (handoff :~ object?)
+    (and projection-binding
        (not (feature-runtime-handoff-schema-matches?
              handoff projection-binding))
        (feature-runtime-handoff-diagnostic
@@ -318,23 +314,21 @@
         (.ref handoff 'kind)
         (.ref handoff 'handoff-id)
         (.ref handoff 'projection-schema-id)
-        (.ref projection-binding 'schema-id))))
+        (.ref projection-binding 'schema-id)))))
 
-;; : (-> PooFeatureRuntimeHandoff MaybeFeatureAdapterBinding MaybeFeatureProjectionBinding [Alist])
-(def (feature-one-runtime-handoff-diagnostics
-      handoff adapter-binding projection-binding)
-  (filter-map
+(def (feature-one-runtime-handoff-diagnostics handoff adapter-binding projection-binding)
+  (using (handoff :~ object?)
+    (filter-map
    identity
    (list
     (missing-handoff-adapter-diagnostic handoff adapter-binding)
     (missing-handoff-projection-diagnostic handoff projection-binding)
     (handoff-contract-mismatch-diagnostic handoff adapter-binding)
-    (handoff-schema-mismatch-diagnostic handoff projection-binding))))
+    (handoff-schema-mismatch-diagnostic handoff projection-binding)))))
 
-;; : (-> PooFeatureRuntimeHandoff PooFeatureAdapterBinding PooFeatureProjectionBinding PooFeatureResolvedRuntimeHandoff)
-(def (feature-resolved-runtime-handoff
-      handoff adapter-binding projection-binding)
-  (object<-alist
+(def (feature-resolved-runtime-handoff handoff adapter-binding projection-binding)
+  (using ((handoff :~ object?) (adapter-binding :~ object?) (projection-binding :~ object?))
+    (object<-alist
    `((kind . yuanxu.feature-resolved-runtime-handoff.v1)
      (handoff-kind . ,(.ref handoff 'kind))
      (handoff-id . ,(.ref handoff 'handoff-id))
@@ -344,11 +338,11 @@
      (provider-module-id . ,(.ref adapter-binding 'provider-module-id))
      (contract-id . ,(.ref adapter-binding 'contract-id))
      (contract-version . ,(.ref adapter-binding 'contract-version))
-     (projection-schema-id . ,(.ref projection-binding 'schema-id)))))
+     (projection-schema-id . ,(.ref projection-binding 'schema-id))))))
 
-;; : (-> PooFeatureAdapterProjectionBinding PooFeatureRuntimeHandoffManifest List)
 (def (feature-resolve-runtime-handoffs binding manifest)
-  (let ((adapter-index
+  (using ((binding :~ object?) (manifest :~ object?))
+    (let ((adapter-index
          (feature-runtime-handoff-index
           (.ref binding 'adapter-bindings) 'requirement-id))
         (projection-index
@@ -382,7 +376,7 @@
                   diagnostics))))
            (list '() '())
            (.ref manifest 'handoffs)))
-      (list (reverse (car state)) (reverse (cadr state))))))
+      (list (reverse (car state)) (reverse (cadr state)))))))
 
 ;; : (-> PooFeatureAdapterProjectionBinding PooFeatureRuntimeHandoffManifest PooFeatureRuntimeHandoffPlan)
 (def (feature-runtime-handoff-plan binding manifest)
@@ -431,8 +425,7 @@
            (status . ,(if accepted? 'ready 'rejected))
            (diagnostics . ,diagnostics)))))))
 
-;; : (-> PooFeatureRuntimeHandoffPlan PooFeatureRuntimeHandoffPlan)
-(def (require-feature-runtime-handoff-plan plan)
+(def (require-feature-runtime-handoff-plan (plan :~ object?))
   (if (.ref plan 'accepted?)
     plan
     (error "feature runtime handoff plan rejected"

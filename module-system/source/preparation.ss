@@ -11,9 +11,9 @@
         (only-in :clan/poo/object .o .ref .ref/cached .slot? object? object-protocol
                  object-instantiated? object-precedence-ready? object-construction-current?
                  require-object-instance-route!)
-        (only-in :clan/poo/slot-observation without-observation)
-        (only-in :clan/poo/read-projection owned-read-function-scope?)
-        (only-in :clan/poo/read-route require-read-route!)
+        (only-in :clan/poo/object/slot-observation without-observation)
+        (only-in :clan/poo/object/read-projection owned-read-function-scope?)
+        (only-in :clan/poo/object/read-route require-read-route!)
         (only-in :tao3k/yuanxu/module-system/source/deferred-declaration module-deferred-role-exports)
         (only-in :tao3k/yuanxu/module-system/source/role-forms module-publication-role-imports module-interface-form? module-role-file
                  module-build-role-kind)
@@ -21,6 +21,8 @@
         (only-in :tao3k/yuanxu/module-system/bootstrap/body-inclusion include-module-body)
         (only-in :tao3k/yuanxu/module-system/source/config-prelude)
         (only-in :tao3k/yuanxu/module-system/source/module-prelude)
+        (only-in :tao3k/yuanxu/module-system/source/role-preludes
+                 yuanxu-active-role-preludes yuanxu-role-prelude-for-role yuanxu-role-prelude-for-file)
         (only-in :std/list/list find)
         (only-in :std/io/tempfile call-with-temporary-directory make-temporary-file-name)
         (only-in :gerbil/runtime/gambit current-readtable)
@@ -31,11 +33,17 @@
                  module-context? module-context-path prelude-context? prelude-context-path)
         (only-in :gerbil/expander/module __module-registry)
         (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module build-module-dependencies)
+        (only-in :tao3k/yuanxu/module-system/source/module-scan
+                 module-source-unit? module-source-unit-text
+                 module-source-unit-resolved-prelude module-source-unit-identity
+                 module-source-unit-namespace module-source-unit-header-free?
+                 scan-module-source-header)
         :tao3k/yuanxu/module-system/source/objects
         :tao3k/yuanxu/module-system/source/admission)
 (export build-target-name module-source-package-prefix module-source-package-info
         yuanxu-prepare-module-publication yuanxu-write-module-publication
-        yuanxu-prepare-module-build-source yuanxu-prepare-module-tool-source
+        yuanxu-prepare-module-build-source yuanxu-prepare-module-build-source/unit
+        yuanxu-prepare-module-tool-source
         yuanxu-prepare-module-retained-source
         yuanxu-prepare-module-private-source call-with-module-compiler-inputs
         call-with-module-compiler-input-bindings module-compiler-init-forms module-compiler-source-input
@@ -46,40 +54,43 @@
 (def compiler-source-inputs (make-parameter #f))
 (defstruct compiler-input (value state owner entry) final: #t)
 (def (compiler-source-ref inputs key)
-  (let (row (and inputs (hash-get inputs key)))
-    (and row (compiler-input-value row))))
-(def (module-compiler-source-owner? owner path)
+  (using (key : :string)
+    (let (row (and inputs (hash-get inputs key)))
+    (and row (compiler-input-value row)))))
+(def (module-compiler-source-owner? owner (path : :string)) => :boolean
   ;; Inherited producer functions cannot transfer their parent's authority to a
   ;; derived Graph. This is receiver identity, not a namespace or purity flag.
   (let (inputs (compiler-source-inputs))
-    (or (not inputs)
-        (begin
-          (require-read-route! 'compiler-source inputs #f)
-          (let (row (hash-get inputs (path-normalize path)))
-            (and row (eq? owner (compiler-input-owner row))))))))
-(def (module-compiler-source-input-compatible? path checker)
+    (if (or (not inputs)
+            (begin
+              (require-read-route! 'compiler-source inputs #f)
+              (let (row (hash-get inputs (path-normalize path)))
+                (and row (eq? owner (compiler-input-owner row))))))
+      #t #f)))
+(def (module-compiler-source-input-compatible? (path : :string) checker) => :boolean
   ;; Inspect the existing selected index. Another closure needs its OWN actual
   ;; constructor association from the projection owner, never a user slot flag.
-  (with-catch (lambda (_unsupported) #f)
-    (lambda ()
-      (without-observation
+  (if (with-catch (lambda (_unsupported) #f)
         (lambda ()
-          (def inputs (compiler-source-inputs))
-          (when inputs (require-read-route! 'compiler-source inputs #f))
-          (def row (and inputs (hash-get inputs (path-normalize (path-expand path)))))
-          (def input (and row (compiler-input-value row)))
-          (or (not input)
-              (and (object-precedence-ready? input)
-                   (not (object-protocol input)) (object-instantiated? input)
-                   (begin
-                     (require-object-instance-route! input 'compiler-source)
-                     (let ((actual (.ref/cached input 'admit-current (lambda () #f)))
-                           (identity (.ref/cached input 'compiler-identity (lambda () #f))))
-                       (and (symbol? identity)
-                            (or (eq? checker actual)
-                                (and (compiler-input-state row)
-                                     ((compiler-input-state row) input actual identity)))))))))))))
-(def (module-source-input-state value checker ready?)
+          (without-observation
+            (lambda ()
+              (def inputs (compiler-source-inputs))
+              (when inputs (require-read-route! 'compiler-source inputs #f))
+              (def row (and inputs (hash-get inputs (path-normalize (path-expand path)))))
+              (def input (and row (compiler-input-value row)))
+              (or (not input)
+                  (and (object-precedence-ready? input)
+                       (not (object-protocol input)) (object-instantiated? input)
+                       (begin
+                         (require-object-instance-route! input 'compiler-source)
+                         (let ((actual (.ref/cached input 'admit-current (lambda () #f)))
+                               (identity (.ref/cached input 'compiler-identity (lambda () #f))))
+                           (and (symbol? identity)
+                                (or (eq? checker actual)
+                                    (and (compiler-input-state row)
+                                         ((compiler-input-state row) input actual identity))))))))))))
+    #t #f))
+(def (module-source-input-state (value :~ object?) checker ready?)
   ;; Called at the actual constructor/derived-copy boundary. This binds state,
   ;; not a successful byte check. Compiler-owner indices retain the association.
   (and checker (object-construction-current?)
@@ -93,16 +104,19 @@
 (def (compiler-frame-paths entries)
   ;; Module roles and the init publication are compiler-owned entries, not
   ;; basename guesses or caller strategy flags. One inventory routes/writes both.
-  (def roles (make-hash-table))
+  (using (entries : :list)
+    (def roles (make-hash-table))
   (def languages (make-hash-table))
   (def (native-language? input)
-    (and (.slot? input 'package-root)
-         (let (root (.ref input 'package-root))
-           (and root
-                (begin
-                  (unless (hash-key? languages root)
-                    (hash-put! languages root (package-prelude-identity root)))
-                  (eq? (.ref input 'compiler-identity) (hash-get languages root)))))))
+    (using (input :~ object?)
+      (if (and (.slot? input 'package-root)
+             (let (root (.ref input 'package-root))
+               (and root
+                    (begin
+                      (unless (hash-key? languages root)
+                        (hash-put! languages root (package-prelude-identity root)))
+                      (eq? (.ref input 'compiler-identity) (hash-get languages root))))))
+      #t #f)))
   (for-each
     (lambda (entry)
       (def input (.ref entry 'input))
@@ -115,8 +129,8 @@
         (when (.slot? input 'role-sources)
           (for-each (lambda (path) (hash-put! roles (path-normalize path) #t))
             (.ref input 'role-sources))))) entries)
-  roles)
-(def (module-compiler-source-input path)
+  roles))
+(def (module-compiler-source-input (path : :string))
   (let* ((inputs (compiler-source-inputs))
          (input (compiler-source-ref inputs (path-normalize (path-expand path)))))
     (and input (begin
@@ -126,7 +140,7 @@
 
 ;; The native expander can consume an already-issued init projection from the
 ;; existing extent-owned compiler association. No second Graph or input catalog.
-(def (module-compiler-init-forms path)
+(def (module-compiler-init-forms (path : :string))
   (def inputs (compiler-source-inputs))
   (when inputs (require-read-route! 'compiler-source inputs #f))
   (def row (and inputs (hash-get inputs (path-normalize (path-expand path)))))
@@ -134,56 +148,61 @@
        (.ref (module-compiler-source-input path) 'compiler-forms)))
 
 (def (source-metadata source key)
-  (let (entry (assq key (yuanxu-module-source-ref-metadata source)))
-    (and entry (cdr entry))))
+  (using ((source :~ yuanxu-module-source-ref?) (key : :symbol))
+    (let (entry (assq key (yuanxu-module-source-ref-metadata source)))
+    (and entry (cdr entry)))))
 (def (module-compiler-identity path)
-  (module-source-observe read-module-compiler-identity path))
-(def (default-role-prelude? prelude)
+  (using (path : :string)
+    (module-source-observe read-module-compiler-identity path)))
+(def (default-role-prelude? prelude) => :boolean
   ;; core-read-module/sexp has already resolved runtime prelude references. Do
   ;; not compare its result to the spelling originally written in gerbil.pkg.
-  (cond
-    ((not prelude) #t)
-    ((or (module-context? prelude) (prelude-context? prelude))
-     (memq (expander-context-id prelude) '(gerbil/core tao3k/yuanxu/prelude)))
-    ((string? prelude)
-     (ormap (lambda (identity)
-              (with-catch (lambda (_missing) #f)
-                (lambda () (equal? prelude (core-resolve-library-module-path identity)))))
-       '(:gerbil/core :tao3k/yuanxu/prelude)))
-    (else (memq (syntax->datum prelude) '(:gerbil/core :tao3k/yuanxu/prelude)))))
-(def (read-module-compiler-identity path (text #f) (classify-role? #t))
-  ;; Runtime package/header resolution, without core-import-module or expansion.
-  (when (current-module-source-observer)
-    ((current-module-source-observer) 'compiler-identity-reads 1))
-  (let-values (((prelude identity namespace body) (core-read-module/sexp path)))
-    ;; Do not return the read syntax. Interpreted slot closures retain their
-    ;; lexical frame, including unused sibling bindings, until their owner dies.
-    (list (cond ((module-context? prelude) (module-context-path prelude))
-                ((prelude-context? prelude) (prelude-context-path prelude))
-                (else prelude))
-          identity namespace
-          (or (not text)
-              ;; The runtime reader has already resolved and checked the entire
-              ;; module. Inclusion only needs to know whether it stripped a
-              ;; leading header, not convert and parse the whole body again.
-              (call-with-input-string text
-                (lambda (port)
-                  (not (memq (read port) '(prelude: namespace: package:))))))
-          (and classify-role?
-               (module-source-measure-operation 'reader-role-prelude
-                 (lambda () (default-role-prelude? prelude)))))))
+  (if (cond
+        ((not prelude) #t)
+        ((or (module-context? prelude) (prelude-context? prelude))
+         (memq (expander-context-id prelude) '(gerbil/core tao3k/yuanxu/prelude)))
+        ((string? prelude)
+         (ormap (lambda (identity)
+                  (with-catch (lambda (_missing) #f)
+                    (lambda () (equal? prelude (core-resolve-library-module-path identity)))))
+           '(:gerbil/core :tao3k/yuanxu/prelude)))
+        (else (memq (syntax->datum prelude) '(:gerbil/core :tao3k/yuanxu/prelude))))
+    #t #f))
+(def (role-basename? path) => :boolean
+  (if (member (path-strip-directory path)
+              '("types.ss" "objects.ss" "func.ss" "syntax.ss" "config.ss" "build.ss"))
+    #t #f))
+(def (read-module-compiler-identity path (text #f) (classify-role? #t) (prelude-cache #f))
+  ;; Fast header-only resolution via unified `module-scan.ss` (zero full-body
+  ;; `#<AST locat>` parse unless non-standard header/reader syntax triggers fallback).
+  (using (path : :string)
+    (when (current-module-source-observer)
+      ((current-module-source-observer) 'compiler-identity-reads 1))
+    (let-values (((prelude identity namespace header-free? _raw-pre)
+                  (scan-module-source-header path text
+                    read-source: module-source-read
+                    prelude-cache: prelude-cache)))
+      (list prelude identity namespace
+            (or (not text) header-free?)
+            (and classify-role?
+                 (or (not (string? path)) (role-basename? path)
+                     (string=? (path-strip-directory path) "interface.ss"))
+                 (module-source-measure-operation 'reader-role-prelude
+                   (lambda () (default-role-prelude? prelude))))))))
 (def (source-prelude-path prelude)
   (and (string? prelude) (string=? (path-extension prelude) ".ss") prelude))
 ;; Captured from the official expander lookup at preparation, never a second
 ;; package resolver/cache. Public source-inputs remain path/byte pairs.
-(defstruct package-source (path text expected cached) final: #t)
+(defstruct package-source (path dir text bytes expected cached) final: #t)
 (def (package-source-inputs entries)
-  (map (lambda (entry) (cons (package-source-path entry) (package-source-text entry))) entries))
+  (using (entries : :list)
+    (map (lambda (entry) (cons (package-source-path entry) (package-source-text entry))) entries)))
 (def (package-source-snapshot path)
   ;; Observe the runtime reader's ancestor lookup, not a second package resolver.
   ;; Negative entries matter when a closer gerbil.pkg is added later.
-  (package-directory-snapshot (path-directory path)))
-(def (module-source-package-info directory)
+  (using (path : :string)
+    (package-directory-snapshot (path-directory path))))
+(def (module-source-package-info (directory : :string))
   (def entries (package-directory-snapshot directory))
   (unless (package-snapshot-current? entries)
     (error "Gerbil package inputs changed" directory))
@@ -194,7 +213,7 @@
              (list (path-directory (package-source-path entry))
                    (package-source-cached entry) (package-source-text entry))
              (find-owner (cdr remaining)))))))
-(def (module-source-package-prefix directory)
+(def (module-source-package-prefix (directory : :string))
   ;; Reuse Gerbil's ancestor/package namespace and the existing source snapshot.
   ;; No Module is imported or evaluated, and no directory is enumerated.
   (def path (path-expand "interface.ss" directory))
@@ -208,72 +227,90 @@
 (def (package-directory-snapshot directory)
   ;; This is immutable preparation data. Only an enclosing source observation
   ;; window may share it. The open observer route retains each original read.
-  (if (current-module-source-observer)
+  (using (directory : :string)
+    (if (current-module-source-observer)
     (read-package-directory-snapshot directory)
-    (module-source-observe read-package-directory-snapshot directory)))
+    (module-source-observe read-package-directory-snapshot directory))))
 (def (read-package-directory-snapshot directory)
-  (let (file (path-expand "gerbil.pkg" directory))
+  (using (directory : :string)
+    (let (file (path-expand "gerbil.pkg" directory))
     (if (module-source-type file)
       (let* ((text (module-source-read file))
+             (bytes (module-source-expected-bytes file text))
              (datum (call-with-input-string text read))
              (expected (if (eof-object? datum) '() datum))
              (cached (core-library-package-plist directory #t)))
         (unless (equal? expected cached)
           (error "runtime package metadata cache is stale; use a fresh compiler context" file))
-        (list (make-package-source file text expected cached)))
-      (let* ((entry (make-package-source file #f #f #f))
+        (list (make-package-source file directory text bytes expected cached)))
+      (let* ((entry (make-package-source file directory #f #f #f #f))
              (trimmed (path-strip-trailing-directory-separator directory)))
         (cons entry
           (if (or (string-empty? trimmed) (string=? directory trimmed))
             '()
-            (package-directory-snapshot (path-directory trimmed))))))))
+            (package-directory-snapshot (path-directory trimmed)))))))))
 (def (package-snapshot-current? entries)
-  (module-source-observe check-package-snapshot-current? entries))
+  (using (entries : :list)
+    (if (module-source-observe check-package-snapshot-current? entries) #t #f)))
 (def (check-package-snapshot-current? entries)
   ;; Sibling sources have different negative ancestor lists but share the same
   ;; positive gerbil.pkg entry. Reuse its pure byte/Gerbil-identity check inside
   ;; the EXISTING read window; do not reparse it once per source guard.
-  (andmap (lambda (entry) (module-source-observe check-package-entry-current? entry)) entries))
+  (using (entries : :list)
+    (if (andmap (lambda (entry) (module-source-observe check-package-entry-current? entry)) entries) #t #f)))
 (def (check-package-entry-current? entry)
-  (def path (package-source-path entry))
-  (if (package-source-text entry)
-    (and (eq? (module-source-type path) 'regular)
-         (equal? (package-source-text entry) (module-source-read path))
-         (equal? (package-source-expected entry)
-                 (core-library-package-plist (path-directory path) #t)))
-    (not (module-source-type path))))
+  (using (entry : package-source)
+    (def path (package-source-path entry))
+    (def text (package-source-text entry))
+    (if (if text
+          (and (module-source-text-current? path text (package-source-bytes entry))
+               (let* ((dir (package-source-dir entry))
+                      (live (hash-get __module-pkg-cache dir))
+                      (expected (package-source-expected entry)))
+                 (if (and (eq? live (package-source-cached entry))
+                          (not (current-module-source-observer)))
+                   (equal? expected live)
+                   (equal? expected (core-library-package-plist dir #t)))))
+          (not (module-source-type path)))
+      #t #f)))
 (def (package-sources-read-only? entries)
   ;; Read ONLY the installed expander's existing cache. A cold/replaced entry
   ;; falls back before the shared interval; never call its file reader here.
-  (require-read-route! 'compiler-package __module-pkg-cache #f)
-  (andmap (lambda (entry)
-    (or (not (package-source-text entry))
-        (let (value (hash-get __module-pkg-cache (path-directory (package-source-path entry))))
-          (and (eq? value (package-source-cached entry))
-               (source-datum? (package-source-expected entry))
-               (equal? value (package-source-expected entry)))))) entries))
+  (using (entries : :list)
+    (require-read-route! 'compiler-package __module-pkg-cache #f)
+  (if (andmap (lambda (entry)
+        (or (not (package-source-text entry))
+            (let (value (hash-get __module-pkg-cache (path-directory (package-source-path entry))))
+              (and (eq? value (package-source-cached entry))
+                   (source-datum? (package-source-expected entry))
+                   (equal? value (package-source-expected entry)))))) entries)
+    #t #f)))
 ;; Native write on these data cannot dispatch a user object's printer. Cycles
 ;; and opaque objects use the original writer behind the callback boundary.
 (def (source-datum? value (ancestors '()))
-  (cond
-    ((or (null? value) (boolean? value) (number? value) (char? value)
-         (string? value) (symbol? value) (keyword? value)) #t)
-    ((memq value ancestors) #f)
-    ((pair? value)
-     (let (next (cons value ancestors))
-       (and (source-datum? (car value) next) (source-datum? (cdr value) next))))
-    ((vector? value)
-     (let (next (cons value ancestors))
-       (andmap (lambda (item) (source-datum? item next)) (vector->list value))))
-    (else #f)))
+  (using (ancestors :- :list)
+    (if (cond
+        ((or (null? value) (boolean? value) (number? value) (char? value)
+             (string? value) (symbol? value) (keyword? value)) #t)
+        ((memq value ancestors) #f)
+        ((pair? value)
+         (let (next (cons value ancestors))
+           (and (source-datum? (car value) next) (source-datum? (cdr value) next))))
+        ((vector? value)
+         (let (next (cons value ancestors))
+           (andmap (lambda (item) (source-datum? item next)) (vector->list value))))
+        (else #f))
+    #t #f)))
 (def (write-source-datum value port)
-  (if (source-datum? value) (write value port)
-      (call-with-module-source-callback (lambda () (write value port)))))
+  (using (port : :port)
+    (if (source-datum? value) (write value port)
+      (call-with-module-source-callback (lambda () (write value port))))))
 
 ;; The binding check and the closed role classifier consume the same private
 ;; datums. No datum is passed to the native reader or an author callback.
 (def (publication-source-declaration path forms)
-  (let (declarations (filter (lambda (form) (and (pair? form) (eq? (car form) '.def))) forms))
+  (using ((path : :string) (forms : :list))
+    (let (declarations (filter (lambda (form) (and (pair? form) (eq? (car form) '.def))) forms))
     (unless (and (= (length declarations) 1)
                  (andmap (cut module-interface-form? <> forms) forms))
       (error "interface.ss must contain one Module .def with optional imports and local re-exports" path))
@@ -284,7 +321,7 @@
               (and (pair? fields) (pair? (cdr fields))
                    (match (cadr fields)
                      (['quote (? list? _names)] #t)
-                     (else #f)))))))
+                     (else #f))))))))
 
 (def (yuanxu-prepare-module-publication source-value
                                           style-policy: (policy yuanxu-default-module-style-policy)
@@ -327,10 +364,20 @@
                (module-source-measure-operation 'reader-interface-datums
                  (lambda () (call-with-input-string interface-text read-all))))
              (package-sources (package-source-snapshot path))
-             (compiler-info (module-compiler-identity path))
+             (compiler-info
+               (if (current-module-source-observer)
+                 (module-compiler-identity path)
+                 (read-module-compiler-identity path interface-text)))
              (prelude-inputs
               (let (prelude (source-prelude-path (car compiler-info)))
                 (if prelude (list (cons prelude (module-source-read prelude))) '())))
+             (role-checks
+               (map (lambda (role)
+                      (let* ((file (path-expand (module-role-file role) root))
+                             (expected (hash-get texts file))
+                             (bytes (and expected (module-source-expected-bytes file expected))))
+                        (vector file expected bytes)))
+                    yuanxu-module-allowed-entrypoint-roles))
              (id-text (symbol->string (cadr compiler-info)))
              (suffix "/interface")
              (imports (module-publication-role-imports root (cut hash-key? texts <>)))
@@ -346,20 +393,22 @@
         (unless (and (symbol? name) (string-suffix? suffix id-text))
           (error "invalid Module binding or runtime compiler identity" path name compiler-info))
         (def (check-source!)
-          (module-source-admit-current! prelude-inputs "stale Module prelude source")
+          (unless (null? prelude-inputs)
+            (module-source-admit-current! prelude-inputs "stale Module prelude source"))
           ;; Unchanged role/header bytes plus runtime package lookup determine
           ;; identity; do not parse interface.ss again on every guard.
           (unless (package-snapshot-current? package-sources)
             (error "stale prepared Module publication" owner path))
           (for-each
-            (lambda (role)
-              (let* ((file (path-expand (module-role-file role) root))
-                     (expected (hash-get texts file)))
+            (lambda (row)
+              (let ((file (vector-ref row 0))
+                    (expected (vector-ref row 1))
+                    (expected-bytes (vector-ref row 2)))
                 (unless (if expected
-                          (equal? expected (module-source-read file))
+                          (module-source-text-current? file expected expected-bytes require-regular?: #t)
                           (not (module-source-type file)))
                   (error "stale prepared Module publication" owner path file))))
-            yuanxu-module-allowed-entrypoint-roles))
+            role-checks))
         ;; The native no-context route is the source checker itself, not a
         ;; wrapper annotated as pure. Open contexts retain both actual calls.
         (def current!
@@ -388,7 +437,8 @@
                                 (unless (memq role private-import-roles)
                                   (set! private-import-roles (cons role private-import-roles)))))))
         (def (publication-forms imports (deferred #f) (compiled? #f))
-          (let (resolver
+          (using (imports : :list)
+            (let (resolver
                  (and deferred compiled?
                    `(compiled
                       ,@(map (lambda (row)
@@ -400,7 +450,7 @@
                                  (cdr row))) deferred))))
           (append
            (if shared-prelude?
-             '(prelude: :tao3k/yuanxu/module-system/source/config-prelude)
+             (list 'prelude: (yuanxu-role-prelude-for-role (yuanxu-active-role-preludes) 'interface))
              (list 'prelude: (car compiler-info)))
            (list 'package: (substring id-text 0 (- (string-length id-text) (string-length suffix)))
                  'namespace: (caddr compiler-info)
@@ -424,7 +474,7 @@
            (if deferred
              (list `(include-deferred-declaration ,path ,deferred ,resolver))
              (cons `(include ,path)
-                   (if exported? '() (list `(export ,name))))))))
+                   (if exported? '() (list `(export ,name)))))))))
         ;; Retained preparation and guard closures own bytes, not this parse tree.
         (set! interface-forms #f)
         (def construction-intact? (object-construction-current?))
@@ -467,7 +517,7 @@
                 (ready? (lambda () (package-sources-read-only? package-sources))))
             (capture value checker path ready? (module-source-input-state value checker ready?)))
           value))))
-(def (yuanxu-write-module-publication prepared output)
+(def (yuanxu-write-module-publication (prepared :~ object?) (output : :string))
   ;; Materialization belongs to source preparation, never to the syntax expander.
   (unless (string=? (path-strip-directory output) "interface.ss")
     (error "prepared compiler entry must retain the interface.ss basename" output))
@@ -500,23 +550,37 @@
 ;;; Runtime reader projection, not an evaluator or a compiler dependency scanner.
 ;;; A relocatable build tree retains runtime identity/namespace and the reader's
 ;;; headers. Internal runtime inclusion retains the original source locations.
-(def (yuanxu-prepare-module-build-source source-path context-current! capture: (capture #f))
-  (prepare-build-source source-path context-current! #f capture))
+(def (yuanxu-prepare-module-build-source (source-path : :string) (context-current! : :procedure) capture: (capture #f))
+  (prepare-build-source source-path context-current! #f capture #f #f))
+(def (yuanxu-prepare-module-build-source/unit (source-path : :string) (context-current! : :procedure)
+                                              unit (prelude-cache #f) capture: (capture #f))
+  (prepare-build-source source-path context-current! #f capture unit prelude-cache))
 ;; Only Gerbil-observed tool sources use runtime inclusion. In particular the
 ;; declaration compiler cannot import its own include-module-body binding.
-(def (yuanxu-prepare-module-tool-source source-path context-current! capture: (capture #f))
-  (prepare-build-source source-path context-current! #t capture))
+(def (yuanxu-prepare-module-tool-source (source-path : :string) (context-current! : :procedure) capture: (capture #f))
+  (prepare-build-source source-path context-current! #t capture #f #f))
 ;; Explicit non-Module roots keep their ordinary Scheme body and exports.
 ;; They do not acquire Module role imports or Config semantics by basename.
-(def (yuanxu-prepare-module-retained-source source-path context-current! capture: (capture #f))
-  (prepare-build-source source-path context-current! #t capture))
-(def (prepare-build-source source-path context-current! tool? capture)
-  (call-with-module-source-callback context-current!)
-  (let* ((text (module-source-read source-path))
+(def (yuanxu-prepare-module-retained-source (source-path : :string) (context-current! : :procedure) capture: (capture #f))
+  (prepare-build-source source-path context-current! #t capture #f #f))
+(def (prepare-build-source source-path context-current! tool? capture (unit #f) (prelude-cache #f))
+  (using ((source-path : :string) (context-current! : :procedure) (tool? : :boolean))
+    (call-with-module-source-callback context-current!)
+  (let* ((pre-unit? (module-source-unit? unit))
+         (text (if pre-unit? (module-source-unit-text unit) (module-source-read source-path)))
+         (text-bytes (module-source-expected-bytes source-path text))
          (packages (package-source-snapshot source-path)))
     (let-values (((prelude id namespace header-free? default-prelude?)
-                  (apply values
-                    (read-module-compiler-identity source-path (and tool? text) (not tool?)))))
+                  (if pre-unit?
+                    (let ((p (module-source-unit-resolved-prelude unit)))
+                      (values p
+                              (module-source-unit-identity unit)
+                              (module-source-unit-namespace unit)
+                              (or (not tool?) (module-source-unit-header-free? unit))
+                              (and (not tool?) (role-basename? source-path)
+                                   (default-role-prelude? p))))
+                    (apply values
+                      (read-module-compiler-identity source-path text (not tool?) prelude-cache)))))
       ;; Header extraction owns and releases the temporary syntax frame. The
       ;; persistent POO projection retains only metadata and guarded source bytes;
       ;; runtime include/expansion remains deferred to its original demand.
@@ -530,7 +594,7 @@
         ;; Independent calls still open a fresh window and read current bytes.
         (call-with-module-source-read-cache
           (lambda ()
-            (unless (equal? text (module-source-read source-path))
+            (unless (module-source-text-current? source-path text text-bytes require-regular?: #t)
               (error "stale prepared build source" source-path 'source-bytes-changed))
             (unless (package-snapshot-current? packages)
               (error "stale prepared build source" source-path 'package-metadata-changed)))))
@@ -546,19 +610,21 @@
       (def owner-entry (find package-source-text packages))
       (def source-package-root
         (and owner-entry (path-directory (package-source-path owner-entry))))
-      (def path source-path)
-      (def compiler-identity id)
       (def construction-intact? (object-construction-current?))
       (def value
-        (.o bind-these: #f path compiler-identity admit-current package-root: source-package-root
-          source-inputs: (cons (cons source-path text) (package-source-inputs packages))
+        (.o bind-these: #f
+            (path := source-path)
+            (compiler-identity := id)
+            (admit-current := admit-current)
+            (package-root := source-package-root)
+            source-inputs: (cons (cons source-path text) (package-source-inputs packages))
           compiler-forms:
           (append (cond
-                    ((and (not tool?)
+                    ((and (not tool?) default-prelude?
                           (member (path-strip-directory source-path)
-                            '("types.ss" "objects.ss" "func.ss" "config.ss" "build.ss"))
-                          default-prelude?)
-                     '(prelude: :tao3k/yuanxu/module-system/source/module-prelude))
+                            '("types.ss" "objects.ss" "func.ss" "syntax.ss" "config.ss" "build.ss"))
+                          (yuanxu-role-prelude-for-file source-path))
+                     => (lambda (role-prelude) (list 'prelude: role-prelude)))
                     (prelude (list 'prelude: prelude))
                     (else '()))
                   (list 'package: (path-strip-trailing-directory-separator
@@ -578,12 +644,12 @@
         (let ((checker (and construction-intact? (object-construction-current?)
                             (eq? context-current! void) check-source!))
               (ready? (lambda () (package-sources-read-only? packages))))
-          (capture value checker path ready? (module-source-input-state value checker ready?)))
-        value))))
+          (capture value checker source-path ready? (module-source-input-state value checker ready?)))
+        value)))))
 
 ;;; The runtime expander supplies actual imports. Only owner-confined regular
 ;;; sources may join the build declaration closure; no directory scan is needed.
-(def (yuanxu-prepare-module-private-source root source-path context-current! capture: (capture #f))
+(def (yuanxu-prepare-module-private-source (root : :string) (source-path : :string) (context-current! : :procedure) capture: (capture #f))
   (let* ((base (path-normalize (path-expand root)))
          (prefix (string-append (path-strip-trailing-directory-separator base) "/"))
          (raw (path-expand source-path))
@@ -616,7 +682,7 @@
 ;; parameter. Redirect only the selected prepared inputs, preserving their runtime
 ;; identity and original included syntax. Make still owns original source targets
 ;; and dependency/product timestamps; generated frames are not new build targets.
-(def (call-with-module-compiler-inputs entries action unified?: (unified? #f)
+(def (call-with-module-compiler-inputs (entries : :list) (action : :procedure) unified?: (unified? #f)
          recorded-entries: (recorded-entries '())
          source-reads: (source-reads for-each-batch) source-state: (source-state #f)
          source-owner: (source-owner #f) source-import: (source-import compiler-import/independent)
@@ -636,7 +702,7 @@
             (call-with-prepared-compiler-inputs entries roles action source-reads source-import)))))
     source-state: source-state source-owner: source-owner))
 
-(def (call-with-module-compiler-input-bindings entries action
+(def (call-with-module-compiler-input-bindings (entries : :list) (action : :procedure)
          source-state: (source-state #f) source-owner: (source-owner #f))
   ;; Bind the same private input rows for either native expansion or compilation.
   (def selected-sources (make-hash-table))
@@ -650,12 +716,15 @@
         (hash-put! selected-sources (path-normalize (.ref entry 'path))
                    (make-compiler-input (.ref entry 'input) source-state source-owner entry))) entries)))
   (parameterize ((compiler-source-inputs selected-sources)) (action)))
-(def (for-each-batch entries action) (action entries))
+(def (for-each-batch entries action) (using ((entries : :list) (action : :procedure))
+    (action entries)))
 (def (compiler-import/independent _entry _input _importer _target _identity action)
-  (call-with-module-source-callback action))
-(def (call-with-prepared-compiler-inputs entries roles action (source-reads for-each-batch)
-                                      (source-import compiler-import/independent))
-  (def (run directory materialize?)
+  (using (action : :procedure)
+    (call-with-module-source-callback action)))
+(def (call-with-prepared-compiler-inputs entries roles action (source-reads for-each-batch) (source-import compiler-import/independent))
+  (using ((entries : :list) (roles :~ hash-table?) (action : :procedure) (source-reads : :procedure) (source-import : :procedure))
+    (def (run directory materialize?)
+      (using ((directory : :string) (materialize? : :boolean))
       (def gerbil-import (current-expander-module-import))
       (def prior-catalog (hash-copy __module-registry))
       (def staged-prefix
@@ -766,14 +835,14 @@
       (dynamic-wind
         void
         (lambda () (parameterize ((current-expander-module-import import-input)) (action)))
-        (lambda () (when materialize? (restore-staged-imports!)))))
+        (lambda () (when materialize? (restore-staged-imports!))))))
   (if (current-build-source-directory)
     ;; The stable role frames are already materialized by the selected view.
     ;; Reuse them for original-path imports too, instead of a second temp copy.
     (run (current-build-source-directory) #f)
-    (call-with-temporary-directory "yuanxu-compiler-roles" (cut run <> #t))))
+    (call-with-temporary-directory "yuanxu-compiler-roles" (cut run <> #t)))))
 
-(def (build-target-name identity package-prefix (language #f))
+(def (build-target-name (identity : :symbol) (package-prefix : :string) (language #f))
   ;; One root-owned language file has an explicit runtime package identity.
   ;; Callers still verify its actual source path and prepared identity.
   (if (and language (eq? identity language))
@@ -790,16 +859,17 @@
 ;; The downstream output environment owns this materialization. Stable source
 ;; contents are reused; every invocation still admits original source snapshots.
 (def (call-with-selected-source-view entries roles action source-reads source-import refuse-input-context)
-  (def libdir (build-output-directory))
+  (using ((entries : :list) (roles :~ hash-table?) (action : :procedure) (source-reads : :procedure) (source-import : :procedure))
+    (def libdir (build-output-directory))
   (call-with-selected-output-lock libdir
     (lambda ()
       (module-source-measure-operation 'compiler-view-extent
         (lambda ()
           (call-with-selected-source-view/locked entries roles action source-reads source-import
-            libdir refuse-input-context))))))
-(def (call-with-selected-source-view/locked entries roles action source-reads source-import libdir
-                                       refuse-input-context)
-  (def identities (map (lambda (entry) (.ref entry 'compiler-identity)) entries))
+            libdir refuse-input-context)))))))
+(def (call-with-selected-source-view/locked entries roles action source-reads source-import libdir refuse-input-context)
+  (using ((entries : :list) (roles :~ hash-table?) (action : :procedure) (source-reads : :procedure) (source-import : :procedure) (libdir : :string))
+    (def identities (map (lambda (entry) (.ref entry 'compiler-identity)) entries))
   (artifact-files identities libdir #f)
   (def view (selected-output-source-directory libdir))
   (create-directory* view)
@@ -813,7 +883,8 @@
   (def wanted (make-hash-table))
   (for-each (lambda (row) (hash-put! wanted (car row) #t)) targets)
   (def (prune directory)
-    (for-each
+    (using (directory : :string)
+      (for-each
       (lambda (name)
         (def path (path-expand name directory))
         (case (module-source-type path)
@@ -826,7 +897,7 @@
              (error "unowned source in selected compiler view" path))
            (unless (hash-key? wanted (path-normalize path)) (delete-file path)))
           (else (error "non-regular source-view entry" path))))
-      (directory-files directory)))
+      (directory-files directory))))
   (prune view)
   ;; Enroll aliases in the existing extent-owned input association before any
   ;; guard/callback runs. Nested compiler extents restore their own association.
@@ -852,11 +923,11 @@
     (call-with-build-input-path libdir compile refuse-input-context
       source-roots: (list view) make-source: view)
     (call-with-build-input-path libdir compile
-      source-roots: (list view) make-source: view)))
+      source-roots: (list view) make-source: view))))
 
-(def (prepare-compiler-view-entries! entries roles source-reads libdir view
-                                        preserve-unrecorded?: (preserve-unrecorded? #f))
-  (source-reads entries
+(def (prepare-compiler-view-entries! entries roles source-reads libdir view preserve-unrecorded?: (preserve-unrecorded? #f))
+  (using ((entries : :list) (roles :~ hash-table?) (source-reads : :procedure) (libdir : :string) (view : :string))
+    (source-reads entries
    (lambda (batch)
     (for-each
     (lambda (entry)
@@ -937,4 +1008,4 @@
                     (rename-file temporary target #t))
                   (when (file-exists? temporary) (delete-file temporary)))))))))
       (module-source-measure-operation 'compiler-view-after
-        (lambda () ((.ref input 'admit-current))))) batch))))
+        (lambda () ((.ref input 'admit-current))))) batch)))))

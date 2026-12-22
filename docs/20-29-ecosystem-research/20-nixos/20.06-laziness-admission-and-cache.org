@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 20.06 NixOS Laziness: Demand, Presence, Validation and Instance Reuse
 #+language: en
 #+property: DOCUMENT_ID 20.06
 #+date: [2026-10-17]
-#+property: STATUS source-and-upstream-test-inspection-not-a-benchmark
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE source-and-upstream-test-inspection-not-a-benchmark
 
 * Sources
 

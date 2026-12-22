@@ -1,0 +1,345 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
+# SPDX-FileCopyrightText: 2026 tao3k team and Contributors
+# SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
+
+#+title: 11.72 Layered Configuration: Values, Named Composition, JSON Layers and Final Admission
+#+property: DOCUMENT_ID 11.72
+#+date: [2026-12-05]
+#+filetags: :config-language:poo:record:json:
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE json-proto-implemented-first-consumer-sandbox-profile
+
+* Decision
+
+Configuration has one semantic carrier: runtime =gerbil-poo= objects,
+prototype linearization and Record/Contract admission. Authors reach it through
+three layers of increasing power. A layer is an entry density, not a second
+object model, evaluator or merge engine.
+
+| Layer | Typical author | Writes | Mechanism |
+|-------+----------------+--------+-----------|
+| L1 data | user, Agent, generator | JSON files and plain values | =json-proto= decodes one file into a partial prototype through the Contract's own slot Types |
+| L2 named composition | module and project config owners | one top-level =.def= with a prototype list, plain slot values, dotted paths | prototype linearization, path-slot lowering |
+| L3 extension | library maintainers | =self=/=super= formulas, ==>=, ==>.+=, slot =.defgeneric=, CLOS | runtime slot algebra and dispatch |
+
+Admission happens once, at publication: the module scope Contract or an explicit
+=instantiate=. Intermediate layers stay open and partial.
+
+The rule for introducing object syntax follows
+[[file:../../../module-system/design/44-current-project-programming-style/02-poo-dispatch-and-extension.org][RFC 44 module 02]]: use =.o= and computed slots only when a value really
+depends on =self=, =super=, inheritance or a runtime parent. Static data stays
+plain data.
+
+* Construction primitives: =.def @ [...]= composes, =.new/checked= admits
+
+The two forms are halves of one mechanism, not competing generations.
+
+=.new/checked= expands in =gerbil-poo= =mop/prototype.ss= to:
+
+#+begin_src scheme
+(.new/checked class slot-defs ...)
+;; =>
+(let (descriptor class)
+  (instantiate descriptor
+    {(:: self (.@ descriptor proto)) slot-defs ...}))
+;; instantiate = validate class, then optional .instantiate hook, then validate again
+#+end_src
+
+| Property | =(.new/checked Contract ...)= | =(.def (Name @ [p1 p2 ...]) ...)= |
+|----------+-------------------------------+------------------------------------|
+| Parents | exactly one: =(.@ Contract proto)= | any list, linearized; left wins |
+| Validation | immediately, at the definition | none; deferred to publication |
+| Partial values | rejected (missing required slots fail) | allowed; a layer may set one slot |
+| Reuse as a parent | yes, but already a closed checked value | yes; this is its purpose |
+| Right use | a complete value owned by one Contract | composing layers, profiles, JSON prototypes |
+
+Rules:
+
+1. A complete value with one Contract and no layer composition: use
+   =.new/checked= (for example =UiEmacsScope= in external-agent-runtime).
+2. A reusable fragment, or several parents: use =.def= with a prototype list.
+   Include the Contract prototype as the last parent when its defaults matter.
+3. Publish once: through the Interface =scope-contract= or
+   =(instantiate Contract Proto)=. Do not validate every intermediate layer.
+
+* Current Record and JSON facts (audited 2026-12-05)
+
+Sources are the pinned =gerbil-poo= package (=types/associative.ss=,
+=mop/prototype.ss=, =types/scalar-codecs.ss=) and this Core checkout.
+
+1. =Record= is a Class whose =slots= are refined with normalized =RecordSlot=
+   objects. Effective Slot options are exactly =type=, =constant=, =compute=,
+   =default=, =optional= and =hidden=.
+2. =RecordSlot= copies any option key into the slot object, so =policy: 'append=
+   is accepted syntactically. No Slot method reads it. A repository search of
+   Core =module-system= on 2026-12-05 found no reader either. The =policy=
+   annotation described in RFC 44 module 01 is therefore documentation for a
+   contribution resolver, not executed Record behavior.
+3. Class =.<-json= builds a complete instance over =proto=. For each effective
+   slot: present key decodes through the slot Type; absent key uses =default=;
+   otherwise an =optional= slot is skipped; otherwise it raises "Missing slot in
+   json". It cannot decode a partial overlay.
+4. Slots with =constant= are skipped by every JSON, bytes and sexp codec.
+5. =Map Value <- Key= decodes JSON into a hash table. A hash table is not a POO
+   object: it cannot be refined with ==>.+= and does not participate in
+   prototype composition.
+6. =MonomorphicObject T= decodes a JSON object into a POO object with one slot
+   per key, each decoded by =T=. Name-keyed collections that must be refined per
+   entry use this type, not =Map= and not a positional =List=.
+7. =Symbol= has a string-based JSON codec, so typed Symbol fields round-trip
+   through JSON. Untyped =List=/=Any= fields cannot recover symbols, because JSON
+   has no symbol type.
+8. The [[file:../../../syntax/README.org][path-slot adapter]] lowers dotted paths to intermediate ==>.+=
+   refinements and a direct leaf assignment. Direct assignment replaces an
+   object-valued leaf wholesale. [[file:11.63-aws-two-layer-interface.org][11.63]] still describes deep direct assignment as a
+   gap; the adapter README and its tests describe it as implemented. Reconcile
+   11.63 when it is next revised.
+9. Core =modules/json-schema= reads, normalizes and compiles external JSON
+   Schema into Contracts ([[file:../../../modules/json-schema/func.ss][func.ss]]). There is no export from a
+   Record/Contract to JSON Schema yet.
+10. =modules/json-schema/types.ss= is the only Core source that constructs a
+    =Record=. Domain contracts elsewhere mix =yuanxu-object-contract= rows,
+    =ObjectContract.= responsibilities and untyped list slots. This is the main
+    source of non-standard configuration code: field types that JSON cannot
+    represent, positional lists where names are the identity, and admission
+    spread across several files.
+
+* Standard for long-lived configuration Contracts
+
+New and migrated configuration Contracts follow these rules.
+
+1. Declare fields with =Record= and explicit field Types. Use =default= for
+   maintained defaults, =optional= for true absence, =constant= only for values
+   users must not change.
+2. Every field that may come from JSON has a Type with a JSON codec. Symbols are
+   typed =Symbol=; nested structures are Records, not alists.
+3. Collections whose entries are identified by name use =MonomorphicObject=
+   of a Record. Use =List= only when position is the identity. When publication
+   needs an order, declare it as data (for example =profile-order=), because
+   JSON objects carry no order.
+4. Projection to legacy shapes (alists, receipts, wire rows) is a named pure
+   function at the publication boundary, not a second field vocabulary.
+5. One Contract owns admission for one publication. Do not validate the same
+   value in =config.ss=, =objects.ss= and =interface.ss=.
+6. Do not encode merge behavior in field metadata until a resolver executes it.
+   Inherited-value transformation is written with ==>= in L3.
+
+* =json-proto= (implemented 2026-12-05)
+
+#+begin_src scheme
+(json-proto Contract "./relative/path.json") ;; => unvalidated partial prototype
+(json-proto-at Contract "path.json" directory) ;; function behind the macro
+#+end_src
+
+=json-proto= converts one JSON file into a prototype that can sit in a =.def=
+parent list. It reuses the Contract's effective slots and slot Types. It adds no
+merge rules beyond prototype composition.
+
+** Semantics
+
+1. One file per call. Multiple files are composed only by the =.def= parent list,
+   where the left parent wins. There is one ordering rule.
+2. An absent JSON key defines no slot; the value is inherited.
+3. A leaf slot (a Type without effective slots, other than
+   =MonomorphicObject=) becomes a constant slot holding =(<-json Type value)=.
+   It replaces the inherited value. JSON never appends to a list.
+4. A Record-typed slot whose JSON value is an object becomes a nested partial
+   prototype installed as a refinement of the inherited value (==>.+=
+   semantics). Sibling fields of the inherited value survive.
+5. A =MonomorphicObject T= slot is refined per key. Each key holds a partial
+   prototype of =T=, refining the inherited entry if present, or =(.@ T proto)=
+   for a new entry. Required fields are checked at final admission.
+6. An unknown key fails with a diagnostic, even when the Contract is not sealed.
+   A typo in data must not be silently ignored.
+7. A Type mismatch fails with the same diagnostic shape. No coercion beyond the
+   Type's own codec.
+8. Strings are data. No =${...}=, =$ref=, conditionals or expressions. Anything
+   computed moves to an L2/L3 Scheme slot.
+9. =json-proto= is a small hygienic macro. It resolves the path against the
+   directory of the source file that contains the form, so an author writes
+   ="./layer.json"= and never =path-expand= or =this-source-file=. It expands to
+   the function =json-proto-at=; an absolute path ignores the directory. The file
+   is read through =module-source-read= (the same source observation boundary as
+   role files), so editing the JSON invalidates admission exactly like editing
+   =config.ss=. It is never ambient runtime IO. As a public macro it still
+   requires RFC acceptance under the Core macro-governance rule.
+10. Decoding happens once per prototype construction. No admission result is
+    cached in the layer.
+
+A new entry or nested Record with no inherited value starts from the Contract's
+declared =default:= slots only, not from the Record =proto=: the =proto=
+materializes an empty object for an absent nested Record, which would make an
+optional field look set. A =constant= slot cannot be set from data.
+
+A diagnostic carries the source path, the JSON Pointer
+(for example =/profiles/agent~1nono/cpu=), the slot name and the expected Type
+=sexp=.
+
+** Ownership
+
+Decided 2026-12-05: =json-proto= is owned by Yuanxu Core =modules/json-schema=,
+next to =read-schema=. Layered configuration is part of the module system, so
+the mechanism and its tests live in Yuanxu; consumers (Agentic AI Lab,
+external-agent-runtime) only own use cases. Export from Record to JSON Schema (for
+editor completion and Agent structured output) is a separate follow-up in the
+same module; until it exists, a hand-written JSON Schema beside a Record is a
+second source of truth and is not accepted.
+
+The walker lives in =modules/json-schema/json-proto.ss=, next to
+=json-schema-validate.ss=, and =func.ss= re-exports it for the =JsonSchema=
+scope. Consumer =config.ss= files do *not* import it manually and need no
+per-module facade files.
+
+** Per-role =role-prelude:= collection (zero =core-spec.ss= module coupling)
+
+Decided 2026-12-06: built-in role prelude infrastructure converges inside
+=module-system/source/=, while selected Modules stay out of =core-spec.ss=:
+
+1. =core-spec.ss= contains zero =modules/*= entries. Base role preludes stay
+   pure: =types=, =objects=, =func=, =syntax=, =config=, =build= default to
+   =module-system/source/module-prelude.ss=; =interface= defaults to
+   =module-system/source/config-prelude.ss=.
+2. A selected Module that provides a role-language primitive declares it
+   explicitly on its =interface.ss= via =role-prelude:= (pure static datum,
+   zero business scope evaluation). =modules/json-schema/interface.ss=
+   declares =role-prelude: (.o config: '((only-in "./json-proto.ss" json-proto)))=.
+   Only explicitly declared primitives enter a role prelude; arbitrary module
+   exports are never flattened into a global prelude.
+3. =module-system/source/role-preludes.ss= collects =role-prelude:=
+   declarations per role from the modules explicitly selected in =yuanxu!=
+   (using a substring fast-path so non-contributors skip sexp parsing),
+   refuses conflicting overrides or symbol names deterministically, excludes
+   contributors from their own extension (preventing self-cycles), and lazily
+   synthesizes at most one weak-reexport prelude file per extended role per
+   selection epoch (=O(1)= in total module count).
+4. =init.exports= projects =role-preludes= (and =yuanxu!= exports
+   =role-preludes= symmetrically with =std-make-spec=). Explicit imports or
+   local definitions inside any role file always shadow the prelude cleanly.
+
+#+begin_src scheme
+;; profiles/sandbox/config.ss — zero boilerplate imports for .def or json-proto
+(import (only-in "./types.ss" SandboxProfilesConfigContract))
+(export Config)
+(def Base (json-proto SandboxProfilesConfigContract "./sandbox.json"))
+(.def (Config @ [Base]))
+#+end_src
+
+Source-role cleanup that this design depends on is tracked in
+[[file:../../../module-system/design/169-source-role-responsibility-audit.org][169 Source-role responsibility audit]].
+
+* User cases
+
+| Case | Intent | Layer | What the author writes | What the author does not write |
+|------+--------+-------+------------------------+--------------------------------|
+| U1 | use maintained defaults | none | select the module | any config |
+| U2 | change a few scalars | L2 | =.def= over the maintained Config with dotted leaf paths | nested =.o=, Contract calls |
+| U3 | large static data, often generated | L1 | one =json-proto= binding and a one-parent =.def= | per-entry Scheme objects |
+| U4 | base data plus an environment file | L1 | two =json-proto= bindings, ordered in one parent list | merge helpers, raw intermediate variables |
+| U5 | data plus computed values | L1+L2 | JSON parents and Scheme slots for the computed part | expressions inside JSON |
+| U6 | keep an inherited list and extend it | L3 | ==>= transform on that one field | a full copy of the upstream list |
+| U7 | add a new named entry | L1 or L2 | a new key in JSON or a dotted path, plus the order field if published order matters | position edits in a list |
+| U8 | replace a whole entry | L2 | a direct leaf assignment of the entry object | field-by-field deletion |
+| U9 | drop a data layer | L2 | remove the binding from the parent list | =disabledModules=-style switches |
+| U10 | reuse a value elsewhere | L2 | a reference to the named binding or =.get= path | copied literals |
+| U11 | new behavior, not new data | L3 | slot =.defgeneric= for one receiver axis; CLOS for independent axes | configuration flags that select code paths |
+
+Illustrations, with =Contract=, =Defaults= and paths as placeholders:
+
+#+begin_src scheme
+;; U2
+(.def (Config @ Defaults)
+  profiles.agent/nono.cpu: 4)
+
+;; U3 / U4: left parent wins
+(def Base   (json-proto Contract "./base.json"))
+(def CiTune (json-proto Contract "./ci.json"))
+(.def (Config @ [CiTune Base]))
+
+;; U5
+(.def (Config @ [Base])
+  profiles.agent/nono.timeout-ms: (if ci? 600000 300000))
+
+;; U6: the dotted path adapter documents leaf assignment and =>.+ only,
+;; so a leaf transform is written inside the refinement body.
+(.def (Config @ [Base])
+  profiles: =>.+ {agent/nono: =>.+ {(capabilities => append '(cache-mount))}})
+
+;; U8: replaces the whole entry object
+(.def (Config @ [Base])
+  profiles.agent/cube: (.o backend-kind: 'cube backend-ref: 'cube-ci))
+
+;; Publication: once
+(def Published (instantiate Contract Config))
+#+end_src
+
+* Comparison with NixOS modules
+
+Where this design is stronger, under the stated rules:
+
+1. Layers are named values. Removing or replacing a layer edits a parent list;
+   there is no anonymous =imports= list and no =disabledModules=.
+2. One precedence rule (parent order) replaces numeric priorities such as
+   =mkDefault=, =mkForce= and =mkOverride=.
+3. Values that do not depend on =self= or =super= never enter a fixpoint, which
+   removes a common source of infinite-recursion errors.
+4. Data, composition and behavior have separate owners: JSON/values,
+   prototype composition, and dispatch. NixOS expresses behavior through option
+   values and =mkIf=.
+5. The same Contract types JSON input, final admission and (after the export
+   follow-up) JSON Schema for tools and Agents.
+
+Where NixOS modules remain stronger today, and the work that closes the gap:
+
+1. Cross-module contribution: any NixOS module can add to another module's
+   option. Here a contribution resolver exists, but Record =policy= is not
+   executed (fact 2). Until it is, cross-module lists are composed by an owner.
+2. Diagnostics: NixOS names the conflicting definition files. =json-proto=
+   must deliver path + JSON Pointer + slot + Type before it is accepted.
+3. Ecosystem: option documentation generation and search exist for NixOS. The
+   Record to JSON Schema export is a prerequisite for comparable tooling.
+4. Ordering: a JSON object has no order, so published order must be declared
+   (Standard rule 3). NixOS lists have the same limitation, solved there with
+   =mkOrder=.
+
+* Size estimate (not measured)
+
+| Part | Estimate |
+|------+----------|
+| =json-proto= walker: slot traversal, nested Record and =MonomorphicObject= refinement, leaf decode (measured: 209 lines including comments) | 80-110 lines |
+| Diagnostics with JSON Pointer and source path | 20-30 lines |
+| Source-preparation input declaration | 10-20 lines |
+| Focused tests (absent key, leaf replace, nested refine, map entry add/refine, unknown key, type error, two-file order, edit invalidation) | 180-260 lines |
+
+The first consumer migration, Agentic AI Lab's sandbox Profile, is estimated in
+the product document
+=docs/10-19-design/10.08-config-languages/21-sandbox-profile-layered-configuration.org=
+of the Agentic AI Lab checkout (workspace-only link).
+
+* Implementation status and evidence boundary
+
+Implemented and tested (2026-12-05):
+
+- =modules/json-schema/json-proto.ss= (209 lines including comments),
+  =modules/json-schema/interface.ss= (=role-prelude:= declaration),
+  =module-system/source/role-preludes.ss=,
+  =t/json-schema-proto-test.ss= and =t/module-role-prelude-test.ss=: absent
+  key, leaf replace, nested refine, map entry add and refine, declared default
+  for a new entry, absent optional Record stays absent, two-layer
+  left-parent-wins, unknown key, Type mismatch, invalid JSON, constant slot,
+  file read per call, relative path, missing file, zero =modules/*= in
+  =core-spec.ss=, per-role collection/conflict checks, self-cycle exclusion,
+  weak shadowing, and =O(1)= scaling benchmark (10 vs 100 =mode: auto= modules).
+- Consumer: Agentic AI Lab sandbox Profile reads =profiles/sandbox/sandbox.json=
+  through =(json-proto SandboxProfilesConfigContract "./sandbox.json")=. Its
+  existing =profile-module-test.ss= assertions are unchanged; the re-admission
+  test now edits the JSON file, and a new case composes =ci.json= over the base,
+  checks declared order and refuses an unknown key.
+
+Not done: Record to JSON Schema export (still a follow-up; until it exists a
+hand-written schema is a second source of truth), RFC acceptance of the
+=json-proto= macro, and typed Records for the other Lab Profiles and for
+external-agent-runtime. The sandbox Contract covers the three recipe shapes of the
+current profile, not every field the legacy alist can express.

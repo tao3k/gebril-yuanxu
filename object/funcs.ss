@@ -8,7 +8,7 @@
 (export poo-object-family-position-index)
 
 ;; Leftmost duplicate wins, matching the former alist/assoc behavior.
-(def (poo-object-family-position-index identities)
+(def (poo-object-family-position-index (identities : :list))
   (let (index (make-hash-table-eq))
     (let loop ((rest identities) (position 0))
       (unless (null? rest)

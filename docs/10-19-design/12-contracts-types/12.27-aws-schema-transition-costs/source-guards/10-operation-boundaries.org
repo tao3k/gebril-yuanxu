@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.23 Composing Operation Boundaries
 #+property: DOCUMENT_ID 12.27.23
 #+language: en
-#+property: STATUS source-only-qualified
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE source-only-qualified
 
 * From one prefix exception to a composition rule
 

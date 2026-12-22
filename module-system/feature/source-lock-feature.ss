@@ -67,23 +67,26 @@
    (hex-encode (sha256 (source-lock-payload-bytes payload)))))
 
 (def (source-lock-entry-row entry)
-  (list (.ref entry 'identity) (.ref entry 'path)
+  (using (entry :~ object?)
+    (list (.ref entry 'identity) (.ref entry 'path)
         (.ref entry 'canonical-uri) (.ref entry 'exact-version)
         (.ref entry 'representation) (.ref entry 'digest)
-        (.ref entry 'size-bytes)))
+        (.ref entry 'size-bytes))))
 
 (def (source-lock-content-digest lock-id-value revision-value entry-values)
-  (source-lock-payload-digest
+  (using (entry-values : :list)
+    (source-lock-payload-digest
    (call-with-output-string
     (lambda (port)
       (write (list 'yuanxu.sources-lock.v1 lock-id-value revision-value
                    (map source-lock-entry-row entry-values))
-             port)))))
+             port))))))
 
 (def (source-lock-index entries)
   ;; Gerbil's runtime hash table owns string value hashing for serialized
   ;; identities; keep the std hash accessors and table implementation paired.
-  (let (index (make-hash-table))
+  (using (entries : :list)
+    (let (index (make-hash-table))
     (for-each
      (lambda (entry)
        (let (identity (.ref entry 'identity))
@@ -91,7 +94,7 @@
            (error "duplicate source lock identity" identity))
          (hash-put! index identity entry)))
      entries)
-    index))
+    index)))
 
 (.def! SourcesLock. .valid? (digest computed-digest)
   (and (string? digest) (string=? digest computed-digest)))
@@ -132,7 +135,7 @@
         (error "source lock content identity mismatch" receipt))
       receipt)))
 
-(def (source-lock-freeze source-value read-source-value)
+(def (source-lock-freeze (source-value :~ object?) (read-source-value : :procedure))
   (let* ((path-value (.ref source-value 'path))
          (payload-value (read-source-value path-value)))
     (.o (:: @ SourceLockEntry.)
@@ -147,10 +150,11 @@
 ;;; Discovery order belongs to the caller and may vary by filesystem.  Lock
 ;;; identity and generated source instead use one canonical identity order.
 (def (source-lock-entry<? left right)
-  (string<? (.ref left 'identity) (.ref right 'identity)))
+  (using ((left :~ object?) (right :~ object?))
+    (if (string<? (.ref left 'identity) (.ref right 'identity)) #t #f)))
 
-(def (sources-lock-value lock-id-value revision-value digest-value entry-values
-                         (metadata-value '()))
+(def (sources-lock-value lock-id-value revision-value digest-value (entry-values : :list)
+                         (metadata-value : :list := '()))
   (let* ((canonical-entries
           (list-sort source-lock-entry<? (append entry-values '())))
          (index-value (source-lock-index canonical-entries))
@@ -176,8 +180,8 @@
         byte-count: byte-count-value
         computed-digest: computed-digest-value)))
 
-(def (sources-lock-freeze lock-id-value revision-value source-values
-                          read-source-value (metadata-value '()))
+(def (sources-lock-freeze lock-id-value revision-value (source-values : :list)
+                          (read-source-value : :procedure) (metadata-value : :list := '()))
   (sources-lock-value
    lock-id-value revision-value #f
    (map (lambda (source-value)
@@ -185,28 +189,31 @@
         source-values)
    metadata-value))
 
-(def (sources-lock? value)
-  (and (object? value)
-       (with-catch
-        (lambda (_failure) #f)
-        (lambda ()
-          (and (eq? (.ref value 'kind) 'yuanxu.sources-lock.v1)
-               (.ref value '.valid?))))))
+(def (sources-lock? value) => :boolean
+  (if (and (object? value)
+           (with-catch
+            (lambda (_failure) #f)
+            (lambda ()
+              (and (eq? (.ref value 'kind) 'yuanxu.sources-lock.v1)
+                   (.ref value '.valid?)))))
+    #t #f))
 
-(def (sources-lock-ref lock identity)
+(def (sources-lock-ref (lock :~ object?) identity)
   ((.ref lock '.find) identity))
 
-(def (source-lock-verify-payload lock identity payload)
+(def (source-lock-verify-payload (lock :~ object?) identity payload)
   ((.ref lock '.verify) identity payload))
 
-(def (require-source-lock-payload lock identity payload)
+(def (require-source-lock-payload (lock :~ object?) identity payload)
   ((.ref lock '.require) identity payload))
 
 (def (write-lock-value port value)
-  (write value port))
+  (using (port : :port)
+    (write value port)))
 
 (def (write-source-lock-entry port entry prefix)
-  (display prefix port)
+  (using ((port : :port) (entry :~ object?) (prefix : :string))
+    (display prefix port)
   (display "(.o (:: @ SourceLockEntry.)\n" port)
   (for-each
    (lambda (field)
@@ -220,9 +227,9 @@
    '((identity . identity) (path . path) (canonical-uri . canonical-uri)
      (exact-version . exact-version) (representation . representation)
      (digest . digest) (size-bytes . size-bytes) (metadata . metadata)))
-  (display "           )" port))
+  (display "           )" port)))
 
-(def (write-sources-lock-module port binding lock)
+(def (write-sources-lock-module (port : :port) (binding : :symbol) (lock :~ object?))
   (display ";;; -*- Gerbil -*-\n" port)
   (display ";;; @generated by Agentic AI Lab Sources Lock Feature; DO NOT EDIT.\n" port)
   (display ";;; SPDX-FileCopyrightText: 2026 tao3k team and Contributors\n;;;\n" port)

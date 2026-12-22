@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: qualification-report
+:END:
 #+title: 12.27.02 Historical Qualification Receipts
 #+property: DOCUMENT_ID 12.27.02
 #+language: en
-#+property: STATUS retained-evidence
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE retained-evidence
 
 * Early source-only 2 GiB receipts
 

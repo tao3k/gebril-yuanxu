@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 23.07 Terraform Research 06: Practitioner Experience and Restriction Costs
 #+language: en
 #+property: DOCUMENT_ID 23.07
 #+date: [2026-10-17]
-#+property: STATUS first-person-articles-and-issue-review-not-reproduced
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE first-person-articles-and-issue-review-not-reproduced
 
 * Research question
 

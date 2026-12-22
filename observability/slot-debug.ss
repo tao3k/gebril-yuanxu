@@ -38,27 +38,26 @@
 ;; : (Parameter [(Pair Symbol Symbol)])
 (def yuanxu-debug-active-slot-path (make-parameter '()))
 
-;; : (-> YuanxuDebugSlotReceipt OutputPort Unit)
 (def (yuanxu-debug-emit-slot-receipt receipt port)
-  (parameterize ((current-error-port port))
-    (DDT 'debug-slot yuanxu-debug-slot-receipt-sexp receipt)))
+  (using ((receipt :~ object?) (port : :port))
+    (parameterize ((current-error-port port))
+    (DDT 'debug-slot yuanxu-debug-slot-receipt-sexp receipt))))
 
-;; : (-> YuanxuDebugSlotReceipt Never)
 (def (yuanxu-debug-raise-slot-anomaly receipt)
-  (let (failure
+  (using (receipt :~ object?)
+    (let (failure
         (YuanxuDebugSlotAnomaly
          "Yuanxu debug slot admission rejected lazy resolution"
          irritants: '()))
     (set! (YuanxuDebugSlotAnomaly-receipt failure) receipt)
-    (raise failure)))
+    (raise failure))))
 
 ;;; Resolution tracing follows Clan's `traced-function`, but the upstream
 ;;; printer sees a zero-argument thunk and the closed symbol `resolved` only.
 ;;; The actual slot value and original exception remain lexical values here.
-;; : (forall (a) (-> YuanxuDebugSlotPolicy Symbol Symbol (-> a) OutputPort Boolean a))
-;; : (-> YuanxuDebugSlotPolicy Symbol Symbol (-> Object) OutputPort Boolean Object)
 (def (yuanxu-debug-resolve-slot policy receiver slot superfun port emit?)
-  (let* ((edge (cons receiver slot))
+  (using ((policy :~ object?) (receiver : :symbol) (slot : :symbol) (superfun : :procedure) (port : :port) (emit? : :boolean))
+    (let* ((edge (cons receiver slot))
          (path (yuanxu-debug-active-slot-path))
          (depth (length path))
          (rejected-outcome
@@ -104,18 +103,18 @@
          (yuanxu-debug-slot-receipt
           policy receiver slot depth path 'resolved)
          port))
-      resolved-value)))
+      resolved-value))))
 
-;; : (-> YuanxuDebugSlotPolicy Symbol Symbol OutputPort Boolean SlotSpec)
 (def (yuanxu-debug-slot-spec policy receiver slot port emit?)
-  ($computed-slot-spec
+  (using ((policy :~ object?) (receiver : :symbol) (slot : :symbol) (port : :port) (emit? : :boolean))
+    ($computed-slot-spec
    (lambda (_self superfun)
      (yuanxu-debug-resolve-slot
-      policy receiver slot superfun port emit?))))
+      policy receiver slot superfun port emit?)))))
 
-;; : (-> YuanxuDebugSlotPolicy Symbol PooObject OutputPort Boolean PooObject)
 (def (yuanxu-debug-install-slot-guards! policy receiver source port emit?)
-  (let (guarded (.o (:: @ source)))
+  (using ((policy :~ object?) (receiver : :symbol) (source :~ object?) (port : :port) (emit? : :boolean))
+    (let (guarded (.o (:: @ source)))
     (for-each
      (lambda (slot)
        (.putslot!
@@ -123,14 +122,13 @@
         slot
         (yuanxu-debug-slot-spec policy receiver slot port emit?)))
      (.all-slots source))
-    guarded))
+    guarded)))
 
-;; : (-> YuanxuDebugSlotPolicy Symbol PooObject OutputPort Boolean PooObject)
 (def (yuanxu-debug-poo/validated policy receiver source port emit?)
-  (yuanxu-debug-install-slot-guards!
-   policy receiver source port emit?))
+  (using ((policy :~ object?) (receiver : :symbol) (source :~ object?) (port : :port) (emit? : :boolean))
+    (yuanxu-debug-install-slot-guards!
+   policy receiver source port emit?)))
 
-;; : (-> YuanxuDebugSlotPolicy Symbol [PooObject] port: OutputPort emit?: Boolean [PooObject])
 ;; yuanxu-debug-poos
 ;;   : (-> YuanxuDebugSlotPolicy Symbol [PooObject] port: OutputPort emit?: Boolean [PooObject])
 ;;   | doc m%
@@ -152,7 +150,6 @@
           policy receiver source port emit?))
        sources))
 
-;; : (forall (a) (-> YuanxuDebugSlotPolicy Symbol a port: OutputPort emit?: Boolean a))
 ;; yuanxu-debug-poo
 ;;   : (-> YuanxuDebugSlotPolicy Symbol PooObject port: OutputPort emit?: Boolean PooObject)
 ;;   | doc m%

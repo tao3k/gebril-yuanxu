@@ -4,9 +4,12 @@
 ;; One selection epoch owns both windows. Mount names affect access paths;
 ;; requirements continue to use the original publication identities.
 (yuanxu!
+  ;; Core hosts Yuanxu's own engine unit suites directly under ./t alongside
+  ;; its module qualification tree ./t/yanxu.
+  :test-independent-dirs ("fixtures" "qualification")
+  allow-root-independent-tests?: #t
   :load-modules "./modules" mode: explicit mount: Modules export: ModulesSource
   (json-schema)
-  (funflow)
 
   ;; Same module protocol, separate window. Library roots never own Scenarios.
   :load-modules "./scenarios" mode: explicit mount: Scenarios :test-dir "./t"

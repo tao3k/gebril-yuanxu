@@ -1,3 +1,8 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: index
+:END:
+#+TITLE: Core Module System Design
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -12,11 +17,11 @@ implemented interfaces. Generic Module/Feature/Contract/composition design is
 owned here; concrete Agentic AI Lab Modules and runtime adapters remain downstream.
 
 ** 10.06.10 Purpose
-This document pack defines the module-system layer for =agentic-ai-lab=. The package is not a port of Doom Emacs and not a copy of Marlin's Gerbil module API. Agentic AI Lab is a consumer of the shared Core mechanisms. External systems are reference material for interface shape, diagnostics, and modular organization.
+This document pack defines the module-system layer for =downstream-consumer=. The package is not a port of Doom Emacs and not a copy of Marlin's Gerbil module API. Agentic AI Lab is a consumer of the shared Core mechanisms. External systems are reference material for interface shape, diagnostics, and modular organization.
 
 Public consumers import the precise owner: shared POO Module mechanisms from =core/module-system/=, product authoring and UI policy from =modules/module-authoring/= and =modules/user-interface/=, and concrete workflow or sandbox modules from =modules/*=. No aggregate Module System facade is installed.
 ** 10.06.15 Agentic Control Plane RFC Suite
-- [[file:90-agentic-ai-lab-agentic-control-plane-architecture-rfc.org][90 Agentic AI Lab Agentic Control Plane Architecture RFC]]
+- [[file:90-downstream-consumer-agentic-control-plane-architecture-rfc.org][90 Agentic AI Lab Agentic Control Plane Architecture RFC]]
 - [[file:91-canonical-organization-bundle-rfc.org][91 Canonical Organization Bundle RFC]]
 - [[file:92-c-runtime-interface-and-python-validation-runtime-rfc.org][92 C Runtime Interface And Python Validation Runtime RFC]]
 - [[file:93-assurance-proof-and-evidence-chain-rfc.org][93 Assurance, Proof, And Evidence Chain RFC]]
@@ -31,16 +36,16 @@ Public consumers import the precise owner: shared POO Module mechanisms from =co
 [[file:02-marlin-gerbil-modules-audit.org][02 Marlin Gerbil Modules Audit]]
 - [[file:03-gerbil-scheme-c4-foundation.org][03 Gerbil Scheme C4 Foundation]]
 [[file:03-gerbil-scheme-c4-foundation.org][03 Gerbil Scheme C4 Foundation]]
-- [[file:04-agentic-ai-lab-module-system-design.org][04 agentic-ai-lab Module System Design]]
-[[file:04-agentic-ai-lab-module-system-design.org][04 agentic-ai-lab Module System Design]]
+- [[file:04-downstream-consumer-module-system-design.org][04 downstream-consumer Module System Design]]
+[[file:04-downstream-consumer-module-system-design.org][04 downstream-consumer Module System Design]]
 - [[file:05-implementation-roadmap.org][05 Implementation Roadmap]]
 [[file:05-implementation-roadmap.org][05 Implementation Roadmap]]
 - [[file:06-doom-nix-interface-principles.org][06 Doom And Nix Interface Principles]]
 [[file:06-doom-nix-interface-principles.org][06 Doom And Nix Interface Principles]]
 - [[file:86-doom-emacs-core-module-boundary-research.org][86 Doom Emacs Core Module Boundary Research]]
 [[file:86-doom-emacs-core-module-boundary-research.org][86 Doom Emacs Core Module Boundary Research]]
-- [[file:07-loop-engineering-c4-control-loops.org][07 Loop Engineering With Runtime C4]]
-[[file:07-loop-engineering-c4-control-loops.org][07 Loop Engineering With Runtime C4]]
+- [[file:07-example-control-loopering-c4-control-loops.org][07 Loop Engineering With Runtime C4]]
+[[file:07-example-control-loopering-c4-control-loops.org][07 Loop Engineering With Runtime C4]]
 - [[file:08-downstream-user-onboarding.org][08 Downstream User Onboarding]]
 - [[file:15-bass-cicd-module-audit.org][15 Bass CI/CD Module Audit]]
 [[file:08-downstream-user-onboarding.org][08 Downstream User Onboarding]]
@@ -54,10 +59,10 @@ Public consumers import the precise owner: shared POO Module mechanisms from =co
 - [[file:29-gerbil-poo-programming-guidelines.org][29 Gerbil POO Programming Guidelines]]
 - [[file:30-funflow-pipeline-run-result-projection.org][30 Funflow Pipeline Run Result Projection]]
 - [[file:31-profile-object-user-interface.org][31 Profile Object User Interface]]
-- [[file:32-loop-engine-poo-config.org][32 Loop Engine POO-Runtime Config]]
-- [[file:33-loop-engine-memory-profile-audit.org][33 Loop Engine Memory Profile Audit]]
+- [[file:32-example-control-loop-poo-config.org][32 Loop Engine POO-Runtime Config]]
+- [[file:33-example-control-loop-memory-profile-audit.org][33 Loop Engine Memory Profile Audit]]
 - [[file:34-loop-operations-coordination-audit.org][34 Loop Operations Coordination Audit]]
-- [[file:35-next-loop-engine-delivery-plan.org][35 Next Loop Engine Delivery Plan]]
+- [[file:35-next-example-control-loop-delivery-plan.org][35 Next Loop Engine Delivery Plan]]
 - [[file:36-session-user-interface-ladder.org][36 Session User Interface Ladder]]
 [[file:36-session-user-interface-ladder.org][36 Session User Interface Ladder]]
 - [[file:37-session-module.org][37 Session Core Module]]
@@ -70,6 +75,7 @@ Public consumers import the precise owner: shared POO Module mechanisms from =co
 - [[file:43-session-memory-recovery-rfc.org][43 Session Memory Durable Policy RFC]]
 - [[file:43-session-memory-recovery/01-agent-context-lifecycle.org][43.01 AI Agentic Context Lifecycle — shared design, SDLC consumers separate]]
 - [[file:167-temporal-revisit-evidence-design.org][167 Revisiting Evidence Across Time]]
+- [[file:169-source-role-responsibility-audit.org][169 Source-Role Responsibility Audit and Executable Role Contract]]
 - [[file:ai-agentic-context-session-memory-contracts.org][AI Agentic-context Module Roles, Session and Memory Contracts]]
 - [[file:session-org-id-subagent-scheduling-design.org][Session IDs, Org Property Anchors and Subagent Scheduling]]
 - [[file:session-scheduling-granularity-design.org][Session Scheduling Granularity and Incremental Context]]
@@ -116,7 +122,7 @@ Public consumers import the precise owner: shared POO Module mechanisms from =co
 - [[file:149-persistent-runtime-public-closure-projection.org][149 Rejected Persistent Runtime Public-Closure Projection]]
 - [[file:163-standard-module-lazy-industry-conformance-rfc.org][163 Standard Module, Lazy Industry Packs, and Conformance Receipts RFC]]
 ** 10.06.30 Local Evidence
-The module-system design builds on existing =agentic-ai-lab= contracts:
+The module-system design builds on existing =downstream-consumer= contracts:
 - =src/core/roles.ss= owns Gerbil POO role composition and C4-facing slot probing.
 - =src/core/task.ss= owns task-family descriptors and immutable task-family registries.
 - =src/core/flow.ss= owns flow-declaration descriptors and immutable flow-declaration registries.

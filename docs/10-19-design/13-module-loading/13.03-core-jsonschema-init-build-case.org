@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 13.03 Real Core JsonSchema Init and Build Case
 #+property: DOCUMENT_ID 13.03
 #+language: en

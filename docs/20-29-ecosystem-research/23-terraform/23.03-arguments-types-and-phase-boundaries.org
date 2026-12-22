@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 23.03 Terraform Module Research 02: Arguments, Types and Evaluation Phases
 #+language: en
 #+property: DOCUMENT_ID 23.03
 #+date: [2026-10-17]
-#+property: STATUS primary-source-and-document-analysis-no-runtime-reproduction
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE primary-source-and-document-analysis-no-runtime-reproduction
 
 * HCL is not the Terraform engine
 

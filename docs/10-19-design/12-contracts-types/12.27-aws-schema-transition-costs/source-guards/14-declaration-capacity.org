@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.27 Real Declaration Expansion And Capacity Gates
 #+property: DOCUMENT_ID 12.27.27
 #+language: en

@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -190,7 +194,7 @@ identity, backend selection, network policy, capabilities, resource policy, and
 metadata.  The sandbox-core facade re-exports that owner without copying its
 type semantics.
 
-Public =agentic-ai-lab-sandbox-profile?= now performs Contract admission.
+Public =downstream-consumer-sandbox-profile?= now performs Contract admission.
 Descriptor projection requires the same evidence before portability checks and
 before the legacy runtime descriptor boundary.  Parent-profile derivation uses
 the same predicate instead of a shallow kind-only check.  Invalid or incomplete

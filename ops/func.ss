@@ -21,15 +21,17 @@
 (def cancellation-lock (make-mutex 'execution-cancellation))
 (def cancellation-owners '())
 (def (with-cancellation-lock thunk)
-  (dynamic-wind
+  (using (thunk : :procedure)
+    (dynamic-wind
     (lambda () (mutex-lock! cancellation-lock)) thunk
-    (lambda () (mutex-unlock! cancellation-lock))))
+    (lambda () (mutex-unlock! cancellation-lock)))))
 (def (interrupt-execution! thread action)
-  (with-catch
+  (using (action : :procedure)
+    (with-catch
     (lambda (cause)
       (unless (or (inactive-thread-exception? cause) (abandoned-mutex-exception? cause))
         (raise cause)))
-    (lambda () (thread-interrupt! thread action))))
+    (lambda () (thread-interrupt! thread action)))))
 (def (cancel-executions!)
   (def owners
     (with-cancellation-lock
@@ -47,7 +49,7 @@
           (when (vector-ref entry 1)
             (error "Ops execution terminated" SIGTERM)))))
     owners))
-(def (call-with-execution-cancellation thunk)
+(def (call-with-execution-cancellation (thunk : :procedure))
   (def owner (current-thread))
   (if (eq? owner (cancellation-owner)) (thunk)
     (let (entry (vector owner #t #f))
@@ -72,11 +74,12 @@
 ;; Only that owner receives SIGTERM, so a child cannot start more work
 ;; between its own signal and the owner's cancellation.
 (def (make-execution-child thunk)
-  (unless (eq? (cancellation-owner) (current-thread))
+  (using (thunk : :procedure)
+    (unless (eq? (cancellation-owner) (current-thread))
     (error "Ops child requires an active cancellation owner"))
   (make-thread
     (lambda ()
-      (parameterize ((cancellation-owner (current-thread))) (thunk)))))
+      (parameterize ((cancellation-owner (current-thread))) (thunk))))))
 
 ;; Pure APIs: explicit inert inputs, no environment lookup, clock, files or spawn.
 (def (validate-script script)
@@ -84,7 +87,8 @@
 (def (prepare-script-command script (arguments '()))
   (script-command (validate-script script) arguments))
 (def (script-command script arguments)
-  (unless (and (list? arguments) (every string? arguments))
+  (using (script :~ object?)
+    (unless (and (list? arguments) (every string? arguments))
     (error "Ops arguments must be strings"))
   (let (argv (append (.get script command) arguments))
     (if (.get script timeout)
@@ -93,7 +97,7 @@
       ;; Batch jobs need descendant signaling, not terminal foreground mode.
       (append (list (or (and (.slot? script 'timeout-program) (.get script timeout-program)) "timeout") "--verbose" "--signal=TERM" "--kill-after=5s"
                     (string-append (number->string (.get script timeout)) "s")) argv)
-      argv)))
+      argv))))
 (def (merge-script-environment inherited overrides)
   (for-each
     (lambda (value)
@@ -115,19 +119,22 @@
 
 ;; Runtime adaptation is private. Sample ambient state only during execution.
 (def (process-environment value)
-  (map (lambda (key) (string-append (symbol->string key) "=" (.ref value key)))
+  (using (value :~ object?)
+    (map (lambda (key) (string-append (symbol->string key) "=" (.ref value key)))
        (list-sort (lambda (a b) (string<? (symbol->string a) (symbol->string b)))
-                  (.all-slots value))))
+                  (.all-slots value)))))
 (def (inherited-process-environment)
   (object<-alist
     (map (lambda (entry) (cons (string->symbol (car entry)) (cdr entry)))
          (get-environment-variables))))
 (def (process-exit-code wait-status)
-  (if (zero? (bitwise-and wait-status #xff))
+  (using (wait-status : :integer)
+    (if (zero? (bitwise-and wait-status #xff))
     (arithmetic-shift wait-status -8)
-    (+ 128 (bitwise-and wait-status #x7f))))
-(def (execute-script prepared environment forward exchange)
-  (let* ((started (real-time)) (exit-status #f)
+    (+ 128 (bitwise-and wait-status #x7f)))))
+(def (execute-script prepared (environment :? :list) (forward :? :port) (exchange :? :procedure))
+  (using (prepared :~ object?)
+    (let* ((started (real-time)) (exit-status #f)
          (captured-output
           (run-process (.get prepared argv)
             directory: (.get prepared directory)
@@ -198,7 +205,7 @@
              (.get prepared log) (if exchange "" captured-output)))
     (if exchange captured-output
       (.o status: (process-exit-code exit-status) wait-status: exit-status seconds: elapsed-value
-          output: captured-output log: (.get prepared log)))))
+          output: captured-output log: (.get prepared log))))))
 (def (run-script script (arguments '()) stderr-redirection: (stderr-value #t)
                 output-port: (forward #f))
   (unless (or (not forward) (output-port? forward))

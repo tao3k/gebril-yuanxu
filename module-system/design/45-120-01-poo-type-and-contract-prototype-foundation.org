@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -169,7 +173,7 @@ The repository already contains:
 
 Those owners prove that project object and contract concerns already exist below
 Module.  They do not prove the Type and Contract prototype algebra defined here.
-The Sandbox-specific object belongs to =modules/sandbox-core/shared-object.ss=
+The Sandbox-specific object belongs to =consumer-sandbox-module-core/shared-object.ss=
 and is not generic Type evidence.
 Existing alist predicates, merge helpers, or diagnostics are implementation
 evidence only.  This new architecture makes no compatibility or migration

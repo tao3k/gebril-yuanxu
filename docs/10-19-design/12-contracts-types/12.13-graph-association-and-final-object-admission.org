@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.13 Graph association resolution and final-object admission
 #+property: DOCUMENT_ID 12.13
 #+language: en

@@ -128,8 +128,7 @@
   (yuanxu-contract-value-type
    'MaybeList yuanxu-graph-analysis-maybe-list? 'MaybeList))
 
-;; : (-> YuanxuGraphContractKey Symbol YuanxuContractValueType YuanxuSlotContract)
-(def (yuanxu-graph-analysis-slot key slot value-type)
+(def (yuanxu-graph-analysis-slot (key : :symbol) (slot : :symbol) value-type)
   (yuanxu-contract-slot
    key slot value-type #t
    (map cons '(scope slot) (list 'graph slot))))
@@ -174,8 +173,7 @@
   (yuanxu-contract-value-type
    '[[Number Number]] list? '[[Number Number]]))
 
-;; : (-> YuanxuGraphContractKey Symbol YuanxuContractValueType YuanxuSlotContract)
-(def (yuanxu-graph-loop-analysis-slot key slot value-type)
+(def (yuanxu-graph-loop-analysis-slot (key : :symbol) (slot : :symbol) value-type)
   (yuanxu-contract-slot
    key slot value-type #t
    (map cons '(scope slot) (list 'graph slot))))

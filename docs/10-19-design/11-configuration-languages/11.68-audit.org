@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.68 AWS Source Audit: Over-Splitting, Runtime Reuse and Convergence
 #+property: DOCUMENT_ID 11.68
-#+property: STATUS source-reviewed-design-requires-convergence-not-executed
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE source-reviewed-design-requires-convergence-not-executed
 
 The source tree moved to [[file:../../../scenarios/aws/README.org][Core scenarios/aws]]. The public Contract layers
 and selected-publication resolution are recorded in
@@ -89,12 +94,12 @@ remove boundaries that merely relay values or repeat existing admission.
 
 * Inspected sources and evidence boundary
 
-- Workspace: research/ascent-poo-flow at
+- Workspace: research/ascent-consumer-workspace at
   =aab11571d1a68cf7eeb28c1b1ba8f5fb462d9b10=; Core:
   refactor/module-feature-ownership at =06fe336bc67105e817613427d5adcef49ca3d446=.
   These identify checkout bases; the design files include uncommitted changes.
 - User-designated local reference:
-  [[file:/Users/guangtao/ghq/github.com/hardenedlinux/omnibus-ncl/aws/main.ncl][hardenedlinux/omnibus-ncl/aws/main.ncl]], at repository HEAD
+  =hardenedlinux/omnibus-ncl/aws/main.ncl=, at repository HEAD
   =c5d37eb51961fd7bd32f775843044ca7f8191715=. Read main.ncl, modules/aws.ncl,
   modules/aws-simple-ec2.ncl, modules/aws-simple-vpc.ncl and utils.ncl directly.
 - Runtime reference corpus: .data/gerbil-poo at
@@ -103,7 +108,7 @@ remove boundaries that merely relay values or repeat existing admission.
   dependency or proof of the installed package revision.
 - Actual Core: [[file:../../../types.ss][types.ss]], [[file:../../../poo-clos/objects.ss][CLOS bundle composition]],
   [[file:../../../poo-clos/syntax.ss][CLOS declarations]], [[file:../../../t/poo-clos-method-bundle-test.ss][existing bundle controls]],
-  [[file:../../../profile-composition/selection-syntax.ss][bounded use-module]] and [[file:../../../syntax/path-slots.ss][path-slot lowering]].
+  historical bounded =use-module= (retired) and [[file:../../../syntax/path-slots.ss][path-slot lowering]].
 
 This is static source review. No Scheme example, Terraform deployment or Loader
 was executed. In the inspected Omnibus checkout, aws/tf-ncl-schema.ncl is not

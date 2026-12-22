@@ -40,7 +40,6 @@
 (export #t)
 
 ;; yuanxu-json-schema-ref-lookup
-;;   : (-> String JsonSchemaReferenceRows MaybeYuanxuJsonSchemaNode)
 ;;   | result: referenced normalized node or #f
 ;;   | doc m%
 ;;       Reference lookup stays on normalized definition rows; external and
@@ -51,16 +50,15 @@
 ;;       ;; => maybe-node
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-ref-lookup ref-name references)
+(def (yuanxu-json-schema-ref-lookup ref-name (references : :list))
   (yuanxu-contract-object-ref references ref-name #f))
 
 ;; yuanxu-json-schema-resolve-node
-;;   : (-> YuanxuJsonSchemaNode JsonSchemaReferenceRows [String] JsonSchemaResolveResult)
 ;;   | doc m%
 ;;       Resolve references inside a parsed node while carrying the reference
 ;;       stack used to detect cycles.
 ;;     %
-(def (yuanxu-json-schema-resolve-node node references seen)
+(def (yuanxu-json-schema-resolve-node (node :~ yuanxu-json-schema-node?) (references : :list) (seen : :list))
   (let (kind (yuanxu-json-schema-node-kind node))
     (cond
      ((eq? kind 'ref)
@@ -78,12 +76,11 @@
       (cons node '())))))
 
 ;; yuanxu-json-schema-resolve-ref
-;;   : (-> YuanxuJsonSchemaNode JsonSchemaReferenceRows [String] JsonSchemaResolveResult)
 ;;   | doc m%
 ;;       Resolve a local definition reference or return a diagnostic fallback
 ;;       for external, cyclic, and missing references.
 ;;     %
-(def (yuanxu-json-schema-resolve-ref node references seen)
+(def (yuanxu-json-schema-resolve-ref (node :~ yuanxu-json-schema-node?) (references : :list) (seen : :list))
   (let* ((ref (yuanxu-json-schema-node-value node))
          (name (yuanxu-json-schema-local-definition-name ref)))
     ;; Reference resolution must remain bounded: P0 only follows local
@@ -145,12 +142,11 @@
              '((owner . json-schema-normalize)))))))))))
 
 ;; yuanxu-json-schema-resolve-object
-;;   : (-> YuanxuJsonSchemaNode JsonSchemaReferenceRows [String] JsonSchemaResolveResult)
 ;;   | doc m%
 ;;       Resolve each property schema inside an object node while preserving the
 ;;       object's own metadata and additionalProperties value.
 ;;     %
-(def (yuanxu-json-schema-resolve-object node references seen)
+(def (yuanxu-json-schema-resolve-object (node :~ yuanxu-json-schema-node?) (references : :list) (seen : :list))
   (let* ((object (yuanxu-json-schema-node-value node))
          (resolved
           (yuanxu-json-schema-resolve-properties
@@ -181,23 +177,21 @@
              (cdr resolved-patterns)))))
 
 ;; yuanxu-json-schema-resolve-additional-properties
-;;   : (-> JsonSchemaMapValueSchema JsonSchemaReferenceRows [String] JsonSchemaResolveResult)
 ;;   | doc m%
 ;;       Resolve references inside the normalized additionalProperties schema.
 ;;     %
-(def (yuanxu-json-schema-resolve-additional-properties additional references seen)
+(def (yuanxu-json-schema-resolve-additional-properties additional (references : :list) (seen : :list))
   (if (yuanxu-json-schema-node? additional)
     (yuanxu-json-schema-resolve-node additional references seen)
     (cons additional '())))
 
 ;; yuanxu-json-schema-resolve-pattern-properties
-;;   : (-> [Pair] JsonSchemaReferenceRows [String] JsonSchemaPatternResolveResult)
 ;;   | doc m%
 ;;       Resolve references inside every normalized patternProperties value.
 ;;     %
-(def (yuanxu-json-schema-resolve-pattern-properties pattern-properties
-                                                     references
-                                                     seen)
+(def (yuanxu-json-schema-resolve-pattern-properties (pattern-properties : :list)
+                                                     (references : :list)
+                                                     (seen : :list))
   (yuanxu-contract-map-pair-with-diagnostics
    (lambda (row)
      (let (resolved
@@ -214,7 +208,6 @@
    '()))
 
 ;; yuanxu-json-schema-resolve-array
-;;   : (-> YuanxuJsonSchemaNode JsonSchemaReferenceRows [String] JsonSchemaResolveResult)
 ;;   | result: array node with resolved item schema and diagnostics
 ;;   | doc m%
 ;;       Resolve references inside the parsed homogeneous item schema while
@@ -226,7 +219,7 @@
 ;;       ;; => (resolved-array-node . diagnostics)
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-resolve-array node references seen)
+(def (yuanxu-json-schema-resolve-array (node :~ yuanxu-json-schema-node?) (references : :list) (seen : :list))
   (let* ((value (yuanxu-json-schema-node-value node))
          (resolved
           (if (list? value)
@@ -250,7 +243,6 @@
      (cdr resolved))))
 
 ;; yuanxu-json-schema-resolve-properties
-;;   : (-> [YuanxuJsonSchemaProperty] JsonSchemaReferenceRows [String] JsonSchemaPropertyResolveResult)
 ;;   | result: resolved properties paired with reference diagnostics
 ;;   | doc m%
 ;;       Property resolution walks already-parsed property objects and preserves
@@ -261,7 +253,7 @@
 ;;       ;; => (properties . diagnostics)
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-resolve-properties properties references seen)
+(def (yuanxu-json-schema-resolve-properties (properties : :list) (references : :list) (seen : :list))
   (yuanxu-contract-map-pair-with-diagnostics
    (lambda (property)
      (let (resolved
@@ -281,7 +273,6 @@
    '()))
 
 ;; yuanxu-json-schema-resolve-sequence
-;;   : (-> YuanxuJsonSchemaNode JsonSchemaReferenceRows [String] JsonSchemaResolveResult)
 ;;   | result: resolved logical/nullable sequence node with diagnostics
 ;;   | doc m%
 ;;       Sequence resolution handles `nullable`, `any-of`, `all-of`, and `one-of`
@@ -292,7 +283,7 @@
 ;;       ;; => (node . diagnostics)
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-resolve-sequence node references seen)
+(def (yuanxu-json-schema-resolve-sequence (node :~ yuanxu-json-schema-node?) (references : :list) (seen : :list))
   (let* ((parsed
           (yuanxu-contract-map-pair-with-diagnostics
            (lambda (item)

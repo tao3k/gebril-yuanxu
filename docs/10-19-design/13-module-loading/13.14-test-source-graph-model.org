@@ -1,6 +1,11 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: Test Source Demand and Configuration Graph Admission
 #+language: en
-#+property: STATUS model-and-runtime-correspondence-in-progress
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE model-and-runtime-correspondence-in-progress
 
 * Question and scope
 

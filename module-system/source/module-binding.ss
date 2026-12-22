@@ -9,7 +9,8 @@ prelude: :gerbil/core
 (export module-binding-action module-binding-value)
 
 (def (call-with-module-binding specifier binding consume)
-  (let* ((language (core-import-module ':gerbil/core))
+  (using ((specifier : :symbol) (binding : :symbol) (consume : :procedure))
+    (let* ((language (core-import-module ':gerbil/core))
          (collision? (ormap (lambda (entry) (eq? binding (module-export-name entry)))
                             (module-context-export language))))
     (parameterize ((current-expander-context
@@ -20,14 +21,14 @@ prelude: :gerbil/core
       (when collision? (core-expand '(import :gerbil/core)))
       (core-expand `(import (only-in ,specifier ,binding)))
       (import-module specifier #f #t)
-      (consume (eval-syntax binding)))))
+      (consume (eval-syntax binding))))))
 
-(def (module-binding-action module binding)
+(def (module-binding-action (module : :string) (binding : :symbol)) => :procedure
   (def specifier (string->symbol (string-append ":" module)))
   ;; Resolve for every call so factories observe reload and import authority.
   (lambda (arguments)
     (call-with-module-binding specifier binding (cut apply <> arguments))))
 
-(def (module-binding-value specifier binding)
+(def (module-binding-value (specifier : :symbol) (binding : :symbol))
   (gerbil-load-expander!)
   (call-with-module-binding specifier binding values))

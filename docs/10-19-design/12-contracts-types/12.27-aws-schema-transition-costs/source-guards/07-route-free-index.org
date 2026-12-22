@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: index
+:END:
 #+title: 12.27.20 Route-Free Index Preparation
 #+property: DOCUMENT_ID 12.27.20
 #+language: en
-#+property: STATUS source-only-qualified
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE source-only-qualified
 
 * Actual chain and the remaining before hotspot
 

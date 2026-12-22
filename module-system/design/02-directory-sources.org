@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+title: Directory Source Contract and Runtime Lazy Namespace
 #+date: [2026-10-16]
-#+property: STATUS bounded-design-code-not-implemented-or-executed
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE bounded-design-code-not-implemented-or-executed
 
 * Scope and explicit premises
 

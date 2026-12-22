@@ -6,8 +6,8 @@
 ;; visit walks Gerbil's actual import graph. support exposes only the reader's
 ;; recorded source association, not preparations or old selection guards.
 ;; No destination context is installed before the complete support is checked.
-(def (transfer-role-context context visit support resolve-owner tool? available? install! refuse
-                               (native-current? (lambda () #t)))
+(def (transfer-role-context context (visit : :procedure) (support : :procedure) (resolve-owner : :procedure) (tool? : :procedure) (available? : :procedure) (install! : :procedure) (refuse : :procedure)
+                               (native-current? : :procedure := (lambda () #t)))
   (and context
     (let ((rows '()) (compatible? #t))
       (visit context

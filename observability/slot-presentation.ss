@@ -13,14 +13,15 @@
         yuanxu-slot-presentation)
 
 (def (yuanxu-direct-slot-mode prototype slot)
-  (let (method (assq slot (object-slots prototype)))
+  (using ((prototype :~ object?) (slot : :symbol))
+    (let (method (assq slot (object-slots prototype)))
     (cond
      (method
       (if ($computed-slot-spec? (cdr method))
         'super-aware
         'replacement))
      ((assq slot (object-defaults prototype)) 'default)
-     (else #f))))
+     (else #f)))))
 
 (def (yuanxu-prototype-source-index registry)
   (unless (object? registry)
@@ -50,13 +51,15 @@
     index))
 
 (def (yuanxu-prototype-source index prototype)
-  (let (entry (hash-get index prototype))
+  (using ((index :~ hash-table?) (prototype :~ object?))
+    (let (entry (hash-get index prototype))
     (unless entry
       (error "unlabeled POO prototype" prototype))
-    entry))
+    entry)))
 
 (def (yuanxu-slot-declaration-steps precedence slot index)
-  (let (reversed '())
+  (using ((precedence : :list) (slot : :symbol) (index :~ hash-table?))
+    (let (reversed '())
     (for-each
      (lambda (prototype)
        (let (mode-value (yuanxu-direct-slot-mode prototype slot))
@@ -69,7 +72,7 @@
                              source-line: (.ref source 'source-line))
                          reversed))))))
      precedence)
-    (reverse reversed)))
+    (reverse reversed))))
 
 ;;; The declaration lineage is not a claim that every ancestor contributed to
 ;;; the returned value: runtime methods may replace or combine earlier values.

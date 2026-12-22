@@ -15,7 +15,7 @@
         (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module))
 (export module-prepared-source-binding)
 
-(def (module-prepared-source-binding prepared binding (related '())
+(def (module-prepared-source-binding prepared (binding : :symbol) (related : :list := '())
                                     context-current!: (context-current! void)
                                     role-imports?: (role-imports? #f)
                                     init-source: (init-source #f)
@@ -50,7 +50,9 @@
       (let* ((path (.ref input 'path))
              (owner (path-directory (path-normalize (.ref prepared 'path))))
              (shared (and shared-contexts
-                          (not (string-prefix? owner (path-normalize path)))
+                          (not (eq? input prepared))
+                          (or role-imports?
+                              (not (string-prefix? owner (path-normalize path))))
                           (hash-get shared-contexts (path-normalize path)))))
         ;; The existing publication reader already owns this exact dependency
         ;; context and its input. Do not expand/initialize its source again.

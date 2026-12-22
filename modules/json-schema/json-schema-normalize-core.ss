@@ -32,37 +32,35 @@
 ;; : MaybeProcedure
 (def +yuanxu-json-schema-array-parser+ #f)
 
-;; : (-> Procedure Procedure Void)
-(def (yuanxu-json-schema-register-object-parsers! object-parser array-parser)
+(def (yuanxu-json-schema-register-object-parsers! (object-parser : :procedure) (array-parser : :procedure))
   (set! +yuanxu-json-schema-object-parser+ object-parser)
   (set! +yuanxu-json-schema-array-parser+ array-parser))
 
-;; : (-> Object Diagnostics Pair)
-(def (yuanxu-json-schema-result node diagnostics) (cons node diagnostics))
+(def (yuanxu-json-schema-result node diagnostics) (using (diagnostics : :list)
+    (cons node diagnostics)))
 
-;; : (-> Symbol Symbol String Object Alist JsonSchemaDiagnostic)
 (def (yuanxu-json-schema-diagnostic severity reason message value context)
-  (yuanxu-json-schema-diagnostic-record severity reason message value context))
+  (using ((severity : :symbol) (reason : :symbol) (message : :string) (context : :list))
+    (yuanxu-json-schema-diagnostic-record severity reason message value context)))
 
-;; : (-> Symbol Object Alist Pair)
 (def (yuanxu-json-schema-node-result kind value context)
-  (yuanxu-json-schema-result
+  (using ((kind : :symbol) (context : :list))
+    (yuanxu-json-schema-result
    (yuanxu-json-schema-node-record kind value context)
-   '()))
+   '())))
 
-;; : (-> Symbol Object Alist Symbol String Pair)
 (def (yuanxu-json-schema-invalid-result kind value context reason message)
-  (yuanxu-json-schema-result
+  (using ((kind : :symbol) (context : :list) (reason : :symbol) (message : :string))
+    (yuanxu-json-schema-result
    (yuanxu-json-schema-node-record kind value context)
    (list (yuanxu-json-schema-diagnostic
-          'warning reason message value context))))
+          'warning reason message value context)))))
 
 ;; : (-> Object Pair)
 (def (yuanxu-json-schema-parse schema)
   (yuanxu-json-schema-parse/context schema '()))
 
-;; : (-> Object Alist Pair)
-(def (yuanxu-json-schema-parse/context schema context)
+(def (yuanxu-json-schema-parse/context schema (context : :list))
   (cond
    ((yuanxu-json-schema-json-object? schema)
     (yuanxu-json-schema-parse-object schema context))
@@ -73,9 +71,9 @@
      'invalid schema context 'invalid-schema
      "JSON Schema entry must be an object or boolean."))))
 
-;; : (-> JsonObject Alist Pair)
 (def (yuanxu-json-schema-parse-object schema context)
-  (let ((ref (yuanxu-contract-object-ref schema "$ref" +yuanxu-json-schema-missing+)))
+  (using ((schema : :list) (context : :list))
+    (let ((ref (yuanxu-contract-object-ref schema "$ref" +yuanxu-json-schema-missing+)))
     (if (eq? ref +yuanxu-json-schema-missing+)
       (yuanxu-json-schema-parse-non-ref-object schema context)
       (if (string? ref)
@@ -83,11 +81,11 @@
          'ref ref (cons (cons 'schema schema) context))
         (yuanxu-json-schema-invalid-result
          'invalid-ref ref context 'invalid-ref
-         "JSON Schema $ref must be a string.")))))
+         "JSON Schema $ref must be a string."))))))
 
-;; : (-> JsonObject Alist Pair)
 (def (yuanxu-json-schema-parse-non-ref-object schema context)
-  (let* ((parsed (yuanxu-json-schema-parse-non-ref-base schema context))
+  (using ((schema : :list) (context : :list))
+    (let* ((parsed (yuanxu-json-schema-parse-non-ref-base schema context))
          (choices (yuanxu-contract-object-ref schema "enum" +yuanxu-json-schema-missing+)))
     (if (eq? choices +yuanxu-json-schema-missing+)
       parsed
@@ -104,21 +102,22 @@
           (yuanxu-json-schema-result (car parsed)
             (cons (yuanxu-json-schema-diagnostic 'warning 'unsupported-enum
                     "enum requires a nonempty array of supported scalar values." choices context)
-                  (cdr parsed))))))))
+                  (cdr parsed)))))))))
 
 (def (yuanxu-json-schema-parse-non-ref-base schema context)
-  (let ((logical (yuanxu-json-schema-parse-logical schema context)))
+  (using ((schema : :list) (context : :list))
+    (let ((logical (yuanxu-json-schema-parse-logical schema context)))
     (if logical
       logical
       (let ((declared-type
              (yuanxu-contract-object-ref schema "type" +yuanxu-json-schema-missing+)))
         (if (eq? declared-type +yuanxu-json-schema-missing+)
           (yuanxu-json-schema-parse-implicit schema context)
-          (yuanxu-json-schema-parse-type declared-type schema context))))))
+          (yuanxu-json-schema-parse-type declared-type schema context)))))))
 
-;; : (-> JsonObject Alist Pair)
 (def (yuanxu-json-schema-parse-implicit schema context)
-  (cond
+  (using ((schema : :list) (context : :list))
+    (cond
    ((not (eq? (yuanxu-contract-object-ref schema "properties" +yuanxu-json-schema-missing+)
               +yuanxu-json-schema-missing+))
     (yuanxu-json-schema-object-dispatch schema context))
@@ -133,27 +132,27 @@
     (yuanxu-json-schema-array-dispatch schema context))
    (else
     (yuanxu-json-schema-node-result
-     'any schema (yuanxu-json-schema-schema-metadata schema context)))))
+     'any schema (yuanxu-json-schema-schema-metadata schema context))))))
 
-;; : (-> JsonObject Alist Pair)
 (def (yuanxu-json-schema-object-dispatch schema context)
-  (if +yuanxu-json-schema-object-parser+
+  (using ((schema : :list) (context : :list))
+    (if +yuanxu-json-schema-object-parser+
     (+yuanxu-json-schema-object-parser+ schema context)
     (yuanxu-json-schema-invalid-result
      'object schema context 'object-parser-missing
-     "JSON Schema object parser is not registered.")))
+     "JSON Schema object parser is not registered."))))
 
-;; : (-> JsonObject Alist Pair)
 (def (yuanxu-json-schema-array-dispatch schema context)
-  (if +yuanxu-json-schema-array-parser+
+  (using ((schema : :list) (context : :list))
+    (if +yuanxu-json-schema-array-parser+
     (+yuanxu-json-schema-array-parser+ schema context)
     (yuanxu-json-schema-invalid-result
      'array schema context 'array-parser-missing
-     "JSON Schema array parser is not registered.")))
+     "JSON Schema array parser is not registered."))))
 
-;; : (-> JsonObject Alist (U Pair False))
 (def (yuanxu-json-schema-parse-logical schema context)
-  (let ((all-of (yuanxu-contract-object-ref schema "allOf" +yuanxu-json-schema-missing+))
+  (using ((schema : :list) (context : :list))
+    (let ((all-of (yuanxu-contract-object-ref schema "allOf" +yuanxu-json-schema-missing+))
         (any-of (yuanxu-contract-object-ref schema "anyOf" +yuanxu-json-schema-missing+))
         (one-of (yuanxu-contract-object-ref schema "oneOf" +yuanxu-json-schema-missing+))
         (not-schema (yuanxu-contract-object-ref schema "not" +yuanxu-json-schema-missing+)))
@@ -170,12 +169,11 @@
         (yuanxu-json-schema-result
          (yuanxu-json-schema-node-record 'not (car parsed) context)
          (cdr parsed))))
-     (else #f))))
+     (else #f)))))
 
 ;; Boundary: logical arrays are pure parser projections, not runtime
 ;; validation; keep index context aligned with encounter order for proof facts.
 ;; yuanxu-json-schema-parse-logical-list
-;;   : (-> Symbol JsonArray Alist Pair)
 ;;   | doc m%
 ;;       Parse allOf/anyOf/oneOf entries through the shared functional
 ;;       diagnostic mapper. The mapper preserves encounter order while carrying
@@ -189,7 +187,8 @@
 ;;       ```
 ;;     %
 (def (yuanxu-json-schema-parse-logical-list kind value context)
-  (let ((items (yuanxu-json-schema-array-value value)))
+  (using ((kind : :symbol) (context : :list))
+    (let ((items (yuanxu-json-schema-array-value value)))
     (if (list? items)
       (let* ((indexed-items (map cons items (iota (length items))))
              (parsed-items
@@ -207,11 +206,11 @@
          (cdr parsed-items)))
       (yuanxu-json-schema-invalid-result
        'invalid value context 'invalid-logical-list
-       "JSON Schema logical keyword must contain an array."))))
+       "JSON Schema logical keyword must contain an array.")))))
 
-;; : (-> Object JsonObject Alist Pair)
 (def (yuanxu-json-schema-parse-type declared-type schema context)
-  (cond
+  (using ((schema : :list) (context : :list))
+    (cond
    ((string? declared-type)
     (yuanxu-json-schema-parse-type-name
      (string->symbol declared-type) schema context))
@@ -221,12 +220,11 @@
    (else
     (yuanxu-json-schema-invalid-result
      'invalid declared-type context 'invalid-type
-     "JSON Schema type must be a string or string array."))))
+     "JSON Schema type must be a string or string array.")))))
 
 ;; Boundary: invalid type-array entries become diagnostics, not exceptions.
 ;; Invariant: the one-of node only contains successfully parsed type nodes.
 ;; yuanxu-json-schema-parse-type-list
-;;   : (-> [Object] JsonObject Alist Pair)
 ;;   | doc m%
 ;;       Parse a JSON Schema type array as a one-of node. Invalid entries become
 ;;       diagnostics, while missing nodes are filtered through the project
@@ -240,7 +238,8 @@
 ;;       ```
 ;;     %
 (def (yuanxu-json-schema-parse-type-list type-list schema context)
-  (let ((parsed-types
+  (using ((type-list : :list) (schema : :list) (context : :list))
+    (let ((parsed-types
          (yuanxu-contract-map-pair-with-diagnostics
           (lambda (entry)
             (if (string? entry)
@@ -262,11 +261,11 @@
          (and (not (eq? node +yuanxu-json-schema-missing+)) node))
        (car parsed-types))
       context)
-     (cdr parsed-types))))
+     (cdr parsed-types)))))
 
-;; : (-> Symbol JsonObject Alist Pair)
 (def (yuanxu-json-schema-parse-type-name type-name schema context)
-  (case type-name
+  (using ((type-name : :symbol) (schema : :list) (context : :list))
+    (case type-name
     ((object) (yuanxu-json-schema-object-dispatch schema context))
     ((array) (yuanxu-json-schema-array-dispatch schema context))
     ((string number integer boolean null)
@@ -274,18 +273,18 @@
     (else
      (yuanxu-json-schema-invalid-result
       'unknown-type type-name context 'unknown-type
-      "JSON Schema type is not supported."))))
+      "JSON Schema type is not supported.")))))
 
-;; : (-> Symbol JsonObject Alist Pair)
 (def (yuanxu-json-schema-scalar-result type-name schema context)
-  (yuanxu-json-schema-result
+  (using ((type-name : :symbol) (schema : :list) (context : :list))
+    (yuanxu-json-schema-result
    (yuanxu-json-schema-node-record
     type-name schema (yuanxu-json-schema-schema-metadata schema context))
-   (yuanxu-json-schema-constraint-diagnostics schema context)))
+   (yuanxu-json-schema-constraint-diagnostics schema context))))
 
-;; : (-> JsonObject Alist Diagnostics)
 (def (yuanxu-json-schema-constraint-diagnostics schema context)
-  (append
+  (using ((schema : :list) (context : :list))
+    (append
    (yuanxu-json-schema-nonnegative-integer-diagnostic schema "minLength" context)
    (yuanxu-json-schema-nonnegative-integer-diagnostic schema "maxLength" context)
    (yuanxu-json-schema-nonnegative-integer-diagnostic schema "minItems" context)
@@ -298,11 +297,11 @@
    (yuanxu-json-schema-number-diagnostic schema "exclusiveMaximum" context)
    (yuanxu-json-schema-number-diagnostic schema "multipleOf" context)
    (yuanxu-json-schema-string-diagnostic schema "pattern" context)
-   (yuanxu-json-schema-string-diagnostic schema "format" context)))
+   (yuanxu-json-schema-string-diagnostic schema "format" context))))
 
-;; : (-> JsonObject String Alist Diagnostics)
 (def (yuanxu-json-schema-nonnegative-integer-diagnostic schema keyword context)
-  (let ((value (yuanxu-contract-object-ref schema keyword +yuanxu-json-schema-missing+)))
+  (using ((schema : :list) (keyword : :string) (context : :list))
+    (let ((value (yuanxu-contract-object-ref schema keyword +yuanxu-json-schema-missing+)))
     (cond
      ((eq? value +yuanxu-json-schema-missing+) '())
      ((and (integer? value) (>= value 0)) '())
@@ -311,11 +310,11 @@
              'warning 'invalid-constraint-value
              "JSON Schema constraint must be a non-negative integer."
              value
-             (cons (cons 'keyword keyword) context)))))))
+             (cons (cons 'keyword keyword) context))))))))
 
-;; : (-> JsonObject String Alist Diagnostics)
 (def (yuanxu-json-schema-number-diagnostic schema keyword context)
-  (let ((value (yuanxu-contract-object-ref schema keyword +yuanxu-json-schema-missing+)))
+  (using ((schema : :list) (keyword : :string) (context : :list))
+    (let ((value (yuanxu-contract-object-ref schema keyword +yuanxu-json-schema-missing+)))
     (cond
      ((eq? value +yuanxu-json-schema-missing+) '())
      ((number? value) '())
@@ -324,11 +323,11 @@
              'warning 'invalid-constraint-value
              "JSON Schema constraint must be a number."
              value
-             (cons (cons 'keyword keyword) context)))))))
+             (cons (cons 'keyword keyword) context))))))))
 
-;; : (-> JsonObject String Alist Diagnostics)
 (def (yuanxu-json-schema-string-diagnostic schema keyword context)
-  (let ((value (yuanxu-contract-object-ref schema keyword +yuanxu-json-schema-missing+)))
+  (using ((schema : :list) (keyword : :string) (context : :list))
+    (let ((value (yuanxu-contract-object-ref schema keyword +yuanxu-json-schema-missing+)))
     (cond
      ((eq? value +yuanxu-json-schema-missing+) '())
      ((string? value) '())
@@ -337,11 +336,11 @@
              'warning 'invalid-constraint-value
              "JSON Schema constraint must be a string."
              value
-             (cons (cons 'keyword keyword) context)))))))
+             (cons (cons 'keyword keyword) context))))))))
 
-;; : (-> JsonObject Alist Alist)
 (def (yuanxu-json-schema-schema-metadata schema context)
-  (let (constraints
+  (using ((schema : :list) (context : :list))
+    (let (constraints
         (yuanxu-json-schema-filter-missing
          (list (cons 'minLength (yuanxu-contract-object-ref schema "minLength" +yuanxu-json-schema-missing+))
                (cons 'maxLength (yuanxu-contract-object-ref schema "maxLength" +yuanxu-json-schema-missing+))
@@ -361,12 +360,11 @@
            (cons 'format (yuanxu-contract-object-ref schema "format" +yuanxu-json-schema-missing+))
            (cons 'enum (yuanxu-contract-object-ref schema "enum" +yuanxu-json-schema-missing+))
            (cons 'const (yuanxu-contract-object-ref schema "const" +yuanxu-json-schema-missing+))
-           (cons 'constraints constraints)))))
+           (cons 'constraints constraints))))))
 
 ;; Boundary: metadata absence is represented only by the shared sentinel.
 ;; Invariant: explicit false/null-like values must survive this projection.
 ;; yuanxu-json-schema-filter-missing
-;;   : (-> Alist Alist)
 ;;   | doc m%
 ;;       Remove entries whose value is the JSON Schema missing sentinel while
 ;;       preserving explicit false/null-like values for metadata and proofs.
@@ -379,10 +377,11 @@
 ;;       ```
 ;;     %
 (def (yuanxu-json-schema-filter-missing entries)
-  (filter-map
+  (using (entries : :list)
+    (filter-map
    (lambda (entry)
      (and (not (eq? (cdr entry) +yuanxu-json-schema-missing+)) entry))
-   entries))
+   entries)))
 
 ;; : (-> String MaybeSymbol)
 (def (yuanxu-json-schema-local-definition-name reference)
@@ -395,7 +394,6 @@
            (and name (not (string=? name "")) (string->symbol name))))))
 
 ;; yuanxu-json-schema-json-object?
-;;   : (-> Object Boolean)
 ;;   | doc m%
 ;;       Accept JSON-like alists whose keys are strings or symbols. This guards
 ;;       the parser against treating arbitrary pair lists as schema objects
@@ -408,13 +406,14 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-json-schema-json-object? value)
-  (and (yuanxu-contract-json-object? value)
-       (every (lambda (entry)
-                (and (pair? entry)
-                     (let ((key (car entry)))
-                       (or (string? key) (symbol? key)))))
-              value)))
+(def (yuanxu-json-schema-json-object? value) => :boolean
+  (if (and (yuanxu-contract-json-object? value)
+           (every (lambda (entry)
+                    (and (pair? entry)
+                         (let ((key (car entry)))
+                           (or (string? key) (symbol? key)))))
+                  value))
+    #t #f))
 
 ;; : (-> Object [Object])
 (def (yuanxu-json-schema-array-value value)

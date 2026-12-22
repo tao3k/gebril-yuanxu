@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.17 Attribution of the Six Gitea/PostgreSQL Publication Checks
 #+language: en
 

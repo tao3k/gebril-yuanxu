@@ -10,16 +10,17 @@ prelude: :gerbil/core
         (for-syntax :gerbil/expander))
 (export define-yuanxu-module-declaration yuanxu-module-declaration YuanxuLibraryModule)
 
-(def (library-module? value)
-  (and (symbol? value)
-       (let* ((spelling (symbol->string value)) (size (string-length spelling)))
-         (and (> size 1) (char=? (string-ref spelling 0) #\:)
-              (not (char=? (string-ref spelling (1- size)) #\/))
-              (andmap (lambda (part)
-                        (and (not (member part '("" "." "..")))
-                             (not (string-index part #\\))
-                             (not (string-index part (integer->char 0)))))
-                      (string-split (substring spelling 1 size) #\/))))))
+(def (library-module? value) => :boolean
+  (if (and (symbol? value)
+           (let* ((spelling (symbol->string value)) (size (string-length spelling)))
+             (and (> size 1) (char=? (string-ref spelling 0) #\:)
+                  (not (char=? (string-ref spelling (1- size)) #\/))
+                  (andmap (lambda (part)
+                            (and (not (member part '("" "." "..")))
+                                 (not (string-index part #\\))
+                                 (not (string-index part (integer->char 0)))))
+                          (string-split (substring spelling 1 size) #\/)))))
+    #t #f))
 
 (define-type (YuanxuLibraryModule @ Type.)
   identity: 'yuanxu/library-module
@@ -29,8 +30,9 @@ prelude: :gerbil/core
 (def declaration-lock (make-mutex 'module-declarations))
 
 (def (publish-module-declaration! owner name value)
-  (with-lock declaration-lock
-    (lambda () (hash-put! declarations (cons owner name) value))))
+  (using ((owner : :symbol) (name : :symbol))
+    (with-lock declaration-lock
+    (lambda () (hash-put! declarations (cons owner name) value)))))
 
 (defsyntax (define-yuanxu-module-declaration stx)
   (syntax-case stx ()

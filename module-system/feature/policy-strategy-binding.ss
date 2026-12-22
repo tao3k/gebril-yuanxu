@@ -28,26 +28,26 @@
 (def +feature-strategy-contribution-kind+
   'yuanxu.feature-strategy-contribution.v1)
 
-;; : (-> Alist POOObject)
-;; : (-> Symbol Symbol Symbol POOObject PooFeatureAlgebraContribution)
 (def (feature-algebra-contribution kind contribution-id algebra-id prototype)
-  (object<-alist
+  (using (kind : :symbol)
+    (object<-alist
    `((kind . ,kind)
      (schema-version . 1)
      (contribution-id . ,contribution-id)
      (algebra-id . ,algebra-id)
-     (prototype . ,prototype))))
+     (prototype . ,prototype)))))
 
-;; : (-> Object Symbol Boolean)
 (def (feature-algebra-contribution? value expected-kind)
-  (with-catch
-   (lambda (_failure) #f)
-   (lambda ()
-     (and (eq? (.ref value 'kind) expected-kind)
-          (.ref value 'contribution-id)
-          (.ref value 'algebra-id)
-          (object? (.ref value 'prototype))
-          #t))))
+  (using (expected-kind : :symbol)
+    (if (with-catch
+       (lambda (_failure) #f)
+       (lambda ()
+         (and (eq? (.ref value 'kind) expected-kind)
+              (.ref value 'contribution-id)
+              (.ref value 'algebra-id)
+              (object? (.ref value 'prototype))
+              #t)))
+    #t #f)))
 
 ;; define-feature-algebra-contribution-family
 ;;   : (-> Syntax Syntax)
@@ -67,7 +67,7 @@
      (def (constructor contribution-id algebra-id prototype)
        (feature-algebra-contribution
         kind-constant contribution-id algebra-id prototype))
-     (def (predicate value)
+     (def (predicate value) => :boolean
        (feature-algebra-contribution? value kind-constant)))))
 
 (define-feature-algebra-contribution-family
@@ -80,17 +80,17 @@
   feature-strategy-contribution
   feature-strategy-contribution?)
 
-;; : (-> Symbol Symbol Object Alist)
 (def (feature-binding-diagnostic code channel observed)
-  (object<-alist
+  (using ((code : :symbol) (channel : :symbol))
+    (object<-alist
    `((kind . yuanxu.feature-policy-strategy-binding-diagnostic.v1)
      (code . ,code)
      (channel . ,channel)
-     (observed . ,observed))))
+     (observed . ,observed)))))
 
-;; : (-> Symbol Symbol Symbol)
 (def (feature-binding-code channel suffix)
-  (case channel
+  (using ((channel : :symbol) (suffix : :symbol))
+    (case channel
     ((policy)
      (case suffix
        ((invalid) 'invalid-policy-contribution)
@@ -104,31 +104,29 @@
        ((duplicate) 'duplicate-strategy-contribution-id)
        ((missing-algebra) 'missing-strategy-algebra)
        ((mismatch) 'strategy-algebra-mismatch)
-       ((composition) 'strategy-role-composition-failed)))))
+       ((composition) 'strategy-role-composition-failed))))))
 
-;; : (forall (a) (-> (-> a Boolean) (List a) (List a)))
-;; : (-> Procedure [Object] [Object])
 (def (feature-valid-contributions contribution? contributions)
-  (filter-map
+  (using ((contribution? : :procedure) (contributions : :list))
+    (filter-map
    (lambda (contribution)
      (and (contribution? contribution) contribution))
-   contributions))
+   contributions)))
 
-;; : (-> Symbol Procedure [Object] [Alist])
-(def (feature-invalid-contribution-diagnostics
-      channel contribution? contributions)
-  (filter-map
+(def (feature-invalid-contribution-diagnostics channel contribution? contributions)
+  (using ((channel : :symbol) (contribution? : :procedure) (contributions : :list))
+    (filter-map
    (lambda (contribution)
      (and (not (contribution? contribution))
           (feature-binding-diagnostic
            (feature-binding-code channel 'invalid)
            channel
            contribution)))
-   contributions))
+   contributions)))
 
-;; : (-> Symbol [PooFeatureAlgebraContribution] [Alist])
 (def (feature-duplicate-contribution-diagnostics channel contributions)
-  (let ((seen (make-hash-table))
+  (using ((channel : :symbol) (contributions : :list))
+    (let ((seen (make-hash-table))
         (duplicates (make-hash-table)))
     (reverse
      (fold
@@ -148,12 +146,11 @@
             (hash-put! seen contribution-id #t)
             diagnostics))))
       '()
-      contributions))))
+      contributions)))))
 
-;; : (-> Symbol MaybeSymbol [PooFeatureAlgebraContribution] [Alist])
-(def (feature-algebra-mismatch-diagnostics
-      channel algebra-id contributions)
-  (if algebra-id
+(def (feature-algebra-mismatch-diagnostics channel algebra-id contributions)
+  (using ((channel : :symbol) (contributions : :list))
+    (if algebra-id
     (filter-map
      (lambda (contribution)
        (let (observed-algebra-id (.ref contribution 'algebra-id))
@@ -166,11 +163,11 @@
                  (contribution-id
                   . ,(.ref contribution 'contribution-id)))))))
      contributions)
-    '()))
+    '())))
 
-;; : (-> Symbol [PooFeatureAlgebraContribution] List)
 (def (feature-compose-contribution-prototypes channel contributions)
-  (if (null? contributions)
+  (using ((channel : :symbol) (contributions : :list))
+    (if (null? contributions)
     (list #t #f '())
     (with-catch
      (lambda (failure)
@@ -190,12 +187,11 @@
                 (map
                  (lambda (contribution) (.ref contribution 'prototype))
                  contributions)))
-        '())))))
+        '()))))))
 
-;; : (-> Symbol Symbol Procedure MaybeSymbol [Object] PooFeatureAlgebraBinding)
-(def (feature-one-algebra-binding
-      channel kind contribution? algebra-id contributions)
-  (let* ((valid-contributions
+(def (feature-one-algebra-binding channel kind contribution? algebra-id contributions)
+  (using ((channel : :symbol) (kind : :symbol) (contribution? : :procedure) (contributions : :list))
+    (let* ((valid-contributions
           (feature-valid-contributions contribution? contributions))
          (diagnostics
           (append
@@ -233,7 +229,7 @@
        (prototype . ,(cadr composition))
        (accepted? . ,accepted?)
        (status . ,(if accepted? 'ready 'rejected))
-       (diagnostics . ,all-diagnostics)))))
+       (diagnostics . ,all-diagnostics))))))
 
 ;; : (-> Object List)
 (def (feature-domain-case-assembly-state assembly)
@@ -294,8 +290,7 @@
            (status . ,(if accepted? 'ready 'rejected))
            (diagnostics . ,diagnostics)))))))
 
-;; : (-> PooFeaturePolicyStrategyBinding PooFeaturePolicyStrategyBinding)
-(def (require-feature-policy-strategy-binding binding)
+(def (require-feature-policy-strategy-binding (binding :~ object?))
   (if (.ref binding 'accepted?)
     binding
     (error "feature policy/strategy binding rejected"

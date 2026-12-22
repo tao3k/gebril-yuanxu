@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,7 +9,8 @@
 #+property: DOCUMENT_ID 11.29
 #+date: [2026-10-16]
 #+filetags: :config-language:json-schema:contracts:guestbook:macro:source:
-#+property: STATUS revised-design-not-implemented-or-executed-no-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE revised-design-not-implemented-or-executed-no-loader
 
 * Correction: external Schema input, Contract API
 
@@ -35,8 +40,8 @@ advertised as the only way to describe a runtime domain Contract.
 
 * A real downloaded Schema already exists
 
-The product repository maintains [[file:../../../../schemas/json/github-workflow.json][schemas/json/github-workflow.json]], indexed by
-[[file:../../../../schemas/README.org][its schema registry]]. The .data copy is a research/cache copy; it is not a second
+The product repository maintains =schemas/json/github-workflow.json=, indexed by
+=its schema registry=. The .data copy is a research/cache copy; it is not a second
 runtime authority. During this documentation audit both files had identical bytes:
 
 #+begin_example
@@ -53,7 +58,7 @@ file must not be called a GitHub-published official standard merely because it
 models GitHub workflows. An upstream refresh is a reviewed new source pin, not
 an implicit network fetch during expansion or first ordinary config access.
 
-The current [[file:../../../../modules/workflow/profiles/github-ci-contract.ss][Workflow GitHub contract owner]] records the actual source hash and uses
+The current =Workflow GitHub contract owner= records the actual source hash and uses
 a curated fragment with an explicit top-level scope/unsupported-semantics audit.
 It does not currently prove complete validation of the raw upstream document.
 The proposed raw-file route must report/refuse unsupported semantic coverage;
@@ -118,7 +123,7 @@ qualified associations; do not reconstruct an unrelated JSON field table.
 
 * Observe what the real authoring macro emits
 
-Existing [[file:../../../../.data/gerbil/src/gerbil/expander/core.ss][Gerbil core-expand1]] invokes the bound syntax transformer once. Existing
+Existing =Gerbil core-expand1= invokes the bound syntax transformer once. Existing
 [[file:../../../t/path-slots-test.ss][Core tests]] already use core-expand for syntax controls, but no source-bundle
 emission exists in the current path macro. The proposed extension makes the
 first authoring expansion produce a runtime value definition plus a fresh private

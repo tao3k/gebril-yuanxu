@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.47 Config Languages 46: Real Provider Version Cache Isolation
 #+property: DOCUMENT_ID 11.47
-#+property: STATUS implemented-qualification-no-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-qualification-no-loader
 
 * Question and actual inputs
 

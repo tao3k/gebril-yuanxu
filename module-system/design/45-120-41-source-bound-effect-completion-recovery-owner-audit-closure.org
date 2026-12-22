@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -368,7 +372,7 @@ flowchart LR
   remains in =AgentRedTeamProofRegressionClosure.lean=.
 - Independent model through =uv run axle --json check=: =okay=true=,
   no failed declarations, errors, or warnings.
-- Canonical actual core through =uv run agentic-ai-lab-axle-verify=:
+- Canonical actual core through =uv run downstream-consumer-axle-verify=:
   - closure digest:
     =sha256:7d33b9fd89ca6dc45000b0dae1922b615e076c17b8bd62bba1af2f624cbc9f70=;
   - bundle digest:

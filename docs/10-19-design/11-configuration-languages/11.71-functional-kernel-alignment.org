@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 11.71 Functional Kernel Ownership and Funflow Alignment
 #+language: en
 #+date: [2026-10-17]

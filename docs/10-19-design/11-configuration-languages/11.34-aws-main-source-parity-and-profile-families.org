@@ -1,15 +1,20 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.34 Config Languages 33: Real Omnibus AWS Case and Reusable Profile Families
 #+property: DOCUMENT_ID 11.34
 #+date: [2026-10-16]
 #+filetags: :config-language:aws:profiles:source-comparison:design:
-#+property: STATUS source-derived-design-not-executed-no-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE source-derived-design-not-executed-no-loader
 
 * Baseline and claim
 
 The reference is the user-designated local
-[[file:/Users/guangtao/ghq/github.com/hardenedlinux/omnibus-ncl/aws/main.ncl][omnibus-ncl/aws/main.ncl]], with modules/aws.ncl, aws-provider.ncl,
+=omnibus-ncl/aws/main.ncl=, with modules/aws.ncl, aws-provider.ncl,
 aws-s3-backend.ncl, aws-simple-vpc.ncl, aws-availability-zones.ncl,
 aws-simple-ec2.ncl, utils.ncl, types.ncl and ssh-pubkey.sh, at repository HEAD
 c5d37eb51961fd7bd32f775843044ca7f8191715. This is a source-derived reproduction

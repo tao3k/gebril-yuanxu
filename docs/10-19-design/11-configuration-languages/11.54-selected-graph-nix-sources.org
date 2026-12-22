@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.54 Config Languages 53: Selected Graph External Inputs and Nix Sources
 #+property: DOCUMENT_ID 11.54
-#+property: STATUS implemented-local-runtime-no-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-local-runtime-no-loader
 
 * Ownership after refactoring
 

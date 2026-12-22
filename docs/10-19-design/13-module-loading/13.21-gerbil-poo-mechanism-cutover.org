@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 13.21 Yuanxu Mechanism Cutover to the Current gerbil-poo
 
 The current whole-configuration diagnostic cutover is recorded separately in
@@ -423,7 +427,7 @@ The first product regression qualified the descriptor/projection boundary, with
 an unclaimed field that throws if evaluated. At that stage the facade still
 materialized its legacy =options= alist eagerly. The receiver-bound facade
 cutover below closes that specific gap and replaces the bypassed-constructor
-control with a real =agentic-ai-lab-modules= entry. No complete-admission or
+control with a real =downstream-consumer-modules= entry. No complete-admission or
 whole-runtime laziness claim follows from either regression.
 
 The private, unexported, uncalled doctor receipt-to-alist converter and its macro
@@ -470,7 +474,7 @@ cache. The existing role prototype and all constructor slots remain in place.
 #+begin_src scheme
 ;; Excerpt inside the existing full constructor; the other fields are also
 ;; runtime lexical shorthand, e.g. (name), (group), (metadata).
-(.o inherit: (list agentic-ai-lab-module-descriptor-prototype)
+(.o inherit: (list downstream-consumer-module-descriptor-prototype)
     bind: (config interface) bind-these: #f
     (interface)
     (options (if (object? interface)
@@ -508,14 +512,14 @@ GC-cost measurement.
 (def Interface
   (yuanxu-module-interface "Network"
     (Record endpoint: [String default: "localhost"]) '()))
-(def Parent (agentic-ai-lab-modules Interface (.o id: 'network)))
-(def cached (agentic-ai-lab-module-options Parent))
+(def Parent (downstream-consumer-modules Interface (.o id: 'network)))
+(def cached (downstream-consumer-module-options Parent))
 (.def (Child @ Parent)
   config: =>.+ (.o endpoint: "release.internal"))
 
 ;; The existing accessor now uses the receiver-bound runtime cache.
-(agentic-ai-lab-module-options Child) ;; ((endpoint . "release.internal"))
-(agentic-ai-lab-module-options Parent) ;; the identical cached parent list
+(downstream-consumer-module-options Child) ;; ((endpoint . "release.internal"))
+(downstream-consumer-module-options Parent) ;; the identical cached parent list
 #+end_src
 
 The real facade regression supplies an endpoint expression with a counter,

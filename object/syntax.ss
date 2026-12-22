@@ -50,10 +50,11 @@
      (def (constructor-name argument-name ...)
        (let ((parent prototype-name) (slot-name argument-name) ...)
          (.o (:: @ parent) (slot-name) ...)))
-     (def (predicate-name value)
-       (and (object? value)
-            (.slot? value 'marker-slot)
-            (.ref value 'marker-slot)))
+     (def (predicate-name value) => :boolean
+       (if (and (object? value)
+                (.slot? value 'marker-slot)
+                (.ref value 'marker-slot))
+         #t #f))
      (def (accessor-name value)
        (.ref value 'accessor-slot-name))
      ...
@@ -75,10 +76,11 @@
      (def (constructor-name argument-name ...)
        (let ((parent prototype-name) (slot-name argument-name) ...)
          (.o (:: @ parent) (slot-name) ...)))
-     (def (predicate-name value)
-       (and (object? value)
-            (.slot? value 'marker-slot)
-            (.ref value 'marker-slot)))
+     (def (predicate-name value) => :boolean
+       (if (and (object? value)
+                (.slot? value 'marker-slot)
+                (.ref value 'marker-slot))
+         #t #f))
      (def (accessor-name value)
        (.ref value 'accessor-slot-name))
      ...
@@ -92,12 +94,13 @@
       (projections
        (projection-name (field-name projection-slot-name) ...) ...))
    (begin
-     (def (predicate-name value)
-       (and (object? value)
-            (with-catch
-             (lambda (_failure) #f)
-             (lambda ()
-               (eq? (.ref value 'kind) kind-constant)))))
+     (def (predicate-name value) => :boolean
+       (if (and (object? value)
+                (with-catch
+                 (lambda (_failure) #f)
+                 (lambda ()
+                   (eq? (.ref value 'kind) kind-constant))))
+         #t #f))
      (def (accessor-name value)
        (.ref value 'slot-name))
      ...

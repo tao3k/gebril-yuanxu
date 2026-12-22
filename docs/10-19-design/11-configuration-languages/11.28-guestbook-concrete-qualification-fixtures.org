@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: qualification-report
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,7 +9,8 @@
 #+property: DOCUMENT_ID 11.28
 #+date: [2026-10-16]
 #+filetags: :config-language:guestbook:macro:fixture-design:
-#+property: STATUS complete-fixture-design-not-implemented-or-executed-no-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE complete-fixture-design-not-implemented-or-executed-no-loader
 
 * Source correction and scope of the synthetic controls
 

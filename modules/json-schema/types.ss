@@ -3,14 +3,15 @@
 ;;; SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 (import (only-in :clan/poo/object .o .cc)
         (only-in :clan/poo/type Type Type. Function Any Record String Symbol)
-        (only-in :clan/poo/object-contract ObjectContract.)
+        (only-in :clan/poo/types/object-contract ObjectContract.)
         (only-in "functional.ss" yuanxu-contract-json-object?)
         (only-in "json-schema-ir.ss" yuanxu-json-schema-normalization?)
         (only-in "json-schema-receipt.ss" yuanxu-json-schema-contract-artifact?)
         (only-in "json-schema-validate.ss" yuanxu-json-schema-object-contract-validation?))
 (export SchemaSourceContract SchemaArtifactContract JsonSchemaConfigContract JsonSchemaScopeContract
         schema-source?)
-(def (schema-source? value) (or (boolean? value) (yuanxu-contract-json-object? value)))
+(def (schema-source? value) => :boolean
+  (if (or (boolean? value) (yuanxu-contract-json-object? value)) #t #f))
 (def SchemaSourceContract
   (.cc Type. sexp: 'JsonSchemaSource '.element? schema-source?))
 (def SchemaArtifactContract

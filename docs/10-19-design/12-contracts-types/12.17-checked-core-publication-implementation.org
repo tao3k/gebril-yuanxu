@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.17 Checked Core Admission and Publication with Platform Context
 #+property: DOCUMENT_ID 12.17
 #+language: en
-#+property: STATUS implementation-with-focused-source-tests-no-loader-or-push
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implementation-with-focused-source-tests-no-loader-or-push
 
 * Implementation ownership
 

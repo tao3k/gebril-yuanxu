@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.21 Identity DFS, Final Rechecks and Read-Only Boundaries
 #+language: en
 

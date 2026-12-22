@@ -56,8 +56,7 @@
 
 ;;; Module objects are POO-side schemas. They can inherit fields, but they do
 ;;; not instantiate modules or evaluate user config.
-;; : (-> Symbol [PooModuleObject] [PooModuleFieldContract] PooModuleObjectMetadata PooModuleObject)
-(def (yuanxu-module-object identity inherits fields metadata)
+(def (yuanxu-module-object (identity : :symbol) (inherits : :list) (fields : :list) metadata)
   (let ((identity-value identity)
         (inherits-value inherits)
         (fields-value fields)
@@ -91,56 +90,35 @@
               'validation-cache
               (vector #f #f))))))
 
-;; : (-> PooModuleObjectCandidate Boolean)
-(def (yuanxu-module-object? value)
-  (and (object? value)
-       (let (kind (yuanxu-module-object-constant-slot-ref/default
-                   value
-                   'kind
-                   +yuanxu-module-object-slot-missing+))
-         (if (eq? kind +yuanxu-module-object-slot-missing+)
-           (yuanxu-module-object-kind? value yuanxu-module-object-kind)
-           (equal? kind yuanxu-module-object-kind)))))
+(def (yuanxu-module-object? value) => :boolean
+  (if (and (object? value)
+           (let (kind (yuanxu-module-object-constant-slot-ref/default
+                       value
+                       'kind
+                       +yuanxu-module-object-slot-missing+))
+             (if (eq? kind +yuanxu-module-object-slot-missing+)
+               (yuanxu-module-object-kind? value yuanxu-module-object-kind)
+               (equal? kind yuanxu-module-object-kind))))
+    #t #f))
 
-;; : (-> PooModuleObject Symbol)
-(def (yuanxu-module-object-identity object)
+(def (yuanxu-module-object-identity (object :~ object?))
   (yuanxu-module-object-constant-slot-ref object 'identity))
-;; : (-> PooModuleObject [PooModuleObject])
-(def (yuanxu-module-object-inherits object)
+(def (yuanxu-module-object-inherits (object :~ object?))
   (yuanxu-module-object-constant-slot-ref object 'inherits))
-;; : (-> PooModuleObject [PooModuleFieldContract])
-(def (yuanxu-module-object-fields object)
+(def (yuanxu-module-object-fields (object :~ object?))
   (yuanxu-module-object-constant-slot-ref object 'direct-fields))
-;; : (-> PooModuleObject PooModuleObjectMetadata)
-(def (yuanxu-module-object-metadata object)
+(def (yuanxu-module-object-metadata (object :~ object?))
   (yuanxu-module-object-constant-slot-ref object 'metadata))
 
-;; : (-> PooModuleObject Vector)
-(def (yuanxu-module-object-inheritance-chain-cache object)
+(def (yuanxu-module-object-inheritance-chain-cache (object :~ object?))
   (yuanxu-module-object-constant-slot-ref object 'inheritance-chain-cache))
 
-;; : (-> PooModuleObject Vector)
-(def (yuanxu-module-object-validation-cache object)
+(def (yuanxu-module-object-validation-cache (object :~ object?))
   (yuanxu-module-object-constant-slot-ref object 'validation-cache))
 
-;; : (-> Symbol Value PooModuleObjectSlotSpec)
-;;; Descriptor slots are plain POO constant slot specs. Read them from the POO
-;;; object's slot table so metadata projections do not instantiate every object.
-;; yuanxu-module-object-constant-slot-ref/default
-;; : (-> PooModuleObject Symbol Value Value)
-;; | doc m%
-;;   Read a constant POO slot from a module-system object and return the
-;;   provided fallback when the slot is absent or dynamic.
-;;   # Examples
-;;   ```scheme
-;;   (yuanxu-module-object-constant-slot-ref/default object 'enabled? #f)
-;;   ;; => #t
-;;   ```
-;; : (-> PooModuleObject Symbol Value)
 ;;; Field slots are computed from the superclass chain, letting child objects
 ;;; override or add fields without duplicating inherited object metadata.
-;; : (-> [PooModuleFieldContract] PooModuleObjectSlotSpec)
-(def (yuanxu-module-object-fields-slot fields)
+(def (yuanxu-module-object-fields-slot (fields : :list))
   (cons 'fields
         ($computed-slot-spec
          (lambda (_self superfun)
@@ -148,18 +126,7 @@
             (superfun)
             fields)))))
 
-;;; Field identity accepts contracts and raw symbols so lookup paths share one
-;;; boundary between parsed field contracts and caller-provided keys.
-;; : (-> (U PooModuleFieldContract Symbol) Symbol)
-;;; Field indexes keep the first declaration authoritative for lookup while
-;;; ordered merge code handles replacement and append materialization.
-;; : (-> [PooModuleFieldContract] HashTable)
-;; : (-> HashTable Symbol Value)
-;;; Field set is the small-list replacement path used before hash indexes are
-;;; worth materializing, preserving inherited field order.
-;; : (-> [PooModuleFieldContract] PooModuleFieldContract [PooModuleFieldContract])
 ;; yuanxu-module-object-fields-merge
-;;   : (-> [PooModuleFieldContract] [PooModuleFieldContract] [PooModuleFieldContract])
 ;;   | doc m%
 ;;       `yuanxu-module-object-fields-merge` folds extra contracts through
 ;;       field identity replacement so inheritance and explicit field override
@@ -171,7 +138,7 @@
 ;;       ;; => merged-fields
 ;;       ```
 ;;     %
-(def (yuanxu-module-object-fields-merge base extra)
+(def (yuanxu-module-object-fields-merge (base : :list) (extra : :list))
   (let ((base-seen (make-hash-table))
         (override-seen (make-hash-table))
         (overrides (make-hash-table))
@@ -183,7 +150,6 @@
                   (yuanxu-module-object-field-identity field)
                   #t))
      base)
-    ;; : (-> Any Any)
     (def (finish-field field)
       (let (identity
             (yuanxu-module-object-field-identity field))
@@ -199,28 +165,28 @@
              overrides
              identity))
           field)))
-    ;; : (-> Any Any)
     (def (finish-base/rev fields fields-rev)
-      (if (null? fields)
+      (using ((fields :- :list) (fields-rev :- :list))
+        (if (null? fields)
         fields-rev
         (finish-base/rev (cdr fields)
-                         (cons (finish-field (car fields)) fields-rev))))
-    ;; : (-> Any Any)
+                         (cons (finish-field (car fields)) fields-rev)))))
     (def (finish-new/rev identities fields-rev)
-      (if (null? identities)
+      (using ((identities :- :list) (fields-rev :- :list))
+        (if (null? identities)
         fields-rev
         (finish-new/rev
          (cdr identities)
          (cons (yuanxu-module-object-identity-hash-ref
                 overrides
                 (car identities))
-               fields-rev))))
-    ;; : (-> Any Any)
+               fields-rev)))))
     (def (finish new-identities)
-      (reverse
+      (using (new-identities : :list)
+        (reverse
        (finish-new/rev
         (reverse new-identities)
-        (finish-base/rev base '()))))
+        (finish-base/rev base '())))))
     (let loop ((fields extra) (new-identities '()))
       (if (null? fields)
         (finish new-identities)
@@ -245,8 +211,7 @@
 ;;; Inherited field resolution builds a zero-field POO child.  Parent
 ;;; precedence, duplicate ancestry, and inconsistent graphs therefore remain
 ;;; owned by gerbil-poo rather than a second local traversal.
-;; : (-> [PooModuleObject] [PooModuleFieldContract])
-(def (yuanxu-module-object-inherited-fields inherits)
+(def (yuanxu-module-object-inherited-fields (inherits : :list))
   (if (null? inherits)
     '()
     (.ref
@@ -258,30 +223,25 @@
 
 ;;; Field demand always follows the runtime lazy slot chain.  Leaf objects hit
 ;;; the same protocol with the empty `fields` default as their recursion base.
-;; : (-> PooModuleObject [PooModuleFieldContract])
-(def (yuanxu-module-object-resolved-fields object)
+(def (yuanxu-module-object-resolved-fields (object :~ object?))
   (.ref object 'fields))
 
-;; : (-> PooModuleObject HashTable)
-(def (yuanxu-module-object-resolved-field-index object)
+(def (yuanxu-module-object-resolved-field-index (object :~ object?))
   (yuanxu-module-object-field-index
    (yuanxu-module-object-resolved-fields object)))
 
-;; : (-> HashTable Symbol MaybePooModuleFieldContract)
-(def (yuanxu-module-object-field/index field-index identity)
+(def (yuanxu-module-object-field/index (field-index :~ hash-table?) identity)
   (yuanxu-module-object-identity-hash-ref field-index identity))
 
 ;;; Linear field lookup is retained for one-off access; repeated contribution
 ;;; mapping should use the indexed lookup path.
-;; : (-> [PooModuleFieldContract] Symbol MaybePooModuleFieldContract)
-(def (yuanxu-module-object-field/in-fields fields identity)
+(def (yuanxu-module-object-field/in-fields (fields : :list) identity)
   (find (lambda (field)
           (equal? (yuanxu-module-object-field-identity field)
                   identity))
         fields))
 
 ;; yuanxu-module-object-field
-;;   : (-> PooModuleObject Symbol MaybePooModuleFieldContract)
 ;;   | contract: resolves inherited fields before selecting by identity
 ;;   | doc m%
 ;;       # Examples
@@ -291,15 +251,14 @@
 ;;       ;; => field contract or #f
 ;;       ```
 ;;     %
-(def (yuanxu-module-object-field object identity)
+(def (yuanxu-module-object-field (object :~ object?) identity)
   (yuanxu-module-object-field/in-fields
    (yuanxu-module-object-resolved-fields object)
    identity))
 
 ;;; Default slot materialization is a pure projection from field contracts;
 ;;; override rows merge only after every identity has its contract-owned value.
-;; : (-> PooModuleObject PooModuleSlotMap)
-(def (yuanxu-module-object-default-slots object)
+(def (yuanxu-module-object-default-slots (object :~ object?))
   (map (lambda (field)
          (cons (yuanxu-module-field-contract-identity field)
                (yuanxu-module-field-contract-default field)))
@@ -307,18 +266,14 @@
 
 ;;; Slot alist replacement preserves the first key position and updates only
 ;;; the matching row, matching extension slot merge order.
-;; : (-> PooModuleSlotMap Symbol PooModuleSlotValue PooModuleSlotMap)
-(def (yuanxu-module-object-alist-set entries key value)
-  (cond ((null? entries) (list (cons key value)))
-        ((equal? (caar entries) key) (cons (cons key value) (cdr entries)))
-        (else (cons (car entries)
-                    (yuanxu-module-object-alist-set
-                     (cdr entries)
-                     key
-                     value)))))
+(def (yuanxu-module-object-alist-set (entries : :list) key value)
+  (let loop ((entries entries))
+    (cond ((null? entries) (list (cons key value)))
+          ((equal? (caar entries) key) (cons (cons key value) (cdr entries)))
+          (else (cons (car entries)
+                      (loop (cdr entries)))))))
 
 ;; yuanxu-module-object-slots-merge
-;;   : (-> PooModuleSlotMap PooModuleSlotMap PooModuleSlotMap)
 ;;   | doc m%
 ;;       `yuanxu-module-object-slots-merge` folds object rows through the
 ;;       alist setter, preserving first declaration order while allowing later
@@ -330,7 +285,7 @@
 ;;       ;; => merged-slots
 ;;       ```
 ;;     %
-(def (yuanxu-module-object-slots-merge base extra)
+(def (yuanxu-module-object-slots-merge (base : :list) (extra : :list))
   (let ((base-seen (make-hash-table))
         (override-seen (make-hash-table))
         (overrides (make-hash-table))
@@ -340,9 +295,9 @@
      (lambda (entry)
        (hash-put! base-seen (car entry) #t))
      base)
-    ;; : (-> Any Any)
     (def (finish-entry entry)
-      (let (key (car entry))
+      (using (entry : :pair)
+        (let (key (car entry))
         (if (and (yuanxu-module-config-slot-key-hash-ref
                   override-seen
                   key)
@@ -355,16 +310,16 @@
                   (yuanxu-module-config-slot-key-hash-ref
                    overrides
                    key)))
-          entry)))
-    ;; : (-> Any Any)
+          entry))))
     (def (finish-base/rev entries rows-rev)
-      (if (null? entries)
+      (using ((entries :- :list) (rows-rev :- :list))
+        (if (null? entries)
         rows-rev
         (finish-base/rev (cdr entries)
-                         (cons (finish-entry (car entries)) rows-rev))))
-    ;; : (-> Any Any)
+                         (cons (finish-entry (car entries)) rows-rev)))))
     (def (finish-new/rev keys rows-rev)
-      (if (null? keys)
+      (using ((keys :- :list) (rows-rev :- :list))
+        (if (null? keys)
         rows-rev
         (finish-new/rev
          (cdr keys)
@@ -372,13 +327,13 @@
                      (yuanxu-module-config-slot-key-hash-ref
                       overrides
                       (car keys)))
-               rows-rev))))
-    ;; : (-> Any Any)
+               rows-rev)))))
     (def (finish new-keys)
-      (reverse
+      (using (new-keys : :list)
+        (reverse
        (finish-new/rev
         (reverse new-keys)
-        (finish-base/rev base '()))))
+        (finish-base/rev base '())))))
     (let loop ((entries extra) (new-keys '()))
       (if (null? entries)
         (finish new-keys)
@@ -401,8 +356,7 @@
 
 ;;; Object nodes are extension nodes seeded with field defaults; downstream
 ;;; contributions only need to provide changed slots.
-;; : (-> PooModuleObject PooModuleSlotMap [YuanxuGraph] YuanxuGraph)
-(def (yuanxu-module-object-node/default-slots object default-slots slots children)
+(def (yuanxu-module-object-node/default-slots (object :~ object?) (default-slots : :list) (slots : :list) (children : :list))
   (yuanxu-graph-rooted
    (yuanxu-module-object-identity object)
    (yuanxu-module-object-slots-merge
@@ -410,8 +364,7 @@
     slots)
    children))
 
-;; : (-> PooModuleObject PooModuleSlotMap [YuanxuGraph] YuanxuGraph)
-(def (yuanxu-module-object-node object slots children)
+(def (yuanxu-module-object-node (object :~ object?) (slots : :list) (children : :list))
   (yuanxu-module-object-node/default-slots
    object
    (yuanxu-module-object-default-slots object)
@@ -420,8 +373,7 @@
 
 ;;; Object contribution converts one user slot row into a typed field
 ;;; contribution and fails loudly when the object schema has no such field.
-;; : (-> PooModuleObject Pair PooModuleFieldContribution)
-(def (yuanxu-module-object-contribution object entry)
+(def (yuanxu-module-object-contribution (object :~ object?) (entry : :pair))
   (let (field (yuanxu-module-object-field object (car entry)))
     (if field
       (yuanxu-module-field-contribution
@@ -434,8 +386,7 @@
 
 ;;; Indexed contribution conversion keeps large object updates from rescanning
 ;;; resolved fields for every user-provided row.
-;; : (-> PooModuleObject HashTable Pair PooModuleFieldContribution)
-(def (yuanxu-module-object-contribution/index object field-index entry)
+(def (yuanxu-module-object-contribution/index (object :~ object?) (field-index :~ hash-table?) (entry : :pair))
   (let (field (hash-get field-index (car entry)))
     (if field
       (yuanxu-module-field-contribution
@@ -448,8 +399,7 @@
 
 ;;; Object contribution mapping preserves one indexed field-contract lookup per
 ;;; user row, keeping unknown fields as failures instead of silent slots.
-;; : (-> PooModuleObject PooModuleObjectContributionEntries [PooModuleFieldContribution])
-(def (yuanxu-module-object-contributions object entries)
+(def (yuanxu-module-object-contributions (object :~ object?) (entries : :list))
   (let (field-index
         (yuanxu-module-object-resolved-field-index object))
     (map (lambda (entry)
@@ -461,14 +411,13 @@
 
 ;;; The object namespace is a regular extension graph root; object schemas
 ;;; project independently into child nodes before runtime contributions merge.
-;; : (-> [PooModuleObject] [YuanxuGraph])
 (def (yuanxu-module-object-nodes objects)
-  (map (lambda (object)
+  (using (objects : :list)
+    (map (lambda (object)
          (yuanxu-module-object-node object '() '()))
-       objects))
+       objects)))
 
-;; : (-> [PooModuleObject] YuanxuGraph)
-(def (yuanxu-module-objects-node objects)
+(def (yuanxu-module-objects-node (objects : :list))
   (yuanxu-graph-rooted
    yuanxu-module-objects-root-identity
    '((namespace . objects))
@@ -476,8 +425,7 @@
 
 ;;; Object indexes materialize the catalog identity boundary once so inherit and
 ;;; merge callers can resolve child nodes without repeated child scans.
-;; : (-> YuanxuGraph HashTable)
-(def (yuanxu-module-objects-index objects-node)
+(def (yuanxu-module-objects-index (objects-node :~ object?))
   (let (index (make-hash-table))
     (for-each
      (lambda (child)
@@ -487,18 +435,15 @@
      (yuanxu-graph-root-children objects-node))
     index))
 
-;; : (-> HashTable Symbol MaybeYuanxuGraph)
-(def (yuanxu-module-objects-ref/index objects-index identity)
+(def (yuanxu-module-objects-ref/index (objects-index :~ hash-table?) identity)
   (yuanxu-module-object-identity-hash-ref objects-index identity))
 
-;; : (-> YuanxuGraph Symbol MaybeYuanxuGraph)
-(def (yuanxu-module-objects-ref objects-node identity)
+(def (yuanxu-module-objects-ref (objects-node :~ object?) identity)
   (yuanxu-graph-root-ref
    (yuanxu-graph-root-children objects-node)
    identity))
 
 ;; yuanxu-module-objects-contributions-by-target
-;;   : (-> [PooModuleFieldContribution] HashTable)
 ;;   | doc m%
 ;;       `yuanxu-module-objects-contributions-by-target` groups field
 ;;       contributions by target identity so extension children can be updated
@@ -510,7 +455,7 @@
 ;;       ;; => target-contribution-table
 ;;       ```
 ;;     %
-(def (yuanxu-module-objects-contributions-by-target contributions)
+(def (yuanxu-module-objects-contributions-by-target (contributions : :list))
   (let (groups (make-hash-table))
     (let loop ((remaining contributions))
       (if (null? remaining)
@@ -528,8 +473,7 @@
 
 ;;; Fast child state updates only children that have grouped contributions while
 ;;; preserving untouched child nodes and tracking whether any merge changed.
-;; : (-> HashTable MaybeFastExtensionChildState YuanxuGraph MaybeFastExtensionChildState)
-(def (yuanxu-module-objects-fast-extension-child-state groups state child)
+(def (yuanxu-module-objects-fast-extension-child-state (groups :~ hash-table?) state (child :~ object?))
   (and state
        (let* ((next-children (car state))
               (changed? (cdr state))
@@ -551,12 +495,9 @@
                           (or changed? child-changed?)))))
           (cons (cons child next-children) changed?)))))
 
-;; : (-> HashTable [YuanxuGraph] MaybeFastExtensionChildState MaybeFastExtensionChildState)
-(def (yuanxu-module-objects-fast-extension-child-state/fold
-      groups
-      children
-      state)
-  (if (null? children)
+(def (yuanxu-module-objects-fast-extension-child-state/fold groups children state)
+  (using ((groups :~ hash-table?) (children :- :list))
+    (if (null? children)
     state
     (yuanxu-module-objects-fast-extension-child-state/fold
      groups
@@ -564,13 +505,12 @@
      (yuanxu-module-objects-fast-extension-child-state
       groups
       state
-      (car children)))))
+      (car children))))))
 
 ;;; Fast extension result is valid only for contributions to direct children.
 ;;; A root-targeted operation must run through the extension graph so it can
 ;;; update root slots (or extend/remove children) before child contributions.
-;; : (-> YuanxuGraph [PooModuleFieldContribution] MaybePooGraphResult)
-(def (yuanxu-module-objects-fast-extension-result objects-node contributions)
+(def (yuanxu-module-objects-fast-extension-result (objects-node :~ object?) (contributions : :list))
   (and (equal? (yuanxu-graph-root-id objects-node)
                yuanxu-module-objects-root-identity)
        (let* ((groups
@@ -594,9 +534,8 @@
 
 ;;; Object contribution resolution prefers the objects-root fast path and
 ;;; delegates to the generic extension graph outside that proven boundary.
-;; : (-> YuanxuGraph [PooModuleFieldContribution] PooModuleFieldResolutionResult)
 (def (yuanxu-module-objects-resolve-contributions/node
-      objects-node contributions)
+      (objects-node :~ object?) (contributions : :list))
   (let (fast-result
         (yuanxu-module-objects-fast-extension-result objects-node
                                                        contributions))
@@ -605,8 +544,7 @@
       (yuanxu-module-field-contributions-resolve
        objects-node contributions))))
 
-;; : (-> [PooModuleObject] [PooModuleFieldContribution] PooModuleFieldResolutionResult)
-(def (yuanxu-module-objects-resolve-contributions objects contributions)
+(def (yuanxu-module-objects-resolve-contributions (objects : :list) (contributions : :list))
   (yuanxu-module-objects-resolve-contributions/node
    (yuanxu-module-objects-node objects)
    contributions))

@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -372,7 +376,7 @@ the breaker, or issue conditions.
 
 #+begin_src text
 LINEAGE_IDENTITY=runtime-operational-only
-WAIT_GRAPH_SCOPE=one-agentic-ai-lab-runtime-context
+WAIT_GRAPH_SCOPE=one-downstream-consumer-runtime-context
 DIFFERENT_LINEAGE_WAIT=allowed-only-when-acyclic
 CLOSING_EDGE_INSTALLATION=forbidden
 CYCLE_BREAKER=proposing-evaluation

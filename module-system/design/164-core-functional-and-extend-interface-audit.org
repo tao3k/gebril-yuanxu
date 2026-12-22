@@ -1,10 +1,15 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+title: Core Functional User Surface and Extend Interface Audit
 #+date: [2026-10-14]
 #+property: SDD_KIND architecture-decision
-#+property: STATUS design-only-source-audit
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE design-only-source-audit
 
 * Decision and evidence boundary
 

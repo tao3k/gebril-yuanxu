@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.26 Selected Packages and Init-Owned AWS Tests
 #+property: DOCUMENT_ID 12.26
 #+language: en
-#+property: STATUS source-guard-work-reduced-aws-transition-validated-startup-latency-open-no-loader-or-push
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE source-guard-work-reduced-aws-transition-validated-startup-latency-open-no-loader-or-push
 
 * Root init and Scenario mount ownership
 

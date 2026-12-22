@@ -21,6 +21,7 @@
         (only-in :std/list/list map filter-map)
         (only-in "./json-schema-ir.ss" yuanxu-json-schema-normalization-schema)
         (only-in "./json-schema-receipt.ss"
+                 yuanxu-json-schema-contract-artifact?
                  yuanxu-json-schema-contract-artifact-normalization
                  yuanxu-json-schema-contract-artifact-object-contract)
         (only-in "./json-schema-validation-core.ss"
@@ -90,28 +91,28 @@
     (yuanxu-json-schema-object-contract-validation-runtime-executed runtime-executed))
   (projections))
 
-;; : (-> YuanxuSlotContract JsonSchemaCandidateObject YuanxuJsonSchemaValidationDiagnostic)
 (def (yuanxu-json-schema-missing-required-diagnostic slot-contract candidate)
-  (make-yuanxu-json-schema-validation-diagnostic
+  (using (slot-contract :~ object?)
+    (make-yuanxu-json-schema-validation-diagnostic
    'error
    'missing-required-slot
    "Required JSON Schema contract slot is missing"
    (yuanxu-contract-slot-name slot-contract)
    candidate
    (yuanxu-contract-slot->alist slot-contract)
-   '((owner . json-schema-validate))))
+   '((owner . json-schema-validate)))))
 
 
-;; : (-> YuanxuSlotContract JsonSchemaCandidateSlotValue YuanxuJsonSchemaValidationDiagnostic)
 (def (yuanxu-json-schema-invalid-slot-diagnostic slot-contract value)
-  (make-yuanxu-json-schema-validation-diagnostic
+  (using (slot-contract :~ object?)
+    (make-yuanxu-json-schema-validation-diagnostic
    'error
    'invalid-slot-value
    "JSON Schema contract slot predicate rejected the value"
    (yuanxu-contract-slot-name slot-contract)
    value
    (yuanxu-contract-slot->alist slot-contract)
-   '((owner . json-schema-validate))))
+   '((owner . json-schema-validate)))))
 
 
 ;; : (-> JsonSchemaCandidateObject YuanxuJsonSchemaValidationDiagnostic)
@@ -126,9 +127,9 @@
    '((owner . json-schema-validate))))
 
 
-;; : (-> YuanxuSlotContract JsonSchemaCandidateObject MaybeDiagnostic)
 (def (yuanxu-json-schema-validate-slot slot-contract candidate)
-  (let (value
+  (using (slot-contract :~ object?)
+    (let (value
         (yuanxu-json-schema-candidate-slot
          candidate
          (yuanxu-contract-slot-name slot-contract)))
@@ -143,33 +144,33 @@
      (else
       (yuanxu-json-schema-invalid-slot-diagnostic
        slot-contract
-       value)))))
+       value))))))
 
-;; : (-> [YuanxuJsonSchemaValidationDiagnostic] Symbol [Symbol])
 (def (yuanxu-json-schema-validation-slots-by-reason diagnostics reason)
-  (filter-map
+  (using ((diagnostics : :list) (reason : :symbol))
+    (filter-map
    (lambda (diagnostic)
      (and (eq? (yuanxu-json-schema-validation-diagnostic-reason diagnostic)
                reason)
           (yuanxu-json-schema-validation-diagnostic-slot diagnostic)))
-   diagnostics))
+   diagnostics)))
 
-;; : (-> YuanxuJsonSchemaValidationDiagnostic Boolean)
-(def (yuanxu-json-schema-validation-fatal? diagnostic)
+(def (yuanxu-json-schema-validation-fatal? diagnostic) => :boolean
   (let (severity
         (yuanxu-json-schema-validation-diagnostic-severity diagnostic))
-    (or (eq? severity 'error)
-        (eq? severity 'fatal))))
+    (if (or (eq? severity 'error)
+            (eq? severity 'fatal))
+      #t #f)))
 
-;; : (-> [YuanxuJsonSchemaValidationDiagnostic] Boolean)
 (def (yuanxu-json-schema-validation-diagnostics-valid? diagnostics)
-  (not
-   (yuanxu-contract-any?
-    yuanxu-json-schema-validation-fatal?
-    diagnostics)))
+  (using (diagnostics : :list)
+    (if (not
+       (yuanxu-contract-any?
+        yuanxu-json-schema-validation-fatal?
+        diagnostics))
+    #t #f)))
 
-;; : (-> YuanxuJsonSchemaObjectContractValidation Alist)
-(def (yuanxu-json-schema-object-contract-validation->alist validation)
+(def (yuanxu-json-schema-object-contract-validation->alist (validation :~ yuanxu-json-schema-object-contract-validation?))
   (list
    (cons 'kind
          (yuanxu-json-schema-object-contract-validation-kind validation))
@@ -200,9 +201,9 @@
          (yuanxu-json-schema-object-contract-validation-runtime-executed
           validation))))
 
-;; : (-> YuanxuObjectTypeContract [Diagnostic] YuanxuJsonSchemaObjectContractValidation)
 (def (yuanxu-json-schema-validation-receipt object-contract diagnostics)
-  (let (slots (yuanxu-object-contract-slots object-contract))
+  (using ((object-contract :~ object?) (diagnostics : :list))
+    (let (slots (yuanxu-object-contract-slots object-contract))
     (make-yuanxu-json-schema-object-contract-validation
      'json-schema-object-contract-validation
      "yuanxu-json-schema-object-contract-validation/v1"
@@ -225,10 +226,9 @@
       (yuanxu-json-schema-validation-slots-by-reason
        diagnostics
        'additional-property-not-allowed))
-     #f)))
+     #f))))
 
-;; : (-> YuanxuObjectTypeContract JsonSchemaCandidateObject YuanxuJsonSchemaObjectContractValidation)
-(def (yuanxu-json-schema-object-contract-validate object-contract candidate)
+(def (yuanxu-json-schema-object-contract-validate (object-contract :~ object?) candidate)
   (let* ((slots
           (yuanxu-object-contract-slots object-contract))
          (shape-diagnostics
@@ -251,8 +251,7 @@
           (append shape-diagnostics slot-diagnostics)))
     (yuanxu-json-schema-validation-receipt object-contract diagnostics)))
 
-;; : (-> YuanxuJsonSchemaContractArtifact JsonSchemaCandidateObject YuanxuJsonSchemaObjectContractValidation)
-(def (yuanxu-json-schema-contract-artifact-validate artifact candidate)
+(def (yuanxu-json-schema-contract-artifact-validate (artifact :~ yuanxu-json-schema-contract-artifact?) candidate)
   (let* ((object-contract
           (yuanxu-json-schema-contract-artifact-object-contract artifact))
          (root-node
@@ -276,11 +275,12 @@
      diagnostics)))
 
 ;; Receipt-specific predicate stays with the receipt consumer.
-(def (yuanxu-json-schema-contract-artifact-value-valid? artifact candidate)
-  (and (or (hash-table? candidate)
-           (yuanxu-contract-json-object? candidate)
-           (object? candidate))
-       (yuanxu-json-schema-node-valid?
-        (yuanxu-json-schema-normalization-schema
-         (yuanxu-json-schema-contract-artifact-normalization artifact))
-        candidate)))
+(def (yuanxu-json-schema-contract-artifact-value-valid? (artifact :~ yuanxu-json-schema-contract-artifact?) candidate) => :boolean
+  (if (and (or (hash-table? candidate)
+               (yuanxu-contract-json-object? candidate)
+               (object? candidate))
+           (yuanxu-json-schema-node-valid?
+            (yuanxu-json-schema-normalization-schema
+             (yuanxu-json-schema-contract-artifact-normalization artifact))
+            candidate))
+    #t #f))

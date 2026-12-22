@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -57,7 +61,7 @@ flowchart TB
   JSONVAL --> INFO["GerbilProjectInfo<br/>project tree + log + JSON receipt"]
   INFO -->|"compiled project first"| TEST["Shared gerbil_project_test matrix<br/>one compile, many tests"]
   TESTROOT["Declared test source-root marker"] -->|"source-only fallback"| TEST
-  INFO --> PF["agentic-ai-lab<br/>projection + POO/runtime-C rules"]
+  INFO --> PF["downstream-consumer<br/>projection + POO/runtime-C rules"]
   INFO --> SR["gerbil-scheme-rust<br/>Rust/FFI + Cargo rules"]
 #+end_src
 
@@ -182,9 +186,9 @@ The ordered load path is part of the contract:
 3. the toolchain dependency-library root.
 
 The target emits
-=agentic-ai-lab.gerbil-project-environment-declaration.v1= as a JSON Bazel output.
+=downstream-consumer.gerbil-project-environment-declaration.v1= as a JSON Bazel output.
 At execution time it also exports a
-=agentic-ai-lab.gerbil-project-environment-runtime.v1= JSON receipt together with
+=downstream-consumer.gerbil-project-environment-runtime.v1= JSON receipt together with
 the canonical Gerbil project receipt path.  The Python loader consumes the
 inherited =GERBIL_PATH=, =GERBIL_LOADPATH=, and toolchain-selected =gxi= path;
 it does not reconstruct Bazel output paths.

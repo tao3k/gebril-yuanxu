@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -16,7 +20,7 @@ Profile-owned responsibilities, and RFC 164's runtime noun-slot surface.
 It must not be used to reintroduce a stage DSL or a second action evaluator.
 
 The document applied the Gerbil macro and module model from
-[[file:../../../../agent-semantic-protocols/languages/gerbil-scheme-language-project-harness/docs/10-19-research/11.12-gerbil-macro-module-system-research.org][Gerbil Macro And Module System Research]] to =agentic-ai-lab=.
+=Gerbil Macro And Module System Research= to =downstream-consumer=.
 
 It historically extended, but does not replace,
 [[file:44-current-project-programming-style.org][Current Project Programming Style]].  Runtime execution remains outside this
@@ -262,7 +266,7 @@ these scenario-backed facts before new warnings are enabled:
 
 Required parser facts include syntax owner, expansion phase, syntax-object
 operations, phase-adjusted imports/exports, and compiled macro boundaries.
-Policy must not trigger from the downstream name =agentic-ai-lab= or from broad text
+Policy must not trigger from the downstream name =downstream-consumer= or from broad text
 matching.
 
 * Public API And Migration
@@ -321,7 +325,7 @@ The phase-aware refactor landed on 2026-07-09 with these owners:
 - the legacy =profile-composition-main-syntax.ss= owner was removed without a
   compatibility wrapper.
 
-CrewAI, LangChain, LangGraph, and tool-calling user cases now use the canonical
+example-crew-framework, example-chain-framework, example-graph-framework, and tool-calling user cases now use the canonical
 =(use-module module-name as alias ...)= grammar, with composition-level
 =compose= outside stage declarations.  =t/profile-composition-test.ss= proves
 POO profile reuse, local =:extends=, named =:with= hooks, lexical alias

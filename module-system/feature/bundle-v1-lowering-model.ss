@@ -156,76 +156,63 @@
   (feature-bundle-v1-lowering-plan status accepted? descriptor diagnostics)
   +feature-bundle-v1-lowering-plan-kind+)
 
-;; : (-> Object Symbol Boolean)
 (def (poo-kind? value expected-kind)
-  (and (object? value)
-       (.slot? value 'kind)
-       (eq? (.ref value 'kind) expected-kind)))
+  (using (expected-kind : :symbol)
+    (if (and (object? value)
+           (.slot? value 'kind)
+           (eq? (.ref value 'kind) expected-kind))
+    #t #f)))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-compact-id? value)
+(def (feature-bundle-v1-compact-id? value) => :boolean
   (poo-kind? value +feature-bundle-v1-compact-id-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-symbol? value)
+(def (feature-bundle-v1-symbol? value) => :boolean
   (poo-kind? value +feature-bundle-v1-symbol-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-component? value)
+(def (feature-bundle-v1-component? value) => :boolean
   (poo-kind? value +feature-bundle-v1-component-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-edge? value)
+(def (feature-bundle-v1-edge? value) => :boolean
   (poo-kind? value +feature-bundle-v1-edge-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-evidence? value)
+(def (feature-bundle-v1-evidence? value) => :boolean
   (poo-kind? value +feature-bundle-v1-evidence-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-runtime-component? value)
+(def (feature-bundle-v1-runtime-component? value) => :boolean
   (poo-kind? value +feature-bundle-v1-runtime-component-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-runtime-symbol? value)
+(def (feature-bundle-v1-runtime-symbol? value) => :boolean
   (poo-kind? value +feature-bundle-v1-runtime-symbol-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-runtime-edge? value)
+(def (feature-bundle-v1-runtime-edge? value) => :boolean
   (poo-kind? value +feature-bundle-v1-runtime-edge-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-runtime-evidence? value)
+(def (feature-bundle-v1-runtime-evidence? value) => :boolean
   (poo-kind? value +feature-bundle-v1-runtime-evidence-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-region? value)
+(def (feature-bundle-v1-region? value) => :boolean
   (poo-kind? value +feature-bundle-v1-region-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-descriptor? value)
+(def (feature-bundle-v1-descriptor? value) => :boolean
   (poo-kind? value +feature-bundle-v1-descriptor-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-diagnostic? value)
+(def (feature-bundle-v1-diagnostic? value) => :boolean
   (poo-kind? value +feature-bundle-v1-diagnostic-kind+))
 
-;; : (-> Object Boolean)
-(def (feature-bundle-v1-lowering-plan? value)
+(def (feature-bundle-v1-lowering-plan? value) => :boolean
   (poo-kind? value +feature-bundle-v1-lowering-plan-kind+))
 
-;; : (-> Object Boolean)
-(def (valid-uint64? value)
-  (and (integer? value)
-       (exact? value)
-       (>= value 0)
-       (< value +feature-bundle-v1-uint64-modulus+)))
+(def (valid-uint64? value) => :boolean
+  (if (and (integer? value)
+           (exact? value)
+           (>= value 0)
+           (< value +feature-bundle-v1-uint64-modulus+))
+    #t #f))
 
-;; : (-> Object Boolean)
-(def (valid-semantic-id? value)
+(def (valid-semantic-id? value) => :boolean
   (cond
    ((symbol? value) #t)
-   ((string? value) (> (string-length value) 0))
+   ((string? value) (if (> (string-length value) 0) #t #f))
    ((valid-uint64? value) #t)
    (else #f)))
 
@@ -238,14 +225,14 @@
     (string-append "integer:" (number->string value)))
    (else (error "Bundle v1 semantic identity expected" value))))
 
-;; : (-> U8Vector Integer Integer)
 (def (digest-segment->uint64 digest start)
-  (fold
+  (using ((digest : :u8vector) (start : :integer))
+    (fold
    (lambda (byte accumulator)
      (modulo (+ (* accumulator 256) byte)
              +feature-bundle-v1-uint64-modulus+))
    0
-   (u8vector->list (subu8vector digest start (+ start 8)))))
+   (u8vector->list (subu8vector digest start (+ start 8))))))
 
 ;; : (-> Symbol Object PooFeatureBundleV1CompactId)
 (def (feature-bundle-v1-lower-compact-id domain source)
@@ -263,80 +250,82 @@
      (digest-segment->uint64 digest 0)
      (digest-segment->uint64 digest 8))))
 
-;; : (-> PooFeatureBundleV1CompactId PooFeatureBundleV1CompactId Boolean)
 (def (feature-bundle-v1-compact-id=? left right)
-  (and (= (.ref left 'high) (.ref right 'high))
-       (= (.ref left 'low) (.ref right 'low))))
+  (using ((left :~ object?) (right :~ object?))
+    (if (and (= (.ref left 'high) (.ref right 'high))
+           (= (.ref left 'low) (.ref right 'low)))
+    #t #f)))
 
-;; : (-> PooFeatureBundleV1CompactId PooFeatureBundleV1CompactId Boolean)
 (def (feature-bundle-v1-compact-id<? left right)
-  (or (< (.ref left 'high) (.ref right 'high))
-      (and (= (.ref left 'high) (.ref right 'high))
-           (< (.ref left 'low) (.ref right 'low)))))
+  (using ((left :~ object?) (right :~ object?))
+    (if (or (< (.ref left 'high) (.ref right 'high))
+          (and (= (.ref left 'high) (.ref right 'high))
+               (< (.ref left 'low) (.ref right 'low))))
+    #t #f)))
 
-;; : (-> Object Boolean)
-(def (valid-composition-order? value)
+(def (valid-composition-order? value) => :boolean
   (valid-uint64? value))
 
-;; : (-> Object Boolean)
-(def (valid-symbol-kind? value)
-  (and (integer? value)
-       (exact? value)
-       (>= value 0)
-       (< value +feature-bundle-v1-uint16-modulus+)))
+(def (valid-symbol-kind? value) => :boolean
+  (if (and (integer? value)
+           (exact? value)
+           (>= value 0)
+           (< value +feature-bundle-v1-uint16-modulus+))
+    #t #f))
 
-;; : (-> POOObject [Symbol] Boolean)
 (def (object-has-valid-ids? value slots)
-  (yuanxu-all?
-   (lambda (slot)
-     (and (.slot? value slot)
-          (valid-semantic-id? (.ref value slot))))
-   slots))
+  (using ((value :~ object?) (slots : :list))
+    (if (yuanxu-all?
+       (lambda (slot)
+         (and (.slot? value slot)
+              (valid-semantic-id? (.ref value slot))))
+       slots)
+    #t #f)))
 
-;; : (-> Object Boolean)
-(def (valid-component? value)
-  (and (feature-bundle-v1-component? value)
-       (object-has-valid-ids?
-        value
-        '(case-id component-id object-id type-id contract-id role-id
-          capability-id policy-id strategy-id adapter-id projection-id))
-       (.slot? value 'composition-order)
-       (valid-composition-order? (.ref value 'composition-order))))
+(def (valid-component? value) => :boolean
+  (if (and (feature-bundle-v1-component? value)
+           (object-has-valid-ids?
+            value
+            '(case-id component-id object-id type-id contract-id role-id
+              capability-id policy-id strategy-id adapter-id projection-id))
+           (.slot? value 'composition-order)
+           (valid-composition-order? (.ref value 'composition-order)))
+    #t #f))
 
-;; : (-> Object Boolean)
-(def (valid-symbol? value)
-  (and (feature-bundle-v1-symbol? value)
-       (.slot? value 'domain)
-       (symbol? (.ref value 'domain))
-       (.slot? value 'source)
-       (valid-semantic-id? (.ref value 'source))
-       (.slot? value 'value)
-       (string? (.ref value 'value))
-       (> (string-length (.ref value 'value)) 0)
-       (.slot? value 'symbol-kind)
-       (valid-symbol-kind? (.ref value 'symbol-kind))))
+(def (valid-symbol? value) => :boolean
+  (if (and (feature-bundle-v1-symbol? value)
+           (.slot? value 'domain)
+           (symbol? (.ref value 'domain))
+           (.slot? value 'source)
+           (valid-semantic-id? (.ref value 'source))
+           (.slot? value 'value)
+           (string? (.ref value 'value))
+           (> (string-length (.ref value 'value)) 0)
+           (.slot? value 'symbol-kind)
+           (valid-symbol-kind? (.ref value 'symbol-kind)))
+    #t #f))
 
-;; : (-> Object Boolean)
-(def (valid-edge? value)
-  (and (feature-bundle-v1-edge? value)
-       (object-has-valid-ids?
-        value
-        '(case-id source-component-id target-component-id relation-id))
-       (.slot? value 'composition-order)
-       (valid-composition-order? (.ref value 'composition-order))))
+(def (valid-edge? value) => :boolean
+  (if (and (feature-bundle-v1-edge? value)
+           (object-has-valid-ids?
+            value
+            '(case-id source-component-id target-component-id relation-id))
+           (.slot? value 'composition-order)
+           (valid-composition-order? (.ref value 'composition-order)))
+    #t #f))
 
-;; : (-> Object Boolean)
-(def (valid-evidence? value)
-  (and (feature-bundle-v1-evidence? value)
-       (object-has-valid-ids?
-        value
-        '(case-id obligation-id contract-id evidence-type-id proof-system-id))
-       (.slot? value 'composition-order)
-       (valid-composition-order? (.ref value 'composition-order))))
+(def (valid-evidence? value) => :boolean
+  (if (and (feature-bundle-v1-evidence? value)
+           (object-has-valid-ids?
+            value
+            '(case-id obligation-id contract-id evidence-type-id proof-system-id))
+           (.slot? value 'composition-order)
+           (valid-composition-order? (.ref value 'composition-order)))
+    #t #f))
 
-;; : (-> PooFeatureBundleV1Component PooFeatureBundleV1RuntimeComponent)
 (def (lower-component value)
-  (feature-bundle-v1-runtime-component
+  (using (value :~ object?)
+    (feature-bundle-v1-runtime-component
    (feature-bundle-v1-lower-compact-id 'case (.ref value 'case-id))
    (feature-bundle-v1-lower-compact-id 'component (.ref value 'component-id))
    (feature-bundle-v1-lower-compact-id 'object (.ref value 'object-id))
@@ -353,11 +342,11 @@
    (.ref value 'composition-order)
    +feature-bundle-v1-component-enabled-flag+
    0
-   0))
+   0)))
 
-;; : (-> PooFeatureBundleV1Symbol PooFeatureBundleV1RuntimeSymbol)
 (def (lower-symbol value)
-  (let (value-bytes (string->utf8 (.ref value 'value)))
+  (using (value :~ object?)
+    (let (value-bytes (string->utf8 (.ref value 'value)))
     (feature-bundle-v1-runtime-symbol
      (feature-bundle-v1-lower-compact-id
       (.ref value 'domain)
@@ -366,21 +355,21 @@
      (u8vector-length value-bytes)
      (.ref value 'symbol-kind)
      0
-     value-bytes)))
+     value-bytes))))
 
-;; : (-> PooFeatureBundleV1RuntimeSymbol Integer PooFeatureBundleV1RuntimeSymbol)
 (def (symbol-with-offset value byte-offset)
-  (feature-bundle-v1-runtime-symbol
+  (using ((value :~ object?) (byte-offset : :integer))
+    (feature-bundle-v1-runtime-symbol
    (.ref value 'id)
    byte-offset
    (.ref value 'byte-length)
    (.ref value 'symbol-kind)
    (.ref value 'flags)
-   (.ref value 'value-bytes)))
+   (.ref value 'value-bytes))))
 
-;; : (-> [PooFeatureBundleV1RuntimeSymbol] [PooFeatureBundleV1RuntimeSymbol])
-(def (assign-symbol-offsets values)
-  (let (state
+(def (assign-symbol-offsets items)
+  (using (items : :list)
+    (let (state
         (fold
          (lambda (value state)
            (let ((byte-offset (car state))
@@ -388,12 +377,12 @@
              (cons (+ byte-offset (.ref value 'byte-length))
                    (cons (symbol-with-offset value byte-offset) out))))
          (cons 0 '())
-         values))
-    (reverse (cdr state))))
+         items))
+    (reverse (cdr state)))))
 
-;; : (-> PooFeatureBundleV1Edge PooFeatureBundleV1RuntimeEdge)
 (def (lower-edge value)
-  (feature-bundle-v1-runtime-edge
+  (using (value :~ object?)
+    (feature-bundle-v1-runtime-edge
    (feature-bundle-v1-lower-compact-id 'case (.ref value 'case-id))
    (feature-bundle-v1-lower-compact-id
     'component (.ref value 'source-component-id))
@@ -402,11 +391,11 @@
    (feature-bundle-v1-lower-compact-id 'relation (.ref value 'relation-id))
    (.ref value 'composition-order)
    0
-   0))
+   0)))
 
-;; : (-> PooFeatureBundleV1Evidence PooFeatureBundleV1RuntimeEvidence)
 (def (lower-evidence value)
-  (feature-bundle-v1-runtime-evidence
+  (using (value :~ object?)
+    (feature-bundle-v1-runtime-evidence
    (feature-bundle-v1-lower-compact-id 'case (.ref value 'case-id))
    (feature-bundle-v1-lower-compact-id
     'obligation (.ref value 'obligation-id))
@@ -417,4 +406,4 @@
     'proof-system (.ref value 'proof-system-id))
    (.ref value 'composition-order)
    0
-   0))
+   0)))

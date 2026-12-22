@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -408,7 +412,7 @@ and local evidence.
 * Ownership map
 
 | Concern | Owner |
-| Adopted POO semantic baseline | [[file:45-85-poof-proof-adoption-and-agentic-ai-lab-correspondence-obligations.org][45-85]] |
+| Adopted POO semantic baseline | [[file:45-85-poof-proof-adoption-and-downstream-consumer-correspondence-obligations.org][45-85]] |
 | Incremental fixed-point correctness | [[file:45-66-incremental-fixed-point-reevaluation-and-cache-correctness.org][45-66]] |
 | Distributed cache admission and provenance | [[file:45-67-distributed-cache-admission-provenance-and-poisoning-resistance.org][45-67]] |
 | Delegation fencing and portable suspension | [[file:45-68-distributed-evaluator-delegation-fencing-and-portable-suspension.org][45-68]] |

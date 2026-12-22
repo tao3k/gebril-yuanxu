@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 20.07 NixOS Issues and Engineering Limitations: Independent Evidence Register
 #+language: en
 #+property: DOCUMENT_ID 20.07
 #+date: [2026-10-17]
-#+property: STATUS github-records-refreshed-no-local-reproductions
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE github-records-refreshed-no-local-reproductions
 
 * Evidence protocol
 

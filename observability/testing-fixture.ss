@@ -9,7 +9,7 @@
 
 ;; Acquisition owns rollback if it fails before returning a resource. Cleanup
 ;; runs for a returned resource even when body raises; neither failure is hidden.
-(def (call-with-yuanxu-fixture fixture procedure)
+(def (call-with-yuanxu-fixture (fixture :~ object?) (procedure : :procedure))
   (call-with-execution-cancellation
     (lambda ()
       (let ((resource (.call fixture .acquire)) (body-failure #f))

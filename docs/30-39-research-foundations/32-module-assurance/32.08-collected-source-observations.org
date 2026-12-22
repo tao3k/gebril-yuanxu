@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.08 Collected source observations in runtime admission
 #+language: en
 #+property: DOCUMENT_ID 32.08
-#+property: STATUS implemented-focused-qualification
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-focused-qualification
 #+date: [2026-10-18]
 
 * Implemented scope

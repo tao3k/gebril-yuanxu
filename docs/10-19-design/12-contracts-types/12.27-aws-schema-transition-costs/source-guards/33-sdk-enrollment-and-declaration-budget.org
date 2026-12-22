@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.46 SDK Enrollment And The Real Declaration Budget
 #+property: DOCUMENT_ID 12.27.46
 #+language: en
-#+property: STATUS enrollment-qualified-capacity-open
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE enrollment-qualified-capacity-open
 
 * Why the previous model did not close capacity
 

@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.23 Contract Mainline: Checked Values and Contextual Responsibilities
 #+property: DOCUMENT_ID 12.23
 #+language: en
-#+property: STATUS source-audit-and-focused-regression-no-runtime-change
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE source-audit-and-focused-regression-no-runtime-change
 
 * Resume the Contract track
 

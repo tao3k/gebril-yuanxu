@@ -4,8 +4,8 @@
 (import (runtime: :clan/poo/object)
         (only-in :clan/poo/type define-type)
         (only-in :clan/poo/mop call-with-slot-read-observer replay-slot-reads!)
-        (only-in :clan/poo/object-contract diagnose)
-        (prefix-in (only-in :clan/poo/method-combination
+        (only-in :clan/poo/types/object-contract diagnose)
+        (prefix-in (only-in :clan/poo/mop/methods/combination
                            prepare-standard around primary) combination.)
         (only-in :tao3k/yuanxu/types/contracts YuanxuContract. yuanxu-classification-evidence
                  yuanxu-validation-evidence call-with-contract-analysis-root)
@@ -19,7 +19,7 @@
 ;; Consume MOP observations; the object engine owns recording and cache replay.
 ;; Before-read checks protect cold getters too. Return-time replay must not reuse
 ;; a previous source-currentness decision or a manually enumerated leaf catalog.
-(def (call-with-source-slot-reads action)
+(def (call-with-source-slot-reads (action : :procedure))
   (def roots (make-hash-table-eq))
   (def (check-source receiver key)
     (cond
@@ -44,14 +44,15 @@
 
 ;; Domain-owned stages run inside SourceAdmissionContract's MOP observer.
 ;; Contract reads discover leaves; do not maintain another source path list.
-(def (source-diagnose-at constraint path)
+(def (source-diagnose-at constraint (path : :list)) => :procedure
   (lambda (candidate location)
     (diagnose constraint
       (foldl (lambda (name value) (.ref value name)) candidate path)
       (append location path))))
 
 (def (source-contract-admit contract next candidate context)
-  (def (sources-current!)
+  (using ((contract :~ object?) (next : :procedure))
+    (def (sources-current!)
     (module-source-admit-current! (.get contract source-inputs)
       "configuration source changed"))
   (sources-current!)
@@ -70,7 +71,8 @@
   ;; Decoration sees original slot specifications; the receipt still describes
   ;; the normalized candidate and retains exact contextual child receipts.
   (def (locate failures)
-    (map (cut (.get contract .locate-diagnostic) candidate <>) failures))
+    (using (failures : :list)
+      (map (cut (.get contract .locate-diagnostic) candidate <>) failures)))
   ;; Complete locator checks inside collection, before the final replay.
   ;; Runtime .cc receives these eagerly evaluated values, not deferred hooks.
   (def classification-issues (locate (.get evidence classification diagnostics)))
@@ -89,7 +91,7 @@
              (object? context) (.slot? context 'admit-current))
     ((.get context admit-current)))
   (sources-current!)
-  result)
+  result))
 
 (define-type (SourceAdmissionContract. @ YuanxuContract.
                source-inputs .preflight .locate-diagnostic value-contract)

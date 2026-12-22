@@ -4,7 +4,7 @@
 ;;; Operational consumer of Core's selected external-package contributions.
 ;;; It does not compile Module sources or generate a defbuild-script.
 (import :clan/poo/object
-        (only-in :clan/poo/slot-observation %slot-read-active?)
+        (only-in :clan/poo/object/slot-observation %slot-read-active?)
         (only-in :tao3k/yuanxu/types/contracts yuanxu-validation-evidence-accepted?)
         (only-in :tao3k/yuanxu/module-system/source/build unique-build-inputs
                  module-build-package-inputs-current! module-build-package-source-check
@@ -15,25 +15,29 @@
                  current-module-source-observer))
 (export SelectedPackages.)
 (def (package-stage name action)
-  (def observer (current-module-source-observer))
+  (using ((name : :symbol) (action : :procedure))
+    (def observer (current-module-source-observer))
   (if (not observer) (action)
     (dynamic-wind
       (lambda () (observer (list 'package-stage-start name) 1))
       action
-      (lambda () (observer (list 'package-stage-end name) 1)))))
+      (lambda () (observer (list 'package-stage-end name) 1))))))
 (def (forms-text forms)
-  (call-with-output-string
-    (lambda (port) (for-each (lambda (form) (write form port) (newline port)) forms))))
+  (using (forms : :list)
+    (call-with-output-string
+    (lambda (port) (for-each (lambda (form) (write form port) (newline port)) forms)))))
 (def (write-input! path text)
-  (create-directory* (path-directory path))
-  (call-with-output-file (list path: path truncate: #t) (cut display text <>)))
+  (using ((path : :string) (text : :string))
+    (create-directory* (path-directory path))
+  (call-with-output-file (list path: path truncate: #t) (cut display text <>))))
 (def (check-output-path! path)
   ;; Refuse symlinks through every existing component, including the root.
-  (let loop ((current path))
+  (using (path : :string)
+    (let loop ((current path))
     (when (eq? (module-source-type current) 'symbolic-link)
       (error "Ops output path contains a symlink" current))
     (let (parent (path-directory (path-strip-trailing-directory-separator current)))
-      (unless (equal? parent current) (loop parent)))))
+      (unless (equal? parent current) (loop parent))))))
 (def (realize-selected-packages selection directory)
   (unless (and (object? selection) (string? directory))
     (error "selected package operation requires a selection and output directory"))

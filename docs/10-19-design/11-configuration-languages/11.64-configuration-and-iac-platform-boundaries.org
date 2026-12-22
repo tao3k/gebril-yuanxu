@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 11.64 Configuration Languages and IaC Platforms: What POO Must Earn
 #+property: DOCUMENT_ID 11.64
 #+language: en
 #+filetags: :config-language:research:comparison:reflection:aws:
-#+property: STATUS research-and-design-not-platform-parity-or-performance-proof
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE research-and-design-not-platform-parity-or-performance-proof
 
 * Research purpose and method
 

@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -26,7 +30,7 @@ Cedar, invoke a projector, run Lean, or emit evidence.
 * Existing owner boundary
 
 Gerbil compiled-module metadata shows that
-=modules/loop-engine/runtime.ss= already owns user-intent runtime
+=modules/example-control-loop/runtime.ss= already owns user-intent runtime
 envelopes and runtime-handoff facts.  It does not export a generic Feature
 handoff planner.  Likewise, =src/core/policy.ss= and =src/core/strategy.ss= own
 runner-facing execution snapshots and planners, not Feature composition.
@@ -38,7 +42,7 @@ qualification layer before them:
 2. policy/strategy and adapter/projection bindings remain authoritative;
 3. the handoff plan resolves semantic references only;
 4. a later runtime lowering boundary may translate the accepted plan into the
-   existing loop-engine or C ABI representation.
+   existing example-control-loop or C ABI representation.
 
 * POO handoff declarations
 
@@ -134,7 +138,7 @@ flowchart LR
     RV["contract and schema validation"]
     RH["runtime resolved handoff objects"]
     HP["FeatureRuntimeHandoffPlan"]
-    LE["later loop-engine handoff"]
+    LE["later example-control-loop handoff"]
     CA["later Bundle v1 C ABI lowering"]
 
     AP --> AB

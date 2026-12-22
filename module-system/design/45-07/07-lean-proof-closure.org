@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -158,7 +162,7 @@ installation paths or temporary output bases.
   =//t/qualification/module-system:owner_map_tests=; it must be executed anew
   for current acceptance.
 - AXLE closure mode:
-  =cd packages/proofs/python && uv run --extra axle agentic-ai-lab-axle-verify=
+  =cd packages/proofs/python && uv run --extra axle downstream-consumer-axle-verify=
   with the repository-relative Lean root, module
   =AgenticAILabProof.Enterprise.UseCompositionSyntaxClosure=, and the five root
   declarations named above returned exit =0= and =status: accepted=.

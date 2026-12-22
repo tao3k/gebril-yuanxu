@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 13.02 Init Graph and Runtime Build-spec Integration
 #+property: DOCUMENT_ID 13.02
 #+language: en

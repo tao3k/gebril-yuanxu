@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -191,7 +195,7 @@ It does not:
 A missing or phase-invalid binding produces the structured,
 source-mapped expansion diagnostic defined by the macro evidence RFC.
 
-* wendao-episteme and agentic-ai-lab ownership
+* wendao-episteme and downstream-consumer ownership
 
 =wendao-episteme= owns its domain Module identity, profiles, Contracts,
 exports, source integration instructions, tests, and publication

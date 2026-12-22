@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.15 Model-directed source admission and cache optimization
 #+language: en
 #+property: DOCUMENT_ID 32.15
-#+property: STATUS formal-qualified-runtime-correspondence-open
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE formal-qualified-runtime-correspondence-open
 #+date: [2026-10-18]
 
 * Correct the method before optimizing another callback

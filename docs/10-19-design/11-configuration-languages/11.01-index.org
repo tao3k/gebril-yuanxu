@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: index
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,7 +9,8 @@
 #+property: DOCUMENT_ID 11.01
 #+date: [2026-10-16]
 #+filetags: :config-language:research:comparison:
-#+property: STATUS research-router-no-runtime-or-loader-change
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE research-router-no-runtime-or-loader-change
 
 * Core principle: modular configurations
 
@@ -123,8 +128,8 @@ module/category metadata or a new package catalog schema.
 
 | Question | Owner document |
 |----------+----------------|
-| Pinned actual KCL, Omnibus AWS/Sandbox and HiveBus source cases | [[file:../../../../docs/10-19-design/10.08-config-languages/scenarios/README.org][Scenario reference submodules and provenance]] |
-| What actual user/model/renderer source changes in the POO design | [[file:../../../../docs/10-19-design/10.08-config-languages/10-source-scenario-research.org][Source scenario research and acceptance]] |
+| Pinned actual KCL, Omnibus AWS/Sandbox and HiveBus source cases | =Scenario reference submodules and provenance= |
+| What actual user/model/renderer source changes in the POO design | =Source scenario research and acceptance= |
 | Concrete Scenario responsibilities, per-Profile admission and required-role evidence | [[file:11.10-application-scenario-admission.org][Application Scenario admission design code]] |
 | Contract-directed declarations and Web/API/database relationships | [[file:11.09-contract-directed-service-scenarios.org][Typed service Profiles and final Scenario references]] |
 | When upstream/downstream reuse Profiles and how selected service graphs differ from inheritance | [[file:11.08-profile-families-and-service-composition.org][Profile families and selected service graphs]] |
@@ -139,10 +144,10 @@ module/category metadata or a new package catalog schema.
 | interface.ss publication, init.ss selection and one load-modules facade | [[file:11.19-feature-system-guestbook-selection.org][Module/Feature integration, full Guestbook init and graph]] |
 | Complete Guestbook auto/explicit init, negative decisions and build closure | [[file:11.18-guestbook-auto-explicit-init-examples.org][Guestbook init examples and diagnostics]] |
 | init.ss discovery/selection, Core/features, disable policy and build graph | [[file:11.17-init-selection-core-features-and-build.org][Init and selected graph design]] |
-| Typed directory sources, init.ss entrypoints and selected lazy module trees | [[file:../../../../docs/10-19-design/10.08-config-languages/14-directory-module-tree-design.org][Directory module tree design]] |
+| Typed directory sources, init.ss entrypoints and selected lazy module trees | =Directory module tree design= |
 | Module-scoped Schema capability, runtime responsibilities and Guestbook admission | [[file:11.14-guestbook-module-contract-admission.org][Module-scoped integration design code]] |
-| Existing schema bridge through Guestbook defaults, final admission and resources | [[file:../../../../docs/10-19-design/10.08-config-languages/12-guestbook-schema-profile-plan-chain.org][Schema-to-plan integration design]] |
-| Guestbook frontend/Redis Profiles, environment values and final resources | [[file:../../../../docs/10-19-design/10.08-config-languages/11-guestbook-source-comparison.org][Source-grounded Guestbook comparison]] |
+| Existing schema bridge through Guestbook defaults, final admission and resources | =Schema-to-plan integration design= |
+| Guestbook frontend/Redis Profiles, environment values and final resources | =Source-grounded Guestbook comparison= |
 | Actual Nickel library configuration | [[file:../../../module-system/design/164-module-interface-comparison/01-omnibus-ncl-cases.org][Omnibus NCL cases]] |
 | Actual Nix deployment and advanced extension | [[file:../../../module-system/design/164-module-interface-comparison/02-hivebus-nixos.org][HiveBus and NixOS]] |
 | Matched language semantics, including Jsonnet and Dhall | [[file:../../../module-system/design/164-module-interface-comparison/03-config-language-semantics.org][Language semantics]] |
@@ -181,7 +186,7 @@ additional abstraction is needed, and (4) what evidence would establish the gain
 Separate runtime mechanism, proposed ecosystem capability and measured result.
 Relate Scheme functions, POO, Contracts, generics and MOP to a maintenance problem;
 do not treat expressiveness itself as proof of a better user interface. The
-[[file:../../../../docs/10-19-design/10.08-config-languages/11-guestbook-source-comparison.org][Guestbook conclusions]] apply this format to the three-service baseline.
+=Guestbook conclusions= apply this format to the three-service baseline.
 
 Distinguish three layers: data operations describe transformations over ordinary
 values; business functions encode maintained task policy; POO inheritance and
@@ -300,3 +305,7 @@ scope. Loader implementation is excluded.
 - [[file:11.71-functional-kernel-alignment.org][71 Functional Kernel Ownership and Funflow Alignment]]:
   corrects the incomplete migration claim and distinguishes functional semantics,
   Ops interpretation, real domain consumers and still-unqualified runtime parity.
+- [[file:11.72-layered-configuration-json-layers-and-final-admission.org][72 Layered Configuration, JSON Layers and Final Admission]]:
+  three authoring layers over one carrier, =.def= composition versus
+  =.new/checked= admission, the audited Record/JSON facts, a configuration
+  Contract standard, the proposed =json-proto= and user cases.

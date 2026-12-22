@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: index
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+title: Core Module System Design
 #+date: [2026-10-16]
-#+property: STATUS design-only-no-runtime-or-loader-change
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE design-only-no-runtime-or-loader-change
 
 * Research and architecture documentation
 

@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -318,7 +322,7 @@ flowchart LR
 
 - Independent model through =uv run axle --json check=: =okay=true=, no
   failed declarations, errors, or warnings.
-- Canonical core through =uv run agentic-ai-lab-axle-verify=:
+- Canonical core through =uv run downstream-consumer-axle-verify=:
   - 3 owner sources;
   - 60 preflight declarations;
   - 15 exact declarations;

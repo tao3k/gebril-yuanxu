@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 12.04 Reflection: Why Contracts, Which Layer, and What Must Be Demonstrated?
 #+property: DOCUMENT_ID 12.04
 #+language: en
-#+property: STATUS research-and-design-questions-not-implementation-evidence
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE research-and-design-questions-not-implementation-evidence
 
 * Research purpose
 

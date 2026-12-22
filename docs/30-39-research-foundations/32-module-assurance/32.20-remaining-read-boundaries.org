@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.20 Remaining Admission Reads: Pure Windows and Callback Barriers
 #+language: en
 

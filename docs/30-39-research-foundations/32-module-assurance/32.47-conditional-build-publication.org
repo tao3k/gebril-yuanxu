@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.47 Conditional Publication And The Deployment Trust Root
 #+language: en
 #+startup: overview

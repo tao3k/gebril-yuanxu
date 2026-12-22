@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+title: Core Design Ownership and Product Integration Boundary
 #+date: [2026-10-16]
-#+property: STATUS documentation-migration-no-runtime-change
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE documentation-migration-no-runtime-change
 
 * One design owner
 

@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.33 Semantic Reads And Link Record Retention
 #+property: DOCUMENT_ID 12.27.33
 #+language: en

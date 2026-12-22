@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: guide
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -306,7 +310,7 @@ universal requirement that every Module contain both mechanisms.
 The first production closure of this model is owned by
 =src/scenario/case.ss=.  =user-composition=
 now returns =yuanxu.funflow.scenario.v1= directly; the former inert
-=agentic-ai-lab.composition= identity and public compatibility accessors are removed.
+=downstream-consumer.composition= identity and public compatibility accessors are removed.
 The Case owns lazy =execution-plan=, =admission=, and =presentation= slots plus
 =prepare=, =admit=, =project=, =present=, and =new-session= methods.
 
@@ -362,19 +366,19 @@ The receipt layering rule is:
 
 Example:
 #+begin_src scheme
-(defstruct loop-engine-capability-receipt
+(defstruct example-control-loop-capability-receipt
   (backend backend-kind backend-capabilities supported-backends valid?
    diagnostics isolation required optional unsupported-behavior
    sandbox-ref session-ref)
   transparent: #t)
 
-(def (loop-engine-capability-receipt->alist receipt)
+(def (example-control-loop-capability-receipt->alist receipt)
   (list
    (cons 'kind 'capability-receipt)
-   (cons 'backend (loop-engine-capability-receipt-backend receipt))
-   (cons 'valid? (loop-engine-capability-receipt-valid? receipt))
+   (cons 'backend (example-control-loop-capability-receipt-backend receipt))
+   (cons 'valid? (example-control-loop-capability-receipt-valid? receipt))
    (cons 'diagnostic-count
-         (length (loop-engine-capability-receipt-diagnostics receipt)))))
+         (length (example-control-loop-capability-receipt-diagnostics receipt)))))
 #+end_src
 ** 10.06.29.90 POO Scenario Lessons
 The Gerbil Scheme harness scenarios make the performance boundary more concrete:
@@ -509,10 +513,10 @@ composition inspectable. If a debug feature needs to dereference objects, place
 it behind a validation or doctor contract and return plain receipt data.
 ** 10.06.29.145 Executable Guard Landing
 
-The first executable guard for these rules is now in =modules/sandbox-core/profile.ss=:
+The first executable guard for these rules is now in =consumer-sandbox-module-core/profile.ss=:
 
-1. =agentic-ai-lab-sandbox-profile-object-row-authoring-diagnostics= reports row-level authoring facts.
-2. =agentic-ai-lab-sandbox-profile-object-authoring-diagnostics= batches those facts for profile forms.
+1. =downstream-consumer-sandbox-profile-object-row-authoring-diagnostics= reports row-level authoring facts.
+2. =downstream-consumer-sandbox-profile-object-authoring-diagnostics= batches those facts for profile forms.
 3. =advanced-row-operator= marks =:append=, =:prepend=, =:remove=, and =:override= as advanced escape hatches.
 4. =raw-compute-hook= marks =:compute=, =$computed-slot-spec=, or literal =lambda= in profile rows as non-primary user interface shapes.
 5. =runtime-executed-marker= catches user metadata that tries to mark Scheme profile authoring as runtime execution.
@@ -538,7 +542,7 @@ Good:
 
 #+begin_src scheme
 (.o (:: @ [lineage placement])
-    kind: 'agentic-ai-lab.session.value
+    kind: 'downstream-consumer.session.value
     session-id: 'root
     chunks: chunks)
 #+end_src
@@ -546,7 +550,7 @@ Good:
 Bad:
 
 #+begin_src scheme
-(.o kind: 'agentic-ai-lab.session.value
+(.o kind: 'downstream-consumer.session.value
     lineage: lineage-object
     placement: placement-object)
 #+end_src
@@ -591,7 +595,7 @@ than copying fields:
 (.o (:: @ [session-lineage
           sandbox-placement
           governance-policy])
-    kind: 'agentic-ai-lab.session.value)
+    kind: 'downstream-consumer.session.value)
 #+end_src
 
 This is the core advantage over a plain DSL: a downstream user can extend,
@@ -662,17 +666,17 @@ mixins. The session object should inherit them:
 
 #+begin_src scheme
 (def lineage
-  (.o lineage-kind: 'agentic-ai-lab.session.lineage
+  (.o lineage-kind: 'downstream-consumer.session.lineage
       parent-session-ids: '(root)
       branch-kind: 'fork))
 
 (def placement
-  (.o placement-kind: 'agentic-ai-lab.session.placement
+  (.o placement-kind: 'downstream-consumer.session.placement
       placement-profile-ref: 'agent/session))
 
 (def session
   (.o (:: @ [lineage placement])
-      kind: 'agentic-ai-lab.session.value
+      kind: 'downstream-consumer.session.value
       session-id: 'child
       chunks: chunks
       runtime-executed: #f))

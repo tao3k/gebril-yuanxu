@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.41 Local Issuer Binding And Runtime Load Consumption
 #+language: en
 #+startup: overview

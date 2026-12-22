@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -161,7 +165,7 @@ Lean owns both the projection and its validation result through =Lean.Json=,
 The projection schema is:
 
 #+begin_example
-agentic-ai-lab.effect-completion-validation.v1
+downstream-consumer.effect-completion-validation.v1
 #+end_example
 
 The current concrete Lean receipt evaluates to:
@@ -171,7 +175,7 @@ The current concrete Lean receipt evaluates to:
   "errors": [],
   "okay": true,
   "receiptId": "completion-receipt-1",
-  "schemaId": "agentic-ai-lab.effect-completion-validation.v1"
+  "schemaId": "downstream-consumer.effect-completion-validation.v1"
 }
 #+end_src
 
@@ -259,7 +263,7 @@ first defect against the existing v1 ledger predicate.
 | Effect provider | idempotent execution and completion acknowledgement | replay planning |
 | Atomic storage provider | one commit over ledger and completion frontier | Cedadr policy decisions |
 | Cedadr | retry authority over the exact replay values | completion or storage acknowledgement |
-| =agentic-ai-lab-axle-verify= | transport Lean-owned declaration JSON to AXLE | reinterpret proof semantics |
+| =downstream-consumer-axle-verify= | transport Lean-owned declaration JSON to AXLE | reinterpret proof semantics |
 | Python | process and JSON transport only | source parsing or proof ownership |
 
 * Current verification receipt
@@ -273,7 +277,7 @@ first defect against the existing v1 ledger predicate.
 - complete Python proof tests: =76 passed in 9.89s=
 - Python lint: =ruff check .=, green
 - concrete Lean JSON result:
-  =schemaId= = =agentic-ai-lab.effect-completion-validation.v1=,
+  =schemaId= = =downstream-consumer.effect-completion-validation.v1=,
   =okay=true=, =errors=[]=
 - =jq -e= validation of the Lean-emitted JSON: green
 - Org structure: parsed successfully with GNU Emacs
@@ -289,7 +293,7 @@ first defect against the existing v1 ledger predicate.
 | =independentlyClosedCompletionOwnersCompose= | 1 | 0.343 s |
 
 All three stable roots produced
-=agentic-ai-lab.axle-exact-declaration-closure.v1= with =okay=true= against
+=downstream-consumer.axle-exact-declaration-closure.v1= with =okay=true= against
 the current owner source.
 
 Two typed projection roots also passed current-source AXLE:

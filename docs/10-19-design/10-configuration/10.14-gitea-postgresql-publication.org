@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 10.14 Gitea/PostgreSQL Domain Admission and Checked Plan Publication
 #+language: en
 #+property: DOCUMENT_ID 10.14

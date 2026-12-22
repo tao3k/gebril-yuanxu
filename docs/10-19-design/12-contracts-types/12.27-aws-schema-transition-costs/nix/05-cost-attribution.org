@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.09 Retained 128837 ms Cost Attribution
 #+property: DOCUMENT_ID 12.27.09
 #+language: en
-#+property: STATUS retained-evidence
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE retained-evidence
 
 * Attribution of the 128837 ms receipt
 

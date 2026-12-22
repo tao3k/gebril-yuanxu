@@ -43,10 +43,11 @@
 ;; An edited prototype (even restored) requires the ordinary guarded path.
 (def source-ref-construction-revision
   (object-revision yuanxu-module-source-ref-prototype))
-(def (yuanxu-module-source-ref-construction-current?)
-  (and (= source-ref-construction-revision
-          (object-revision yuanxu-module-source-ref-prototype))
-       (not (object-protocol yuanxu-module-source-ref-prototype))))
+(def (yuanxu-module-source-ref-construction-current?) => :boolean
+  (if (and (= source-ref-construction-revision
+              (object-revision yuanxu-module-source-ref-prototype))
+           (not (object-protocol yuanxu-module-source-ref-prototype)))
+    #t #f))
 
 (def (make-yuanxu-module-local-source path)
   (make-yuanxu-module-source-ref 'local path '()))
@@ -65,14 +66,15 @@
   (make-yuanxu-module-source-ref 'generated module-name '()))
 
 ;;; Metadata records provenance, but resolver identity is kind plus value.
-(def (yuanxu-module-source-ref=? left right)
-  (and (eq? (yuanxu-module-source-ref-kind left)
-            (yuanxu-module-source-ref-kind right))
-       (equal? (yuanxu-module-source-ref-value left)
-               (yuanxu-module-source-ref-value right))))
+(def (yuanxu-module-source-ref=? (left :~ yuanxu-module-source-ref?) (right :~ yuanxu-module-source-ref?)) => :boolean
+  (if (and (eq? (yuanxu-module-source-ref-kind left)
+                (yuanxu-module-source-ref-kind right))
+           (equal? (yuanxu-module-source-ref-value left)
+                   (yuanxu-module-source-ref-value right)))
+    #t #f))
 
 ;;; Alists are produced only at an inspection boundary.
-(def (yuanxu-module-source-ref->alist source-ref)
+(def (yuanxu-module-source-ref->alist (source-ref :~ yuanxu-module-source-ref?))
   (list (cons 'kind (yuanxu-module-source-ref-kind source-ref))
         (cons 'value (yuanxu-module-source-ref-value source-ref))
         (cons 'metadata (yuanxu-module-source-ref-metadata source-ref))))

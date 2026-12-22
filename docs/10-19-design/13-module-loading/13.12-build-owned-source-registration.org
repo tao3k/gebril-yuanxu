@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 13.12 Build-Owned Source Package Registration
 #+property: DOCUMENT_ID 13.12
 #+language: en

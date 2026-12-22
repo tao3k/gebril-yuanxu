@@ -1,10 +1,15 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 12.06 Public Object Contract Implementation
 #+property: DOCUMENT_ID 12.06
 #+language: en
 #+date: [2026-10-17]
-#+property: STATUS local-public-library-implementation-no-module-adapter-loader-or-push
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE local-public-library-implementation-no-module-adapter-loader-or-push
 
 * Ownership and exact implementation scope
 

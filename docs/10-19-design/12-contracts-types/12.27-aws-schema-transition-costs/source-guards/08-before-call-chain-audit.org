@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 12.27.21 Before-Guard Call-Chain Audit
 #+property: DOCUMENT_ID 12.27.21
 #+language: en
-#+property: STATUS measured-no-reduction-hotspot-open
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE measured-no-reduction-hotspot-open
 
 * Measurement belongs to the before boundary
 

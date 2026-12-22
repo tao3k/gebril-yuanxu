@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 10.09 Why This Constructor? Research, Tradeoffs and Guestbook Controls
 #+language: en
 #+property: DOCUMENT_ID 10.09
 #+date: [2026-10-17]
-#+property: STATUS research-to-design-argument-not-a-runtime-or-ux-result
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE research-to-design-argument-not-a-runtime-or-ux-result
 
 * What the prior research changes
 

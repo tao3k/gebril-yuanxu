@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 10.03 Cross-platform Outcome Boundaries
 #+language: en
 #+property: DOCUMENT_ID 10.03
-#+property: STATUS proposed-architecture-not-runtime-evidence
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE proposed-architecture-not-runtime-evidence
 
 * Issues and Engineering Limitations
 

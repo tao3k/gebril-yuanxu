@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -279,7 +283,7 @@ The final guarded full build recorded:
 
 The retired graph-handle ABI has been removed completely.  No alias,
 compatibility wrapper, deprecated declaration, or stub remains.  Unrelated
-LangGraph benchmark semantics are retained because they do not consume or
+example-graph-framework benchmark semantics are retained because they do not consume or
 represent the retired runtime ABI.  RFC 143 through RFC 146 are the sole
 canonical Bundle v1 owner set.
 
@@ -290,7 +294,7 @@ canonical Bundle v1 owner set.
 | =agentic_ai_lab_plan_runtime_graph_handoff= | zero hits           |
 | Retired owner document                | absent              |
 | Alias, wrapper, or stub               | none                |
-| Unrelated LangGraph benchmarks        | retained            |
+| Unrelated example-graph-framework benchmarks        | retained            |
 | Canonical owner set                   | RFC 143 through 146 |
 
 * Consequences

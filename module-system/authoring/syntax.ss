@@ -18,23 +18,23 @@
         yuanxu-module-when
         defyuanxu-module-set)
 
-;; : (forall (a) (-> [a] [a] [a]))
-(def (yuanxu-module-set-values/tail values tail)
-  (append values tail))
+(def (yuanxu-module-set-values/tail items tail)
+  (using ((items : :list) (tail : :list))
+    (append items tail)))
 
-;; : (forall (a) (-> [[a]] [a] [a]))
 (def (yuanxu-module-set-groups/tail groups tail)
-  (if (null? groups)
+  (using ((groups :- :list) (tail :- :list))
+    (if (null? groups)
     tail
     (yuanxu-module-set-values/tail
      (car groups)
-     (yuanxu-module-set-groups/tail (cdr groups) tail))))
+     (yuanxu-module-set-groups/tail (cdr groups) tail)))))
 
-;; : (forall (a) (-> [a] [[a]] [a]))
-(def (yuanxu-module-set-groups->values values groups)
-  (yuanxu-module-set-values/tail
-   values
-   (yuanxu-module-set-groups/tail groups '())))
+(def (yuanxu-module-set-groups->values items groups)
+  (using ((items : :list) (groups : :list))
+    (yuanxu-module-set-values/tail
+   items
+   (yuanxu-module-set-groups/tail groups '()))))
 
 ;;; Boundary: higher-order macro factory for hygienic POO slot blocks.
 ;;; The generated macro preserves caller bindings and only constructs POO values.

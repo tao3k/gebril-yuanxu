@@ -1,3 +1,8 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
+#+TITLE: 10.06.17 Unified Graph Operations
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -53,7 +58,7 @@ NixOS is useful as an interface reference because many modules can contribute
 to one final =config= graph. Its =options= layer is also partly a workaround
 for a DSL without Scheme objects, contracts, and POO inheritance.
 
-=agentic-ai-lab= should keep the good part and avoid copying the hack:
+=downstream-consumer= should keep the good part and avoid copying the hack:
 - modules export shared POO module objects, not ad-hoc option alists;
 - module objects carry identity, inherited objects, field contracts, and
   metadata;

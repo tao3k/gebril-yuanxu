@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.25 AWS Profile: Public Values, Contextual Children and Publication
 #+property: DOCUMENT_ID 12.25
 #+language: en
-#+property: STATUS implemented-focused-real-schema-test-no-runtime-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-focused-real-schema-test-no-runtime-loader
 
 * Actual chain and ownership
 

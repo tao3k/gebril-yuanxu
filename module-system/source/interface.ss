@@ -20,8 +20,9 @@
 (def (yuanxu-module-interface id schemas metadata
                                  authoring: (authoring (make-default-module-authoring-profile)))
   (make-module-interface yuanxu-module-interface-prototype id schemas metadata authoring))
-(def (yuanxu-module-interface? value)
-  (and (object? value) (.slot? value 'module-interface?)
-       (eq? (.ref value 'module-interface?) #t)
-       (.slot? value 'id) (string? (.ref value 'id))
-       (.slot? value 'authoring)))
+(def (yuanxu-module-interface? value) => :boolean
+  (if (and (object? value) (.slot? value 'module-interface?)
+           (eq? (.ref value 'module-interface?) #t)
+           (.slot? value 'id) (string? (.ref value 'id))
+           (.slot? value 'authoring))
+    #t #f))

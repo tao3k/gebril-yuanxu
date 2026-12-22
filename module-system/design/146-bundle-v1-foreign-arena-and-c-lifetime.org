@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -227,7 +231,7 @@ The Bazel aggregate owns this Scheme-generation-to-C-consumption test as one
 isolated gate rather than leaving either generation or consumption manual.
 
 #+begin_example
-schema=agentic-ai-lab.bundle-v1.harness.1
+schema=downstream-consumer.bundle-v1.harness.1
 layout=typed-runtime-regions
 lookup=binary-search
 payload-zero-copy=true
@@ -236,7 +240,7 @@ slice-view=immutable
 packed-byte-order=little-endian
 json-in-hot-path=false
 
-schema=agentic-ai-lab.bundle-v1.scheme-c-bridge.1
+schema=downstream-consumer.bundle-v1.scheme-c-bridge.1
 scheme-descriptor-accepted=true
 c-owned-alignment=64
 component-lookup=binary-search

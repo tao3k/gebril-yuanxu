@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 12.02 Contract Ownership and AWS Collaboration
 #+property: DOCUMENT_ID 12.02
 #+language: en
-#+property: STATUS source-reviewed-discussion-no-implementation-or-loader
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE source-reviewed-discussion-no-implementation-or-loader
 
 * Question and scope
 

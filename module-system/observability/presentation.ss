@@ -100,14 +100,12 @@
 ;;; Recursive-stage detection is intentionally just path membership. The
 ;;; framework should flag suspicious projection shape without interpreting
 ;;; descriptor semantics or executing module loaders.
-;; : (-> Symbol [Symbol] Boolean)
-(def (yuanxu-module-observation-recursive-stage? stage active-path)
-  (and (member stage active-path) #t))
+(def (yuanxu-module-observation-recursive-stage? (stage : :symbol) (active-path : :list)) => :boolean
+  (if (member stage active-path) #t #f))
 
 ;;; Stage status stays finite and symbolic so test fixtures can assert on it
 ;;; without parsing messages or stack traces.
-;; : (-> Symbol [Symbol] Symbol)
-(def (yuanxu-module-observation-stage-status stage active-path)
+(def (yuanxu-module-observation-stage-status (stage : :symbol) (active-path : :list)) => :symbol
   (if (yuanxu-module-observation-recursive-stage? stage active-path)
     'recursive-stage
     'ok))
@@ -115,17 +113,15 @@
 ;;; Stage observations record the path after the stage is entered. A repeated
 ;;; stage therefore carries both a `recursive-stage` status and the full path
 ;;; needed to reproduce the problematic projection walk.
-;; : (forall (a) (-> [a] [a] [a]))
-;; : (-> List List List)
-(def (yuanxu-module-observation-values/tail values tail)
-  (append values tail))
+(def (yuanxu-module-observation-values/tail items tail)
+  (using ((items : :list) (tail : :list))
+    (append items tail)))
 
-;; : (-> Symbol Symbol Integer [Symbol] Alist YuanxuModuleObservation)
 (def (yuanxu-module-observation-stage/detail
-      scope
-      stage
-      count
-      active-path
+      (scope : :symbol)
+      (stage : :symbol)
+      (count : :integer)
+      (active-path : :list)
       detail)
   (make-yuanxu-module-observation
    scope
@@ -158,8 +154,11 @@
 
 ;;; Stage/alist keeps the common presentation path concise while still routing
 ;;; every trace row through the strict observation record.
-;; : (-> Symbol Symbol Integer [Symbol] Alist)
-(def (yuanxu-module-observation-stage/alist scope stage count active-path)
+(def (yuanxu-module-observation-stage/alist
+      (scope : :symbol)
+      (stage : :symbol)
+      (count : :integer)
+      (active-path : :list))
   (yuanxu-module-observation->alist
    (yuanxu-module-observation-stage/detail
     scope
@@ -171,8 +170,10 @@
 ;;; Trace construction is a simple left-to-right walk over `(stage . count)`
 ;;; pairs. Repeated stages stay in the output with `recursive-stage` status
 ;;; instead of raising while the caller is trying to inspect a broken projection.
-;; : (-> Symbol [Pair] [Symbol] [Alist])
-(def (yuanxu-module-presentation-trace/add scope stage-counts active-path)
+(def (yuanxu-module-presentation-trace/add
+      (scope : :symbol)
+      (stage-counts : :list)
+      (active-path : :list))
   (cond
    ((null? stage-counts) '())
    (else
@@ -191,8 +192,7 @@
 
 ;;; Presentation traces are report-only data. They are safe to read before
 ;;; heavier slots because they do not dereference POO objects or realize modules.
-;; : (-> Symbol [Pair] [Alist])
-(def (yuanxu-module-presentation-trace scope stage-counts)
+(def (yuanxu-module-presentation-trace (scope : :symbol) (stage-counts : :list))
   (yuanxu-module-presentation-trace/add scope stage-counts '()))
 
 ;;; POO authoring observations inspect source-shaped slot bindings, not POO
@@ -227,11 +227,10 @@
     runtime-executed?))
   (projections))
 
-;; : (forall (a) (-> Symbol a Boolean))
-;; : (-> Symbol Value Boolean)
 (def (yuanxu-poo-slot-authoring-identifier-reference? identifier datum)
-  (cond
-   ((symbol? datum) (eq? identifier datum))
+  (using (identifier : :symbol)
+    (cond
+   ((symbol? datum) (if (eq? identifier datum) #t #f))
    ((vector? datum)
     (yuanxu-poo-slot-authoring-identifier-reference?
      identifier (vector->list datum)))
@@ -245,17 +244,19 @@
    ;; expressions still participate; a method spelling is not a free reference.
    ((and (eq? (car datum) '.call) (pair? (cdr datum))
          (pair? (cddr datum)) (symbol? (caddr datum)))
-    (or (yuanxu-poo-slot-authoring-identifier-reference? identifier (cadr datum))
-        (yuanxu-poo-slot-authoring-identifier-reference? identifier (cdddr datum))))
+    (if (or (yuanxu-poo-slot-authoring-identifier-reference? identifier (cadr datum))
+            (yuanxu-poo-slot-authoring-identifier-reference? identifier (cdddr datum)))
+      #t #f))
    (else
-    (or (yuanxu-poo-slot-authoring-identifier-reference? identifier (car datum))
-        (yuanxu-poo-slot-authoring-identifier-reference? identifier (cdr datum))))))
+    (if (or (yuanxu-poo-slot-authoring-identifier-reference? identifier (car datum))
+            (yuanxu-poo-slot-authoring-identifier-reference? identifier (cdr datum)))
+      #t #f)))))
 
-;; : (-> Symbol Value Boolean)
-(def (yuanxu-poo-slot-authoring-self-reference? slot initializer)
-  (and (symbol? slot)
-       (yuanxu-poo-slot-authoring-identifier-reference?
-        slot initializer)))
+(def (yuanxu-poo-slot-authoring-self-reference? slot initializer) => :boolean
+  (if (and (symbol? slot)
+           (yuanxu-poo-slot-authoring-identifier-reference?
+            slot initializer))
+    #t #f))
 
 ;; : [Symbol]
 (def +yuanxu-poo-slot-authoring-primitive-slots+
@@ -264,17 +265,15 @@
 ;;; Boundary: poo slot authoring primitive slot predicate is the policy-visible
 ;;; edge for module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> Symbol Boolean)
-(def (yuanxu-poo-slot-authoring-primitive-slot? slot)
-  (and (symbol? slot)
-       (member slot +yuanxu-poo-slot-authoring-primitive-slots+)
-       #t))
+(def (yuanxu-poo-slot-authoring-primitive-slot? slot) => :boolean
+  (if (and (symbol? slot)
+           (member slot +yuanxu-poo-slot-authoring-primitive-slots+))
+    #t #f))
 
 ;;; Boundary: poo slot authoring status is the policy-visible edge for module-
 ;;; system behavior, keeping validation, lookup, or projection responsibilities
 ;;; centralized for callers.
-;; : (-> Symbol Value Symbol)
-(def (yuanxu-poo-slot-authoring-status slot initializer)
+(def (yuanxu-poo-slot-authoring-status slot initializer) => :symbol
   (cond
    ((yuanxu-poo-slot-authoring-self-reference? slot initializer)
     'self-referential-slot-initializer)
@@ -285,7 +284,6 @@
 ;;; Boundary: poo slot authoring detail is the policy-visible edge for module-
 ;;; system behavior, keeping validation, lookup, or projection responsibilities
 ;;; centralized for callers.
-;; : (-> Symbol Value Alist)
 (def (yuanxu-poo-slot-authoring-detail slot initializer)
   (cond
    ((yuanxu-poo-slot-authoring-self-reference? slot initializer)
@@ -302,16 +300,16 @@
           (cons 'recommendation 'rename-slot-or-use-result-prefix)))
    (else '())))
 
-;; : (-> Symbol Symbol Value YuanxuPooSlotAuthoringObservation)
 (def (yuanxu-poo-slot-authoring-observation/make scope slot initializer)
-  (make-yuanxu-poo-slot-authoring-observation
+  (using (scope : :symbol)
+    (make-yuanxu-poo-slot-authoring-observation
    scope
    slot
    initializer
    (yuanxu-poo-slot-authoring-status slot initializer)
    (yuanxu-poo-slot-authoring-detail slot initializer)
    #f
-   #f))
+   #f)))
 
 ;; : (-> YuanxuPooSlotAuthoringObservation Alist)
 (defpoo-final-projection
@@ -335,17 +333,14 @@
             (yuanxu-poo-slot-authoring-observation-runtime-executed?
              observation)))))
 
-;; : (-> Symbol Pair Alist)
-(def (yuanxu-poo-slot-authoring-observation/alist scope slot-initializer)
+(def (yuanxu-poo-slot-authoring-observation/alist (scope : :symbol) (slot-initializer : :pair))
    (yuanxu-poo-slot-authoring-observation->alist
    (yuanxu-poo-slot-authoring-observation/make
     scope
     (car slot-initializer)
     (cdr slot-initializer))))
 
-;; : (forall (k v) (-> Symbol [(Pair k v)] [Alist]))
-;; : (-> Symbol [Pair] [Alist])
-(def (yuanxu-poo-slot-authoring-observations scope slot-initializers)
+(def (yuanxu-poo-slot-authoring-observations (scope : :symbol) (slot-initializers : :list))
   (map (lambda (slot-initializer)
          (yuanxu-poo-slot-authoring-observation/alist
           scope
@@ -360,8 +355,6 @@
 ;;; lazy self-slot lookup. `.cc` is a procedure: override values are evaluated
 ;;; before constant slots are installed, so that spelling is not a lazy
 ;;; self-reference and must not be rejected here.
-;; : (forall (a) (-> [a] [(Pair Symbol a)]))
-;; : (-> List [Pair])
 (def (yuanxu-poo-slot-authoring-form-bindings elements)
   (cond
    ((null? elements) '())
@@ -380,9 +373,7 @@
    (else
     (yuanxu-poo-slot-authoring-form-bindings (cdr elements)))))
 
-;; : (forall (a) (-> a [(Pair Symbol a)]))
 ;; yuanxu-poo-slot-authoring-datum-bindings
-;;   : (-> Value [Pair])
 ;;   | doc m%
 ;;       Read the POO slot/initializer bindings nested in one Scheme datum
 ;;       without expanding the form, realizing an object, or evaluating code.
@@ -398,7 +389,8 @@
 ;;       ```
 ;;     %
 (def (yuanxu-poo-slot-authoring-datum-bindings/into datum tail)
-  (cond
+  (using (tail :- :list)
+    (cond
    ((not (pair? datum)) tail)
    ((and (memq (car datum) '(quote quasiquote syntax quasisyntax))
          (pair? (cdr datum)))
@@ -420,14 +412,12 @@
             (yuanxu-poo-slot-authoring-datum-bindings/into
              (car datum)
              cdr-bindings)))
-      (foldr cons child-bindings local-bindings)))))
+      (foldr cons child-bindings local-bindings))))))
 
 (def (yuanxu-poo-slot-authoring-datum-bindings datum)
   (yuanxu-poo-slot-authoring-datum-bindings/into datum '()))
 
-;; : (forall (a) (-> Symbol a [Alist]))
 ;; yuanxu-poo-slot-authoring-datum-observations
-;;   : (-> Symbol Value [Alist])
 ;;   | doc m%
 ;;       Project one source datum's POO slot bindings into strict authoring
 ;;       observations without expanding or evaluating the source.
@@ -440,14 +430,12 @@
 ;;       ;; => one self-referential-slot-initializer observation
 ;;       ```
 ;;     %
-(def (yuanxu-poo-slot-authoring-datum-observations scope datum)
+(def (yuanxu-poo-slot-authoring-datum-observations (scope : :symbol) datum)
   (yuanxu-poo-slot-authoring-observations
    scope
    (yuanxu-poo-slot-authoring-datum-bindings datum)))
 
-;; : (-> Symbol InputPort [Alist])
 ;; yuanxu-poo-slot-authoring-port-observations
-;;   : (-> Symbol InputPort [Alist])
 ;;   | doc m%
 ;;       Read every datum from a Scheme port and preserve source order while
 ;;       projecting POO slot authoring observations.
@@ -460,15 +448,12 @@
 ;;       ;; => one self-referential-slot-initializer observation
 ;;       ```
 ;;     %
-(def (yuanxu-poo-slot-authoring-port-observations scope port)
+(def (yuanxu-poo-slot-authoring-port-observations (scope : :symbol) (port : :port))
   (yuanxu-read-datums/append-map
    (cut yuanxu-poo-slot-authoring-datum-observations scope <>)
    port))
 
-;; : (forall (k v) (-> Symbol PathString [(Pair k v)]))
-;; : (-> Symbol PathString [Alist])
 ;; yuanxu-poo-slot-authoring-file-observations
-;;   : (-> Symbol PathString [Alist])
 ;;   | doc m%
 ;;       Open one Scheme source file and return its reader-POO authoring
 ;;       observations without loading the module or realizing an object.
@@ -481,7 +466,7 @@
 ;;       ;; => ordered authoring observations
 ;;       ```
 ;;     %
-(def (yuanxu-poo-slot-authoring-file-observations scope path)
+(def (yuanxu-poo-slot-authoring-file-observations (scope : :symbol) (path : :string))
   (call-with-input-file
    path
    (lambda (port)
@@ -491,13 +476,11 @@
 (def yuanxu-poo-slot-authoring-summary-kind
   "yuanxu.poo-slot-authoring-summary.v1")
 
-;; : (-> Alist Boolean)
-(def (yuanxu-poo-slot-authoring-observation-ok? observation)
-  (eq? (cdr (assoc 'status observation)) 'ok))
+(def (yuanxu-poo-slot-authoring-observation-ok? observation) => :boolean
+  (if (eq? (cdr (assoc 'status observation)) 'ok)
+    #t #f))
 
-;; : (forall (k v) (-> [(Pair k v)] [Symbol]))
-;; : (-> [Alist] [Symbol])
-(def (yuanxu-poo-slot-authoring-statuses observations)
+(def (yuanxu-poo-slot-authoring-statuses (observations : :list))
   (map (lambda (observation)
          (cdr (assoc 'status observation)))
        observations))
@@ -505,9 +488,7 @@
 ;;; Boundary: poo slot authoring diagnostics is the policy-visible edge for
 ;;; module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (forall (k v) (-> [(Pair k v)] [(Pair k v)]))
-;; : (-> [Alist] [Alist])
-(def (yuanxu-poo-slot-authoring-diagnostics observations)
+(def (yuanxu-poo-slot-authoring-diagnostics (observations : :list))
   (map (lambda (observation)
          (cdr (assoc 'detail observation)))
        (filter (lambda (observation)

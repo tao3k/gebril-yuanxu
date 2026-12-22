@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
@@ -5,7 +9,8 @@
 #+property: DOCUMENT_ID 11.10
 #+date: [2026-10-16]
 #+filetags: :config-language:contracts:scenarios:design:
-#+property: STATUS unexecuted-reference-design-no-runtime-or-loader-change
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE unexecuted-reference-design-no-runtime-or-loader-change
 
 The public design name YuanxuObjectContract. follows the [[file:11.01-index.org][chapter naming policy]];
 its Core export rename is pending. This example does not introduce an alias.
@@ -302,7 +307,7 @@ and expected role set. Omitted/forged evidence, producer association and generat
 invalidation still require qualification; runtime .cc is not evidence authentication.
 The code constructs the complete evidence set but has not been executed or proved.
 
-The [[file:../../../../docs/10-19-design/10.08-config-languages/scenarios/README.org][actual scenario-source corpus]] and [[file:../../../../docs/10-19-design/10.08-config-languages/10-source-scenario-research.org][source-to-design study]] supply pinned KCL,
+The =actual scenario-source corpus= and =source-to-design study= supply pinned KCL,
 Omnibus and HiveBus inputs/backends separately from these unexecuted Scheme designs.
 
 The new receipt establishes the bounded configuration/connection checks only.

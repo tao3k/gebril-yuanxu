@@ -8,8 +8,10 @@
                  package-prelude-identity call-with-build-source-fallbacks)
         (only-in :tao3k/yuanxu/module-system/building/program-publication project-program-init)
         (only-in :gerbil/expander core-import-module core-resolve-library-module-path
-                 expander-context-id module-context-path import-module current-expander-compiling?)
-        (only-in :tao3k/yuanxu/module-system/building/source-closure for-each-build-module call-with-build-stage package-library-spec/source-context)
+                 expander-context-id module-context? module-context-path import-module current-expander-compiling?)
+        (only-in :tao3k/yuanxu/module-system/building/source-closure
+                 for-each-build-module call-with-build-stage
+                 package-static-library-closure call-with-source-closure-registry)
         (only-in :tao3k/yuanxu/module-system/building/products build-output-directory
                  current-build-source-directory call-with-selected-output-lock
                  selected-output-source-directory artifact-files)
@@ -17,7 +19,7 @@
         (only-in :tao3k/yuanxu/module-system/source/build-binding
                  current-module-build-phase? current-module-build-selection)
         (runtime: :clan/poo/object)
-        (only-in :clan/poo/slot-layout make-slot-cache)
+        (only-in :clan/poo/object/slot-layout make-slot-cache)
         (only-in :tao3k/yuanxu/module-system/interface yuanxu-load-modules)
         (only-in :tao3k/yuanxu/module-system/source/build unique-build-inputs module-test-source-spec retained-build-entries BuildSpecContract)
         (only-in :tao3k/yuanxu/module-system/building/program-products resolve-make-target-inputs)
@@ -47,10 +49,12 @@
     "tao3k/yuanxu/module-system/building/program"
     'tao3k/yuanxu/module-system/building/program#yuanxu-project-compiled-program))
 (def (collect-build-entries selected kept retained library-source?)
-  (def sources (make-hash-table-eq))
+  (using ((selected : :list) (kept : :list) (retained : :list) (library-source? : :procedure))
+    (def sources (make-hash-table-eq))
   (def libraries-seen (make-hash-table-eq))
   (def (first? entry (selected? #f))
-    (def id (.ref entry 'compiler-identity))
+    (using (entry :~ object?)
+      (def id (.ref entry 'compiler-identity))
     (cond
      ((hash-get sources id)
       => (lambda (old)
@@ -64,19 +68,21 @@
     (if (or (and (.slot? entry 'make-kind) (eq? (.ref entry 'make-kind) exe:))
             (and selected? (not (library-source? entry))))
       #t
-      (cond
-       ((hash-get libraries-seen id)
-        => (lambda (old)
-             (unless (equal? (.ref old 'options) (.ref entry 'options))
-               (error "conflicting compiler inputs" id))
-             #f))
-       (else (hash-put! libraries-seen id entry) #t))))
+      (let (old (hash-get libraries-seen id))
+        (if old
+          (begin
+            (unless (equal? (.ref old 'options) (.ref entry 'options))
+              (error "conflicting compiler inputs" id))
+            #f)
+          (begin
+            (hash-put! libraries-seen id entry)
+            #t))))))
   (def modules (filter (lambda (entry) (first? entry #t)) selected))
   (def libraries
     (filter-map
       (lambda (entry target) (and (first? entry) (cons entry target)))
       kept retained))
-  (values modules libraries))
+  (values modules libraries)))
 
 (def (yuanxu-project-source-spec source retained root entry-source demand: (demand #f))
   (if demand
@@ -95,15 +101,17 @@
   ;; Retained libraries may reach a selected dependency before it has .ssi
   ;; files. Their native expansion uses the same admitted source roots.
   (def (with-source-roots action)
-    (if roots (call-with-build-source-fallbacks roots action) (action)))
+    (using (action : :procedure)
+      (if roots (call-with-build-source-fallbacks roots action) (action))))
   (with-source-roots
     (lambda ()
       (parameterize ((current-module-build-selection
                        (and (.slot? view 'selected-graph) (.ref view 'selected-graph))))
-        (project-build-view view retained root entry-source with-source-roots (and roots #t))))))
+        (project-build-view view retained root entry-source with-source-roots (if roots #t #f))))))
 
 (def (project-build-view view retained root entry-source with-source-roots imported-sources?)
-  (def entry-input
+  (using ((view :~ object?) (root : :string) (entry-source : :string) (with-source-roots : :procedure) (imported-sources? : :boolean))
+    (def entry-input
     (module-source-measure-operation 'build-entry-header
       (lambda () (yuanxu-prepare-module-build-source entry-source void))))
   (def package-prefix
@@ -117,12 +125,16 @@
     (and language (not (string-prefix? identity-prefix (symbol->string language)))
          (path-normalize (path-expand "prelude.ss" root))))
   (def (package-prelude-entry? entry)
-    (and owned-prelude (equal? (.ref entry 'path) owned-prelude)
-         (eq? (.ref entry 'compiler-identity) language)))
+    (using (entry :~ object?)
+      (if (and owned-prelude (equal? (.ref entry 'path) owned-prelude)
+             (eq? (.ref entry 'compiler-identity) language))
+      #t #f)))
   (def (local-entry? entry)
-    (or (package-prelude-entry? entry)
-        (string-prefix? identity-prefix
-                        (symbol->string (.ref entry 'compiler-identity)))))
+    (using (entry :~ object?)
+      (if (or (package-prelude-entry? entry)
+            (string-prefix? identity-prefix
+                            (symbol->string (.ref entry 'compiler-identity))))
+      #t #f)))
   (let* ((graph (module-source-measure-operation 'build-selected-graph
                   (lambda ()
                     (call-with-build-stage 'build-selected-graph
@@ -189,43 +201,61 @@
                      (lambda ()
                        (retained-build-entries retained root package-prefix graph-entries
                          programs?: #t capture: capture-retained))))))
-         ;; Expand actual native imports once. Keep explicit source objects and
-         ;; their constructor-issued state; only missing dependencies need new
-         ;; inputs, and no source-state procedure comes from an author field.
+         ;; Discover native import closure statically (O(V+E), zero full-body
+         ;; macro expansion unless an entry invokes a risky import macro).
          (additional-spec
-          (let* ((names (map (lambda (target) (if (string? target) target (cadr target))) retained))
-                 (source-prefix
-                   (string-append (path-strip-trailing-directory-separator (path-normalize root)) "/"))
-                 (program? (ormap (lambda (row) (and (pair? row) (eq? (car row) exe:))) retained)))
-            (def (local-source? context)
-              (let (path (module-context-path context))
-                (and (string? path) (string=? (path-extension path) ".ss")
-                     (string-prefix? source-prefix (path-normalize path)))))
-            (def seen (and program? (make-hash-table-eq)))
-            (def closure
-              (package-library-spec/source-context root (string->symbol package-prefix)
-                (map (lambda (name) (string-append name ".ss")) names)
-                void
-                (lambda (context)
-                  (if (local-source? context) context
-                      (begin
-                        (when program?
-                          (for-each-build-module context
-                            (lambda (dependency)
-                              (set! retained-contexts (cons dependency retained-contexts)))
-                            seen))
-                        #f)))))
-            (filter
-              (lambda (name)
-                (and (not (member name names))
-                     ;; An inferred library row carries no options of its own.
-                     ;; Preserve explicit options on a target the Module owns.
-                     (not (and make-target-index
-                               (ormap (lambda (target)
-                                        (or (string? target) (eq? (car target) gxc:)))
-                                 (hash-ref make-target-index
-                                   (path-expand (string-append name ".ss") root) '()))))))
-              closure)))
+          (if (null? retained)
+            '()
+            (let* ((names (map (lambda (target) (if (string? target) target (cadr target))) retained))
+                   (program? (ormap (lambda (row) (and (pair? row) (eq? (car row) exe:))) retained))
+                   (pkg-sym (string->symbol package-prefix))
+                   (ext-roots (and program? (make-hash-table-eq))))
+              (def (resolve-local-package identity)
+                (let ((name (and (symbol? identity) (symbol->string identity))))
+                  (and name
+                       (or (eq? identity language) (string-prefix? identity-prefix name))
+                       (let* ((rel (if (eq? identity language) "prelude"
+                                     (substring name (string-length identity-prefix) (string-length name))))
+                              (p (path-normalize (path-expand (string-append rel ".ss") root))))
+                         (and (file-exists? p) (cons p #t))))))
+              (def closure
+                (call-with-build-source-fallbacks (list root)
+                  (lambda ()
+                    (call-with-source-closure-registry
+                      (lambda () (and program? #t))
+                      (lambda ()
+                        (let ((res
+                                (package-static-library-closure root pkg-sym
+                                  (map (lambda (name) (string-append name ".ss")) names)
+                                  resolve-local-package
+                                  (lambda (_id _path _pay) (void))
+                                  on-external!: (if ext-roots
+                                                  (lambda (mod-sym) (hash-put! ext-roots mod-sym #t))
+                                                  void))))
+                          (when ext-roots
+                            (let ((ext-seen (make-hash-table-eq)))
+                              (hash-for-each
+                                (lambda (mod-sym _present)
+                                  (let ((ctx (with-catch (lambda (_) #f)
+                                               (lambda () (core-import-module mod-sym)))))
+                                    (when (module-context? ctx)
+                                      (for-each-build-module ctx
+                                        (lambda (dependency)
+                                          (set! retained-contexts (cons dependency retained-contexts)))
+                                        ext-seen))))
+                                ext-roots)))
+                          res))))))
+              (filter
+                (lambda (name)
+                  (and (not (member name names))
+                       ;; An inferred library row carries no options of its own.
+                       ;; Preserve explicit options on a target the Module owns.
+                       (not (and make-target-index
+                                 (ormap (lambda (target)
+                                          (or (string? target) (eq? (car target) gxc:)))
+                                   (hash-ref make-target-index
+                                     (path-expand (string-append name ".ss") root) '()))))))
+                closure))))
          (retained
           (append additional-spec
             (map (lambda (target)
@@ -237,10 +267,16 @@
             (retained-build-entries additional-spec root package-prefix graph-entries
               programs?: #t capture: capture-retained)
             kept))
-         (kept (map (lambda (entry) (project-program-init view graph entry)) kept))
+         (kept (map (lambda (entry)
+                      (if (and init-source (equal? (.ref entry 'path) init-source))
+                        (project-program-init view graph entry) entry))
+                    kept))
          ;; A declared package library may itself reach init. Project that
          ;; same native owner once, regardless of which edge discovered it.
-         (graph-entries (map (lambda (entry) (project-program-init view graph entry)) graph-entries))
+         (graph-entries (map (lambda (entry)
+                               (if (and init-source (equal? (.ref entry 'path) init-source))
+                                 (project-program-init view graph entry) entry))
+                             graph-entries))
          (selected-entries (filter module-source? graph-entries))
          ((values module-entries library-entries)
           (collect-build-entries selected-entries kept retained
@@ -358,12 +394,13 @@
       value)
     (def spec-site (make-slot-cache 'std-make-spec))
     (def (with-admitted-spec receiver action (check-outputs! current!))
-      (parameterize ((current-module-build-selection (.ref graph 'selected-graph)))
+      (using ((receiver :~ object?) (action : :procedure) (check-outputs! : :procedure))
+        (parameterize ((current-module-build-selection (.ref graph 'selected-graph)))
         (current!)
         (admit-spec (.ref/inline receiver spec-site))
         (begin0 (action)
           (check-outputs!)
-          (admit-spec (.ref/inline receiver spec-site)))))
+          (admit-spec (.ref/inline receiver spec-site))))))
     (def (check-output-sources!)
       (if imported-sources?
         ;; Make can replace resolution from an authored .ss with its new .ssi.
@@ -387,16 +424,24 @@
           (def (compile-inputs)
             (with-admitted-spec receiver
               (lambda ()
-                (call-with-module-compiler-inputs compiler-input-entries action unified?: foreign?
-                      recorded-entries:
-                      (append
-                        (filter (lambda (entry) (eq? (.ref entry 'kind) 'init-publication)) entries)
-                        (if (and record-selected-view? (not foreign?) (equal? package-prefix "tao3k/yuanxu"))
-                          module-entries '()))
-                      source-reads: (.ref graph '.with-compiler-source-reads)
-                      source-import: (.ref graph '.with-compiler-source-import)
-                      source-state: source-state source-owner: graph
-                      refuse-input-context: refuse-input-context))
+                (def (run-inputs)
+                  (call-with-module-compiler-inputs compiler-input-entries action unified?: foreign?
+                        recorded-entries:
+                        (append
+                          (filter (lambda (entry) (eq? (.ref entry 'kind) 'init-publication)) entries)
+                          (if (and record-selected-view? (not foreign?) (equal? package-prefix "tao3k/yuanxu"))
+                            module-entries '()))
+                        source-reads: (.ref graph '.with-compiler-source-reads)
+                        source-import: (.ref graph '.with-compiler-source-import)
+                        source-state: source-state source-owner: graph
+                        refuse-input-context: refuse-input-context))
+                (if foreign?
+                  ;; Evict transient staged .yuanxu-source/*.ss contexts when
+                  ;; exiting a unified foreign build so a subsequent projection
+                  ;; in the same process never resolves a staged mirror instead
+                  ;; of the declared package source.
+                  (call-with-source-closure-registry (lambda () #f) run-inputs)
+                  (run-inputs)))
               check-output-sources!))
           (with-source-roots
             (lambda ()
@@ -468,10 +513,11 @@
                 (lambda ()
                   (def products (artifact-files (.ref projection 'compiler-identities) libdir #f))
                   (def (product-exists? path)
-                    (let (kind (module-source-type path))
+                    (using (path : :string)
+                      (let (kind (module-source-type path))
                       (when (and kind (not (eq? kind 'regular)))
                         (error "selected clean product is not a regular file" path))
-                      (eq? kind 'regular)))
+                      (if (eq? kind 'regular) #t #f))))
                   (for-each product-exists? products)
                   ;; Unified Make targets need the same prefix-free directory.
                   (begin0
@@ -497,4 +543,4 @@
         .process: (lambda (libdir command)
                    (publication-current!)
                    (process-build-artifacts (list projection libdir command)))
-        source-root: root unified-source?: foreign? std-make-spec: build-value admit-current: current!)))
+        source-root: root unified-source?: foreign? std-make-spec: build-value admit-current: current!))))

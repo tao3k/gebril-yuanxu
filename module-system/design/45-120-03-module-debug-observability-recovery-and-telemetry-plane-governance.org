@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -278,7 +282,7 @@ returns.  Constructors bind a distinct lexical identifier such as
 
 This applies to both colon and parenthesized POO clauses.  The killed =gxtest=
 root cause was =(project-id project-id)= in
-=agentic-ai-lab-session-registry-receipt=.  Object construction remained lazy and
+=downstream-consumer-session-registry-receipt=.  Object construction remained lazy and
 appeared to succeed; the first =.ref project-id= during session graph
 serialization recursively dispatched the same slot until Gambit failed in
 =hash-ensure-ref= or =make-vector=.  The constructor now captures every input
@@ -647,7 +651,7 @@ development path, not a full parser/pinned-build/production acceptance claim.
 
 The memory extension and root-cause repair were then validated through runtime
 Gerbil only.  One source-first run under a 1 GiB Gambit ceiling passed the
-Observability framework, module-system authoring observation, loop-engine
+Observability framework, module-system authoring observation, example-control-loop
 capability, runtime manifest, session registry, and multi-agent graph suites.
 The runtime manifest case includes =eq?= assertions proving that presentation,
 manifest, and handoff views share the one materialized request graph.  The full

@@ -30,41 +30,41 @@
 ;;; These names are valid user-facing categories, but not concrete modules.
 ;;; Keeping the deny-list here makes the public macro fail before the generic
 ;;; fallback can classify an unknown category spelling as a custom module.
-;; : (-> Symbol Boolean)
-(def (yuanxu-use-module-category-symbol? module)
-  (or (eq? module 'workflow)
-      (eq? module 'flow)
-      (eq? module 'sandbox)
-      (eq? module 'loop)
-      (eq? module 'custom)))
+(def (yuanxu-use-module-category-symbol? module) => :boolean
+  (if (or (eq? module 'workflow)
+          (eq? module 'flow)
+          (eq? module 'sandbox)
+          (eq? module 'loop)
+          (eq? module 'custom))
+    #t #f))
 
-;; : (-> Symbol String Value Value Alist)
 (def (yuanxu-use-module-contract-diagnostic code message subject evidence)
-  (yuanxu-product-field-rows
+  (using ((code : :symbol) (message : :string))
+    (yuanxu-product-field-rows
    (code code)
    (message message)
    (subject subject)
-   (evidence evidence)))
+   (evidence evidence))))
 
 ;;; Flags are intentionally shallow here: feature payloads such as `(+cicd ...)`
 ;;; and config pairs such as `(:config . profiles)` are both symbol-keyed
 ;;; declaration entries. Their internal payload contracts belong to module owners.
-;; : (-> UserModuleFlagEntryCandidate Boolean)
-(def (yuanxu-use-module-flag-entry? value)
-  (or (symbol? value)
-      (and (pair? value)
-           (symbol? (car value)))))
+(def (yuanxu-use-module-flag-entry? value) => :boolean
+  (if (or (symbol? value)
+          (and (pair? value)
+               (symbol? (car value))))
+    #t #f))
 
 ;;; Boundary: use module flag list predicate is the policy-visible edge for
 ;;; module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> UserModuleFlagListCandidate Boolean)
-(def (yuanxu-use-module-flag-list? values)
+(def (yuanxu-use-module-flag-list? values) => :boolean
   (cond
    ((null? values) #t)
    ((pair? values)
-    (and (yuanxu-use-module-flag-entry? (car values))
-         (yuanxu-use-module-flag-list? (cdr values))))
+    (if (and (yuanxu-use-module-flag-entry? (car values))
+             (yuanxu-use-module-flag-list? (cdr values)))
+      #t #f))
    (else #f)))
 
 ;;; Module-level diagnostics run before row diagnostics so caller mistakes such
@@ -103,16 +103,12 @@
 
 ;;; The module-system key is the canonical category/module pair. Validating it
 ;;; here prevents `(use-module workflow ...)` from degrading into a custom row.
-;; : (-> Symbol PooUserModuleSelectionCandidate [Alist])
-(def (yuanxu-use-module-contract-diagnostic/unless valid?
-                                                        code
-                                                        message
-                                                        module
-                                                        value)
-  (if valid?
+(def (yuanxu-use-module-contract-diagnostic/unless valid? code message module value)
+  (using ((code : :symbol) (message : :string))
+    (if valid?
     '()
     (list
-     (yuanxu-use-module-contract-diagnostic code message module value))))
+     (yuanxu-use-module-contract-diagnostic code message module value)))))
 
 ;; : (-> Symbol Symbol Symbol [Alist])
 (def (yuanxu-use-module-contract-group-mismatch-diagnostics module
@@ -254,16 +250,14 @@
 ;;; Projection helpers intentionally keep the receipt as an alist, not a POO
 ;;; object, because macro callers need simple diagnostics during expansion/load
 ;;; tests. Runtime adapters should consume later module objects, not this gate.
-;; : (-> PooUseModuleContractValidation Boolean)
-(def (yuanxu-use-module-contract-validation-valid? validation)
+(def (yuanxu-use-module-contract-validation-valid? validation) => :boolean
   (let (entry (assoc 'valid validation))
-    (and entry (cdr entry))))
+    (if (and entry (cdr entry)) #t #f)))
 
 ;;; Boundary: use module contract validation diagnostics is the policy-visible
 ;;; edge for module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> PooUseModuleContractValidation [Alist])
-(def (yuanxu-use-module-contract-validation-diagnostics validation)
+(def (yuanxu-use-module-contract-validation-diagnostics (validation : :list))
   (let (entry (assoc 'diagnostics validation))
     (if entry (cdr entry) '())))
 

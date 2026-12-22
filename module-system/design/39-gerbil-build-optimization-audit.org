@@ -1,3 +1,8 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
+#+TITLE: 10.06.39 Gerbil Build Optimization Audit
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -55,15 +60,13 @@ peak RSS, configured cores, observed compiler jobs, profile, source identity,
 and toolchain identity.  A faster result obtained by changing dependency or
 currentness semantics is not an optimization receipt.
 ** 10.06.39.10 Finding: =std/make= Parallelism Starts Late
-:PROPERTIES:
 Gerbil =std/make= computes =settings-parallelize= through =gerbil-build-cores=. When =parallelize:= is left as =#t=, Gerbil reads =GERBIL_BUILD_CORES= and falls back to =0=, which becomes one worker at build time. Passing =GERBIL_BUILD_CORES= is therefore the normal package-level way to opt into local parallelism.
 
 The worker model still has an important limit: =make-build= first normalizes the build spec, creates completion/timestamp tables, imports spec modules under a mutex, checks dependency timestamps, then pushes buildable specs to a work channel. The worker count only helps after that import/dependency phase.
 
-For =agentic-ai-lab=, the expensive section is not only =gsc= compilation. The heavy module-system and POO macro modules make the pre-worker expander/import phase large enough to look like a single-threaded stall.
+For =downstream-consumer=, the expensive section is not only =gsc= compilation. The heavy module-system and POO macro modules make the pre-worker expander/import phase large enough to look like a single-threaded stall.
 ** 10.06.39.20 Finding: Thin Package Builds Depend On Public Runtime Ownership
-:PROPERTIES:
-=agentic-ai-lab/build.ss= consumes only the public
+=downstream-consumer/build.ss= consumes only the public
 =:asp-gerbil-scheme/building-api=.  Its PackageSpec declares stable public
 entry modules and exceptional runtime options; ASP projects the runtime import
 closure, while =std/build-script= and =std/make= retain command, dependency,
@@ -85,7 +88,6 @@ research checkouts, generated state, user examples, docs, and fixtures, but
 those are excluded from the declared production closure rather than recovered
 through a downstream recursive build scan.
 ** 10.06.39.25 Measurement: Reference Simplicity Is Not The Same As Always-Fast Builds
-:PROPERTIES:
 With =GERBIL_BUILD_CORES=8=, the local reference checkouts behaved as follows on 2026-06-22:
 - =.data/gerbil-poo=: first measured =gxpkg build= finished in 324s; a second run was stopped after 247s with no useful additional evidence.
 - =.data/gerbil-utils=: first measured =gxpkg build= finished in 377s; a second run finished in 58s.
@@ -94,19 +96,17 @@ This means build-file simplicity and build speed must be analyzed separately.
 The public ASP PackageSpec keeps the declaration small while =std/make= reads
 =GERBIL_BUILD_CORES= and owns execution. It does not make a cold or
 timestamp-invalid Gerbil compilation free. The durable engineering improvement
-for =agentic-ai-lab= is therefore:
+for =downstream-consumer= is therefore:
 1. keep =build.ss= thin and package-manager-owned;
 2. declare the intended public package surface positively and let ASP project
    only the target set required by that declaration;
 3. reduce expensive POO/macro expansion in hot modules;
 4. use =GERBIL_BUILD_CORES= for parallel compiler work instead of custom thread orchestration in =build.ss=.
 ** 10.06.39.30 Finding: Gerbil Bootstrap Uses Direct Compiler Groups
-:PROPERTIES:
 Gerbil bootstrap is a different path. =src/build/build1.ss= imports =:gerbil/compiler=, defines explicit module groups, calls =compile-module= for each module with =parallel: #t=, then flushes =gsc= work once with =execute-pending-compile-jobs!=. =src/build/build-bach.ss= and =src/build/build-libgerbil.ss= go further by creating explicit Scheme/C/object tasks and using wait groups or pending compile jobs.
 
 That strategy avoids =std/make='s package dependency tables, but it recompiles the selected modules. It is suitable for bootstrap or a deliberate full rebuild mode, not as the default =gxpkg build= path for normal package iteration.
 ** 10.06.39.40 Agentic AI Lab Build Direction
-:PROPERTIES:
 The current implementation contract is:
 1. Keep default =gxpkg build= on =std/make= so package clean/build semantics and incremental checks stay intact.
 2. Use =:asp-gerbil-scheme/building-api= as the sole downstream package build
@@ -123,7 +123,6 @@ The current implementation contract is:
 The core mistake to avoid is treating batch size or a hand-written giant stage list as the architecture. Build scripts should expose package boundaries; they should not become a second source tree model.
 
 ** 10.06.39.45 Dependency Identity and Acquisition Boundary
-:PROPERTIES:
 
 Gerbil uses two distinct dependency names.  Build declarations use logical
 package identities such as =clan= and =clan/poo=.  Physical dependency
@@ -159,7 +158,6 @@ flowchart LR
   Installed --> Modules
 #+end_src
 ** 10.06.39.50 Finding: POO Construction Can Be A Compile-Time Hot Path
-:PROPERTIES:
 The build slowdown is not only a runner problem. Large POO object literals can become expensive macro-expansion work when a module constructs broad nested objects with =.o= at compile time. The problem showed up most clearly in presentation/profile modules: the compiler spent substantial time in expander, hash, table, and GC code before useful =gsc= parallel work began.
 
 For package modules that produce large mostly-data POO values, prefer a smaller macro-expansion surface:
@@ -170,8 +168,7 @@ For package modules that produce large mostly-data POO values, prefer a smaller 
 5. Keep POO extension semantics intact. The optimization target is macro expansion and construction shape, not replacing POO with raw alists in public APIs.
 
 This fits the existing POO rules: public extension surfaces remain POO, but implementation modules should choose the POO construction form with the smallest compile-time footprint that still preserves object/prototype semantics.
-** 10.06.39.60 Implementation Step: Thin =agentic-ai-lab= Build Entry
-:PROPERTIES:
+** 10.06.39.60 Implementation Step: Thin =downstream-consumer= Build Entry
 The current build implementation has been corrected toward the =gerbil-poo= / =gerbil-utils= pattern:
 - =build.ss= imports the clan filesystem/building helpers, but ordinary source discovery is project-owned and positive: scan only the include dirs that define the package surface;
 - package discovery is positive: runtime modules come from =src=, and package-managed tests come from =t= while =fixtures= and =scenarios= stay outside broad discovery;
@@ -233,7 +230,6 @@ oracle.  Future package modules stay under explicit include surfaces so the
 downstream declaration remains small and reviewable.
 
 ** 10.06.39.70 Field Report: Durable POO Performance Work
-:PROPERTIES:
 The most useful optimization evidence from this pass was not a single faster build command. It was the separation of four different failure modes that had been collapsed into one "Gerbil is slow" symptom:
 1. package build overhead belongs to =gxpkg build= / =std/make=;
 2. fast compile gates should compile the selected roots directly;
@@ -263,7 +259,6 @@ The durable pattern is therefore:
 6. document the receipt here when it changes the engineering rule.
 
 ** 10.06.39.72 Downstream ASP Ownership-Cleanup Receipt (2026-09-03)
-:PROPERTIES:
 
 Agentic AI Lab pinned ASP commit
 =a77fee1c5061f5d748ba65b4399b888a84fc4d1a= after its Linux and macOS CI
@@ -310,7 +305,6 @@ completed Linux seed in =20 seconds=, Darwin merge in =28 seconds=, and final
 Linux verification in =14 seconds=.  Its merged artifact is the tracked lock;
 the JSON was not edited by hand.
 ** 10.06.39.75 Field Receipt: Harness POO Policy Hot Path
-:PROPERTIES:
 The next optimization pass used the Gerbil Scheme harness POO scenarios as the pattern source. The useful rules were:
 1. keep public extension APIs as POO objects and prototypes;
 2. avoid rebuilding adapter objects or child POO objects inside validation loops;
@@ -318,7 +312,7 @@ The next optimization pass used the Gerbil Scheme harness POO scenarios as the p
 4. replace per-entry =filter= plus =append= update loops with one extension index, one base preservation pass, and one materialization pass;
 5. keep diagnostics indexed so a duplicate key is reported once without walking accumulated diagnostics.
 
-The owner boundary for this pass was =modules/sandbox-core/profile-support/policy.ss=. The code now uses indexed helpers for:
+The owner boundary for this pass was =consumer-sandbox-module-core/profile-support/policy.ss=. The code now uses indexed helpers for:
 1. registry entry and alias flattening;
 2. duplicate registry-key diagnostics;
 3. alias target validation;
@@ -331,26 +325,26 @@ Local package-gate receipts on 2026-06-29 with =GERBIL_BUILD_CORES=8=:
 - second package build after that still compiled remaining downstream targets and measured =real 41.77s=;
 - third package build still compiled a broad downstream group but returned to =real 24.82s=.
 
-The conclusion is deliberately split. The policy dependency chain improved enough to justify the indexed POO implementation change, but the full package aggregate gate is not a stable no-op: repeated receipts in this pass ranged from =24.82s= to =41.77s= while still recompiling broad downstream groups. The next speedup owner is therefore not more sandbox-policy micro-optimization. It is either the focused =agentic-ai-lab= CLI gate returning to the package workspace, or the build-spec/cache owner that decides why the aggregate package gate keeps recompiling broad downstream groups.
+The conclusion is deliberately split. The policy dependency chain improved enough to justify the indexed POO implementation change, but the full package aggregate gate is not a stable no-op: repeated receipts in this pass ranged from =24.82s= to =41.77s= while still recompiling broad downstream groups. The next speedup owner is therefore not more sandbox-policy micro-optimization. It is either the focused =downstream-consumer= CLI gate returning to the package workspace, or the build-spec/cache owner that decides why the aggregate package gate keeps recompiling broad downstream groups.
 
 This is the boundary that keeps POO design and performance work aligned. Public APIs remain object/prototype oriented, while implementation hot paths choose the construction and traversal form that keeps macro expansion, allocation, and validation costs bounded.
 ** 10.06.39.80 Field Receipt: Generated Receipt Struct Boundary
-The next optimization owner was the loop-engine capability receipt. The earlier bounded-alist stopgap fixed the serialization boundary, but it still blurred internal representation and ABI projection. The better Gerbil-runtime shape is now the project rule:
+The next optimization owner was the example-control-loop capability receipt. The earlier bounded-alist stopgap fixed the serialization boundary, but it still blurred internal representation and ABI projection. The better Gerbil-runtime shape is now the project rule:
 1. user authoring and module config stay POO;
 2. generated runtime receipts use fixed =defstruct= values and struct accessors;
 3. manifest, JSON, Marlin handoff, and test summaries receive an explicit bounded =receipt->alist= projection.
 
-This landed in =modules/loop-engine/runtime.ss= as =loop-engine-capability-receipt=. Presentation keeps the generated receipt as a struct, while runtime handoff and manifest requests call =loop-engine-capability-receipt->alist= once at the boundary.
+This landed in =modules/example-control-loop/runtime.ss= as =example-control-loop-capability-receipt=. Presentation keeps the generated receipt as a struct, while runtime handoff and manifest requests call =example-control-loop-capability-receipt->alist= once at the boundary.
 
 The user-interface performance gate now checks the representation contract directly:
-- =t/performance/user-interface-presentation-performance-test.ss= asserts presentation capability receipts are =loop-engine-capability-receipt?= values.
+- =t/performance/user-interface-presentation-performance-test.ss= asserts presentation capability receipts are =example-control-loop-capability-receipt?= values.
 - Runtime handoff capability receipts are still serialized alists.
 - =t/scenarios/performance/user-interface-presentation-batch-projection/benchmark.ss= records the optimization focus as batch field projection plus =defstruct= runtime receipts.
 - =t/performance/user-interface-custom-scenario-batch-performance-test.ss= loads the real custom user-interface scenario cases and uses =t/scenarios/performance/user-interface-custom-scenario-batch/benchmark.ss= as the scenario benchmark fixture, keeping benchmark payloads out of =user-interface/=.
 Local focused receipts on 2026-06-29, normalized to the current focused gate:
 - =gxtest t/performance/user-interface-presentation-performance-test.ss=: pass;
-- =gxtest t/user-interface-custom-loop-engine-capability-test.ss=: pass;
-- =gxtest t/user-interface-custom-loop-engine-test.ss=: pass;
-- =gxtest t/user-interface-custom-loop-engine-runtime-manifest-test.ss=: pass.
+- =gxtest t/user-interface-custom-example-control-loop-capability-test.ss=: pass;
+- =gxtest t/user-interface-custom-example-control-loop-test.ss=: pass;
+- =gxtest t/user-interface-custom-example-control-loop-runtime-manifest-test.ss=: pass.
 
 The important engineering result is the boundary, not a single local wall-clock number. POO stays the public extension model; generated internal receipts stop paying dynamic slot/object graph cost; alists remain the stable external ABI.

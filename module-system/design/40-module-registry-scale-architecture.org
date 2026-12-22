@@ -1,3 +1,8 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
+#+TITLE: 40 Module Registry Scale Architecture
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -45,7 +50,7 @@ presentation graph for a declaration-only user entry.
 ** 40.30 Growth Rule
 Adding a new concrete module should follow this shape:
 #+begin_src scheme
-(def agentic-ai-lab-src-module-tree-entrypoints
+(def downstream-consumer-src-module-tree-entrypoints
   '(("agent-sandbox" config)
     ("new-module" objects config)))
 #+end_src
@@ -90,7 +95,7 @@ Module admission also performs a reader-runtime owner-import inspection over
 every =.ss= file below each module root. An implementation role importing an
 aggregate framework surface emits
 =yuanxu.module-owner-import-observation.v1= and fails admission with
-=AGENTIC-AI-LAB-MODULE-E008=. The check reads datums only and never expands or
+=downstream-consumer-MODULE-E008=. The check reads datums only and never expands or
 evaluates module source. Its repository gate covers all maintained module role
 files, including nonstandard private helpers below the canonical role owners.
 
@@ -148,7 +153,7 @@ owners outside the public package closure resolve from source for the selected
 atomic test.  This source-root decision is Scheme POO configuration; no
 user-facing environment setting or =build-test.ss= exists.
 
-The build entry must not import a =:agentic-ai-lab= or =./src= owner.  Such an import
+The build entry must not import a =:downstream-consumer= or =./src= owner.  Such an import
 loads the package module before the same =std/make= invocation checks it; macOS
 then emits numbered replacement objects and the warm build never becomes
 current.  The Observability source-admission gate reports this as

@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.01 Gitea/PostgreSQL: Evidence for Our Module Assurance Claims
 #+language: en
 #+property: DOCUMENT_ID 32.01
 #+date: [2026-10-17]
-#+property: STATUS maintained-source-reviewed-prior-focused-receipts-no-new-implementation
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE maintained-source-reviewed-prior-focused-receipts-no-new-implementation
 
 * Scope and source identity
 

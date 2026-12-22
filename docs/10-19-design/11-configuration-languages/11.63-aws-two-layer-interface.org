@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 11.63 AWS Configuration: Two Expression Layers and a Complexity Budget
 #+property: DOCUMENT_ID 11.63
 #+language: en
 #+filetags: :config-language:aws:ux:reflection:
-#+property: STATUS source-grounded-design-with-separate-contract-integration-results
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE source-grounded-design-with-separate-contract-integration-results
 
 * The problem is maintaining infrastructure, not demonstrating inheritance
 

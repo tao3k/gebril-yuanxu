@@ -48,24 +48,24 @@
    (else 'unknown-contract-key)))
 
 ;; yuanxu-contract-key=?
-;;   : (-> ContractKey ContractKey Boolean)
 ;;   | doc m%
 ;;       Compare symbol/string keys by their string spelling.
 ;;     %
-(def (yuanxu-contract-key=? candidate key)
+(def (yuanxu-contract-key=? candidate key) => :boolean
   (let ((candidate-name (yuanxu-contract-key->string candidate))
         (key-name (yuanxu-contract-key->string key)))
-    (and candidate-name key-name (string=? candidate-name key-name))))
+    (if (and candidate-name key-name (string=? candidate-name key-name))
+      #t #f)))
 
 ;; yuanxu-contract-json-object?
-;;   : (-> Object Boolean)
 ;;   | doc m%
 ;;       Recognize JSON-like objects represented as alists at contract import
 ;;       boundaries.
 ;;     %
-(def (yuanxu-contract-json-object? value)
-  (and (list? value)
-       (if (every pair? value) #t #f)))
+(def (yuanxu-contract-json-object? value) => :boolean
+  (if (and (list? value)
+           (every pair? value))
+    #t #f))
 
 ;; yuanxu-contract-json-array->list
 ;;   : (-> Object [Object])
@@ -80,7 +80,6 @@
    (else '())))
 
 ;; yuanxu-contract-any?
-;;   : (-> Procedure [Object] Boolean)
 ;;   | doc m%
 ;;       Run a SRFI-1 `any` scan at the contract boundary and return a strict
 ;;       boolean for validators and diagnostics.
@@ -92,11 +91,10 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-contract-any? predicate values)
+(def (yuanxu-contract-any? (predicate : :procedure) (values : :list)) => :boolean
   (if (any predicate values) #t #f))
 
 ;; yuanxu-contract-all?
-;;   : (-> Procedure [Object] Boolean)
 ;;   | doc m%
 ;;       Run a SRFI-1 `every` scan at the contract boundary and return a strict
 ;;       boolean for list-shaped contract predicates.
@@ -108,12 +106,10 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-contract-all? predicate values)
+(def (yuanxu-contract-all? (predicate : :procedure) (values : :list)) => :boolean
   (if (every predicate values) #t #f))
 
 ;; yuanxu-contract-object-ref
-;;   : (forall (k v) (-> [(Pair k v)] k v v))
-;;   : (-> Alist ContractKey Object Object)
 ;;   | result: matched row value or DEFAULT-VALUE
 ;;   | doc m%
 ;;       Lookup a symbol/string key in a JSON-like object with explicit fallback.
@@ -125,7 +121,7 @@
 ;;       ;; => "object"
 ;;       ```
 ;;     %
-(def (yuanxu-contract-object-ref object key default-value)
+(def (yuanxu-contract-object-ref (object : :list) key default-value)
   (let (row (find
              (lambda (candidate)
                (and (pair? candidate)
@@ -134,7 +130,6 @@
     (if row (cdr row) default-value)))
 
 ;; yuanxu-contract-option
-;;   : (-> Alist ContractKey Object Object)
 ;;   | doc m%
 ;;       Read an optional contract option from a JSON-like alist while keeping
 ;;       symbol/string key comparison centralized.
@@ -146,11 +141,10 @@
 ;;       ;; => workflow
 ;;       ```
 ;;     %
-(def (yuanxu-contract-option options key default-value)
+(def (yuanxu-contract-option (options : :list) key default-value)
   (yuanxu-contract-object-ref options key default-value))
 
 ;; yuanxu-contract-string-prefix?
-;;   : (-> String String Boolean)
 ;;   | doc m%
 ;;       Check string prefixes through SRFI-13 without allocating temporary
 ;;       substrings. Non-string inputs are rejected.
@@ -162,10 +156,11 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-contract-string-prefix? prefix value)
-  (and (string? prefix)
-       (string? value)
-       (string-prefix? prefix value)))
+(def (yuanxu-contract-string-prefix? prefix value) => :boolean
+  (if (and (string? prefix)
+           (string? value)
+           (string-prefix? prefix value))
+    #t #f))
 
 ;; yuanxu-contract-string-drop-prefix
 ;;   : (-> String String MaybeString)
@@ -186,7 +181,6 @@
        (string-drop value (string-length prefix))))
 
 ;; yuanxu-contract-member?
-;;   : (-> Object [Object] Boolean)
 ;;   | doc m%
 ;;       Wrap SRFI-1 `member` as a strict boolean for enum, seen-set, and
 ;;       supported-keyword checks.
@@ -198,11 +192,10 @@
 ;;       ;; => #t
 ;;       ```
 ;;     %
-(def (yuanxu-contract-member? value values)
+(def (yuanxu-contract-member? value (values : :list)) => :boolean
   (if (member value values) #t #f))
 
 ;; yuanxu-contract-map-pair-with-diagnostics
-;;   : (-> Procedure [Object] [Diagnostic] Pair)
 ;;   | doc m%
 ;;       Map values whose projector returns `(value . diagnostics)`, preserving
 ;;       result order and appending diagnostics in encounter order.
@@ -214,7 +207,7 @@
 ;;       ;; => (values . diagnostics)
 ;;       ```
 ;;     %
-(def (yuanxu-contract-map-pair-with-diagnostics project values diagnostics)
+(def (yuanxu-contract-map-pair-with-diagnostics (project : :procedure) (values : :list) (diagnostics : :list))
   (foldr
    (lambda (value accumulated)
      (let (parsed (project value))

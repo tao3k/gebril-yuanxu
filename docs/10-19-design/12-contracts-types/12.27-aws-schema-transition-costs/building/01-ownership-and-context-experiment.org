@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.17 Building Ownership and Rejected Context Experiment
 #+property: DOCUMENT_ID 12.27.17
 #+language: en
-#+property: STATUS rejected-experiment
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE rejected-experiment
 
 * Decision: not retained
 

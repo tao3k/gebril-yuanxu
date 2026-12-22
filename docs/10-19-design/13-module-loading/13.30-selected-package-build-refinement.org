@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 13.30 Selected Package Build Refinement and Scheme Entry Gate
 #+language: en
 #+date: [2026-11-03]
-#+property: STATUS formal-reference-in-progress-native-unimplemented
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE formal-reference-in-progress-native-unimplemented
 
 * Allocation and scope
 

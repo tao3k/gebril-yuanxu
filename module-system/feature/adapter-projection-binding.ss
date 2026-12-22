@@ -26,48 +26,43 @@
 (def +feature-adapter-capability-catalog-kind+
   'yuanxu.feature-adapter-capability-catalog.v1)
 
-;; : (-> Alist POOObject)
-;; : (-> Symbol Symbol Object Object Object Alist)
-(def (feature-capability-binding-diagnostic
-      code channel subject expected observed)
-  (object<-alist
+(def (feature-capability-binding-diagnostic code channel subject expected observed)
+  (using ((code : :symbol) (channel : :symbol))
+    (object<-alist
    `((kind . yuanxu.feature-adapter-projection-binding-diagnostic.v1)
      (code . ,code)
      (channel . ,channel)
      (subject . ,subject)
      (expected . ,expected)
-     (observed . ,observed))))
+     (observed . ,observed)))))
 
-;; : (-> Object Boolean)
-(def (feature-adapter-capability-catalog? value)
-  (with-catch
-   (lambda (_failure) #f)
-   (lambda ()
-     (and (object? value)
-          (eq? (.ref value 'kind)
-               +feature-adapter-capability-catalog-kind+)))))
+(def (feature-adapter-capability-catalog? value) => :boolean
+  (if (with-catch
+       (lambda (_failure) #f)
+       (lambda ()
+         (and (object? value)
+              (eq? (.ref value 'kind)
+                   +feature-adapter-capability-catalog-kind+))))
+    #t #f))
 
-;; : (-> [Object] Procedure Symbol Symbol Symbol [Alist])
-(def (feature-invalid-value-diagnostics
-      values predicate code channel expected-kind)
-  (filter-map
+(def (feature-invalid-value-diagnostics items predicate code channel expected-kind)
+  (using ((items : :list) (predicate : :procedure) (code : :symbol) (channel : :symbol) (expected-kind : :symbol))
+    (filter-map
    (lambda (value)
      (and (not (predicate value))
           (feature-capability-binding-diagnostic
            code channel value expected-kind value)))
-   values))
+   items)))
 
-;; : (forall (a) (-> (List a) (-> a Boolean) (List a)))
-;; : (-> [Object] Procedure [Object])
-(def (feature-valid-values values predicate)
-  (filter-map
+(def (feature-valid-values items predicate)
+  (using ((items : :list) (predicate : :procedure))
+    (filter-map
    (lambda (value) (and (predicate value) value))
-   values))
+   items)))
 
-;; : (-> [POOObject] Symbol Symbol Symbol [Alist])
-(def (feature-duplicate-id-diagnostics
-      values id-slot code channel)
-  (let ((seen (make-hash-table))
+(def (feature-duplicate-id-diagnostics items id-slot code channel)
+  (using ((items : :list) (id-slot : :symbol) (code : :symbol) (channel : :symbol))
+    (let ((seen (make-hash-table))
         (duplicates (make-hash-table)))
     (reverse
      (fold
@@ -85,18 +80,17 @@
             (hash-put! seen semantic-id #t)
             diagnostics))))
       '()
-      values))))
+      items)))))
 
-;; : (-> [POOObject] Symbol HashTable)
-(def (feature-index-values values id-slot)
-  (let (index (make-hash-table))
+(def (feature-index-values items id-slot)
+  (using ((items : :list) (id-slot : :symbol))
+    (let (index (make-hash-table))
     (for-each
      (lambda (value) (hash-put! index (.ref value id-slot) value))
-     values)
-    index))
+     items)
+    index)))
 
-;; : (-> Symbol [PooFeatureAdapterCapability] PooFeatureAdapterCapabilityCatalog)
-(def (feature-adapter-capability-catalog catalog-id capabilities)
+(def (feature-adapter-capability-catalog (catalog-id : :symbol) (capabilities : :list))
   (let* ((valid-capabilities
           (feature-valid-values
            capabilities feature-adapter-capability?))
@@ -128,7 +122,6 @@
        (status . ,(if accepted? 'ready 'rejected))
        (diagnostics . ,diagnostics)))))
 
-;; : (-> PooFeatureAdapterCapabilityCatalog Symbol MaybeFeatureAdapterCapability)
 (def (feature-adapter-capability-catalog-ref catalog capability-id)
   (and (feature-adapter-capability-catalog? catalog)
        (.ref catalog 'accepted?)
@@ -141,7 +134,6 @@
     catalog
     (error "feature adapter capability catalog rejected" catalog)))
 
-;; : (-> PooFeatureAdapterCapabilityCatalog Symbol PooFeatureAdapterCapability)
 (def (require-feature-adapter-capability-catalog-ref catalog capability-id)
   (or (feature-adapter-capability-catalog-ref catalog capability-id)
       (error "feature adapter capability is not declared"
@@ -172,16 +164,17 @@
     (list #f 'adapter-capability-catalog-rejected))
    (else (list #t #f))))
 
-;; : (-> PooFeatureAdapterRequirement PooFeatureAdapterCapability Boolean)
 (def (feature-adapter-contract-matches? requirement capability)
-  (and (equal? (.ref requirement 'contract-id)
-               (.ref capability 'contract-id))
-       (equal? (.ref requirement 'contract-version)
-               (.ref capability 'contract-version))))
+  (using ((requirement :~ object?) (capability :~ object?))
+    (if (and (equal? (.ref requirement 'contract-id)
+                   (.ref capability 'contract-id))
+           (equal? (.ref requirement 'contract-version)
+                   (.ref capability 'contract-version)))
+    #t #f)))
 
-;; : (-> PooFeatureAdapterRequirement PooFeatureAdapterCapability PooFeatureAdapterCapabilityBinding)
 (def (feature-adapter-capability-binding requirement capability)
-  (object<-alist
+  (using ((requirement :~ object?) (capability :~ object?))
+    (object<-alist
    `((kind . yuanxu.feature-adapter-capability-binding.v1)
      (requirement . ,requirement)
      (capability . ,capability)
@@ -189,12 +182,12 @@
      (capability-id . ,(.ref capability 'capability-id))
      (provider-module-id . ,(.ref capability 'provider-module-id))
      (contract-id . ,(.ref capability 'contract-id))
-     (contract-version . ,(.ref capability 'contract-version)))))
+     (contract-version . ,(.ref capability 'contract-version))))))
 
 ;;; Binding boundary: partition malformed, unresolved, and uniquely resolved adapter requirements.
-;; : (-> PooFeatureAdapterCapabilityCatalog [PooFeatureAdapterRequirement] List)
 (def (feature-bind-adapter-requirements catalog requirements)
-  (let* ((valid-requirements
+  (using ((catalog :~ object?) (requirements : :list))
+    (let* ((valid-requirements
           (feature-valid-values requirements feature-adapter-requirement?))
          (input-diagnostics
           (append
@@ -252,22 +245,22 @@
                     diagnostics)))))
              (list '() '())
              valid-requirements))
-        (list (reverse (car state)) (reverse (cadr state)))))))
+        (list (reverse (car state)) (reverse (cadr state))))))))
 
-;; : (-> PooFeatureProjectionRequest PooCaseProjection PooFeatureProjectionBinding)
 (def (feature-projection-binding request projection)
-  (object<-alist
+  (using ((request :~ object?) (projection :~ object?))
+    (object<-alist
    `((kind . yuanxu.feature-projection-binding.v1)
      (request . ,request)
      (projection . ,projection)
      (request-id . ,(.ref request 'request-id))
      (projection-id . ,(.ref projection 'projection-id))
-     (schema-id . ,(.ref projection 'schema-id)))))
+     (schema-id . ,(.ref projection 'schema-id))))))
 
 ;;; Binding boundary: resolve projection requests only against the closed domain-case catalog.
-;; : (-> PooDomainCase [PooFeatureProjectionRequest] List)
 (def (feature-bind-projection-requests domain-case requests)
-  (let* ((valid-requests
+  (using ((domain-case :~ object?) (requests : :list))
+    (let* ((valid-requests
           (feature-valid-values requests feature-projection-request?))
          (input-diagnostics
           (append
@@ -328,7 +321,7 @@
                       diagnostics)))))
                (list '() '())
                valid-requests)))
-        (list (reverse (car state)) (reverse (cadr state)))))))
+        (list (reverse (car state)) (reverse (cadr state))))))))
 
 ;; : (-> PooFeatureAdapterCapabilityCatalog PooFeaturePolicyStrategyBinding PooFeatureAdapterProjectionBinding)
 (def (feature-adapter-projection-binding catalog policy-strategy-binding)
@@ -391,8 +384,7 @@
            (status . ,(if accepted? 'ready 'rejected))
            (diagnostics . ,diagnostics)))))))
 
-;; : (-> PooFeatureAdapterProjectionBinding PooFeatureAdapterProjectionBinding)
-(def (require-feature-adapter-projection-binding binding)
+(def (require-feature-adapter-projection-binding (binding :~ object?))
   (if (.ref binding 'accepted?)
     binding
     (error "feature adapter/projection binding rejected"

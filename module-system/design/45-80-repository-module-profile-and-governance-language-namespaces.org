@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -163,7 +167,7 @@ The current thin projection is owned by =yuanxu=.
 Therefore its proposed owner-first Gerbil module path is:
 
 #+begin_src scheme
-:agentic-ai-lab/profiles/wendao-episteme
+:downstream-consumer/profiles/wendao-episteme
 #+end_src
 
 The path communicates:
@@ -185,7 +189,7 @@ The following names are not accepted for the current projection:
 #+begin_example
 :wendao/episteme
 :wendao/lang
-:agentic-ai-lab/wendao
+:downstream-consumer/wendao
 #+end_example
 
 They obscure one or more of:
@@ -220,9 +224,9 @@ These roles remain distinct even when both contain the text
 The intended user surface is:
 
 #+begin_src scheme
-(import :agentic-ai-lab/profiles/base
-        :agentic-ai-lab/profiles/wendao-episteme
-        :agentic-ai-lab/profiles/production)
+(import :downstream-consumer/profiles/base
+        :downstream-consumer/profiles/wendao-episteme
+        :downstream-consumer/profiles/production)
 
 (user-composition my-system
   (compose profiles
@@ -316,7 +320,7 @@ require this =#lang=.
 
 #+begin_src mermaid
 flowchart LR
-    R["tao3k/wendao-episteme Git Source"] -->|"supplies pinned source provenance"| P[":agentic-ai-lab/profiles/wendao-episteme"]
+    R["tao3k/wendao-episteme Git Source"] -->|"supplies pinned source provenance"| P[":downstream-consumer/profiles/wendao-episteme"]
     P -->|"exports one lexical Scheme value"| V["wendao-episteme Profile"]
     V -->|"participates as an ordinary operand"| C["compose profiles"]
     L["#lang :wendao/governance"] -->|"provides a governance reader expander and bounded macros"| O["Governance POO Objects"]
@@ -331,7 +335,7 @@ Gerbil namespace.
 
 The current core-owned projection:
 
-- may use =:agentic-ai-lab/...=;
+- may use =:downstream-consumer/...=;
 - must not claim child ownership;
 - must not claim the future governance language exists.
 
@@ -344,7 +348,7 @@ defines:
 - compatibility with the core-owned projection;
 - package, build, and verification responsibilities.
 
-The child must not take over the =:agentic-ai-lab/...= namespace, and core must not
+The child must not take over the =:downstream-consumer/...= namespace, and core must not
 occupy child-owned =:wendao/...= paths without an explicit contract.
 
 * Module path is not authority
@@ -381,7 +385,7 @@ The implementation must distinguish at least:
 
 1. Repository, module, profile, and language names remain distinct.
 2. Source identity uses =tao3k/wendao-episteme= and the exact pin.
-3. The core-owned projection uses an owner-first =:agentic-ai-lab/...= namespace.
+3. The core-owned projection uses an owner-first =:downstream-consumer/...= namespace.
 4. The exported semantic binding remains =wendao-episteme=.
 5. Complete profile identity is evidence-based, not name-based.
 6. A governance language explicitly uses =governance= in its path.
@@ -394,7 +398,7 @@ The implementation must distinguish at least:
 
 * Implementation checklist
 
-- [ ] Reserve =:agentic-ai-lab/profiles/wendao-episteme= as the proposed core-owned
+- [ ] Reserve =:downstream-consumer/profiles/wendao-episteme= as the proposed core-owned
       projection path.
 - [ ] Export the ordinary =wendao-episteme= profile binding.
 - [ ] Keep source repository and pin in provenance evidence.

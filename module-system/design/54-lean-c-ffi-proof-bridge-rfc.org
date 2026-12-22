@@ -1,9 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+TITLE: RFC 54: Lean C FFI Proof Bridge For User Interface Policy
-#+PROPERTY: RFC_ID agentic-ai-lab.rfc.54
+#+PROPERTY: RFC_ID downstream-consumer.rfc.54
 #+PROPERTY: STATUS draft
 #+PROPERTY: OWNER module-system
 #+PROPERTY: REVIEW_KIND rfc
@@ -49,7 +53,7 @@ package is the proof owner.
 
 * Proof Boundary
 
-The first proof boundary is the user-interface loop-engine proof manifest:
+The first proof boundary is the user-interface example-control-loop proof manifest:
 
 | Concern | Typed owner |
 |---------+-------------|
@@ -126,7 +130,7 @@ compiler-generated =.ssi= file as the public contract. The current interface
 module is:
 
 #+begin_src text
-modules/loop-engine/proof-abi.ss
+modules/example-control-loop/proof-abi.ss
 #+end_src
 
 Compiled =.ssi= artifacts may exist, but they are build products. The public
@@ -182,7 +186,7 @@ checks, but it is not part of the trusted proof base.
 ** 2026-07-02-04: Proof-Case Vector IR
 The first proof ABI was too coarse for user-interface cases because a flat
 obligation tag list can only prove that names are present. The Scheme boundary
-now emits a proof-case vector IR from =modules/loop-engine/proof-abi.ss=:
+now emits a proof-case vector IR from =modules/example-control-loop/proof-abi.ss=:
 each obligation has =name=, =claim=, =source=, =domain=, =case-family=,
 =evidence-fields=, and =runtime-executed=. Lean should prove policy/strategy
 properties over this vector, while C keeps exposing ABI version, tag width,
@@ -208,7 +212,7 @@ lake build ffiSmoke
 Expected FFI smoke output:
 
 #+begin_src text
-agentic-ai-lab proof FFI smoke: ok
+downstream-consumer proof FFI smoke: ok
 #+end_src
 
 * Open Questions
@@ -218,7 +222,7 @@ agentic-ai-lab proof FFI smoke: ok
   artifacts?
 - Should AXLE be used only in CI, or also in local developer commands?
 - Which user-interface package should be the first full proof case after
-  loop-engine: CI/CD, session policy, sandbox, or durable runtime?
+  example-control-loop: CI/CD, session policy, sandbox, or durable runtime?
 
 * Acceptance Criteria
 

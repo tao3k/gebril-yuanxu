@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 13.25 Doctor Demand Boundaries
 
 * Source findings
@@ -24,11 +28,11 @@ The product descriptor now exports a real metadata operation, rather than an
 alias to a value getter:
 
 #+begin_src scheme
-(def (agentic-ai-lab-module-option-names module)
-  (if (object? (agentic-ai-lab-module-interface-object module))
-    (let (config (agentic-ai-lab-module-config module))
+(def (downstream-consumer-module-option-names module)
+  (if (object? (downstream-consumer-module-interface-object module))
+    (let (config (downstream-consumer-module-config module))
       (if (object? config) (.all-slots config) '()))
-    (map car (agentic-ai-lab-module-options module))))
+    (map car (downstream-consumer-module-options module))))
 #+end_src
 
 This follows the existing constructor's interface/config authority rule. A shared

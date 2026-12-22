@@ -21,7 +21,7 @@
 (def (build-output-directory (libdir (current-build-output-directory)))
   (or libdir (path-expand "lib" (gerbil-path))))
 
-(def (call-with-selected-output-lock libdir action)
+(def (call-with-selected-output-lock (libdir : :string) (action : :procedure))
   (when (and (module-source-type libdir) (not (eq? (module-source-type libdir) 'directory)))
     (error "selected output environment is not a directory" libdir))
   (create-directory* libdir)
@@ -33,7 +33,7 @@
       (lambda () (open-output-file/lock path 120))))
   (dynamic-wind void action (lambda () (device-close lock))))
 
-(def (selected-output-source-directory libdir)
+(def (selected-output-source-directory (libdir : :string))
   (def directory (path-expand ".yuanxu-source" libdir))
   (def kind (module-source-type directory))
   (when (and kind (not (eq? kind 'directory)))
@@ -43,24 +43,28 @@
   (path-normalize directory))
 
 (def (numeric? text)
-  (and (not (string-empty? text)) (andmap char-numeric? (string->list text))))
+  (using (text : :string)
+    (if (and (not (string-empty? text)) (andmap char-numeric? (string->list text))) #t #f)))
 (def (interface-product-path base)
-  (string-append base ".ssi"))
+  (using (base : :string)
+    (string-append base ".ssi")))
 
-(def (static-product-path identity libdir)
+(def (static-product-path (identity : :symbol) (libdir : :string))
   (path-expand
     (path-force-extension
       (string-append "static/" (string-join (string-split (symbol->string identity) #\/) "__")) ".scm")
     libdir))
 
 (def (missing-build-products identities libdir)
-  (def markers (map (cut static-product-path <> libdir) identities))
+  (using ((identities : :list) (libdir : :string))
+    (def markers (map (cut static-product-path <> libdir) identities))
   (def files (artifact-files identities libdir #f))
   (def (regular? path)
-    (let (type (module-source-type path))
+    (using (path : :string)
+      (let (type (module-source-type path))
       (when (and type (not (eq? type 'regular)))
         (error "build product is non-regular or a symlink" path))
-      (eq? type 'regular)))
+      (if (eq? type 'regular) #t #f))))
   (append
     (filter (lambda (file) (not (regular? file)))
       (foldr append '()
@@ -70,15 +74,15 @@
     (filter (lambda (file) (not (regular? file)))
       (map (cut path-force-extension <> ".o1")
         (filter (lambda (file)
-                  (and (string-suffix? ".scm" file) (not (member file markers)))) files)))))
-(def (require-build-products! identities libdir)
+                  (and (string-suffix? ".scm" file) (not (member file markers)))) files))))))
+(def (require-build-products! (identities : :list) (libdir : :string))
   (let (missing (missing-build-products identities libdir))
     (unless (null? missing)
       (error "build-required: selected runtime products are incomplete" missing))))
 
 ;; Read the compiler interface under the selected output. Resolving its
 ;; library identity through the source search path can select the input.
-(def (require-build-interface! identity libdir)
+(def (require-build-interface! (identity : :symbol) (libdir : :string))
   (require-build-products! (list identity) libdir)
   (def path (interface-product-path (path-expand (symbol->string identity) libdir)))
   (let-values (((_prelude actual _namespace _body) (core-read-module/sexp path)))
@@ -87,18 +91,21 @@
   path)
 
 (def (output-stem file)
-  (let (suffix (find (cut string-suffix? <> file) '(".gxc-complete" ".ssxi.ss" ".ssi" ".scm" ".c")))
+  (using (file : :string)
+    (let (suffix (find (cut string-suffix? <> file) '(".gxc-complete" ".ssxi.ss" ".ssi" ".scm" ".c")))
     (if suffix (substring file 0 (- (string-length file) (string-length suffix)))
       (let (dot (string-rindex file #\.))
         (and dot (string-prefix? ".o" (substring file dot (string-length file)))
              (numeric? (substring file (+ dot 2) (string-length file)))
-             (substring file 0 dot))))))
-(def (selected-stem? stem names)
-  (and stem
-    (or (hash-key? names stem)
-        (let (separator (string-rindex stem #\~))
-          (and separator (selected-stem? (substring stem 0 separator) names))))))
-(def (artifact-files identities libdir (complete? #t) (programs '()))
+             (substring file 0 dot)))))))
+(def (selected-stem? (stem :? :string) names)
+  (using (names :~ hash-table?)
+    (if (and stem
+        (or (hash-key? names stem)
+            (let (separator (string-rindex stem #\~))
+              (and separator (selected-stem? (substring stem 0 separator) names)))))
+    #t #f)))
+(def (artifact-files (identities : :list) (libdir : :string) (complete? #t) (programs : :list := '()))
   ;; Index selected names, then visit each selected directory ONCE per check.
   ;; Runtime named runtime sections (name~Type~0) belong to that selected unit.
   (def directories (make-hash-table))

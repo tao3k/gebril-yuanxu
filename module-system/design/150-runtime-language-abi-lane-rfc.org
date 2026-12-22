@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -128,7 +132,7 @@ and cannot confer admission. The projection binds Contract identity and
 version, source Contract digest, projector identity and version, and the
 Contract artifact-projection receipt.
 
-The request schema is =agentic-ai-lab.runtime-language.promotion-request.1=.  It must
+The request schema is =downstream-consumer.runtime-language.promotion-request.1=.  It must
 carry:
 
 - ABI major/minor and required capability bits;
@@ -230,7 +234,7 @@ ABI itself is not the causal owner. This receipt is independent of, and may
 only causally reference, the source-query, Runtime Language admission, and
 Contract artifact-projection receipts.
 
-The receipt schema is =agentic-ai-lab.runtime-language.promotion-receipt.1=.  It must
+The receipt schema is =downstream-consumer.runtime-language.promotion-receipt.1=.  It must
 carry:
 
 - request idempotency identity and canonical request digest;
@@ -353,7 +357,7 @@ approve its own contract change.
   =3/3= without cached test results. The Scheme test passed in =34.8s=; C
   parity and vector tests passed in =0.2s= and =0.3s=.
 - The =gerbil-bazel= source-visibility and resolution-receipt tests pass
-  non-cached =2/2=. The temporary agentic-ai-lab MODULE projection was removed after
+  non-cached =2/2=. The temporary downstream-consumer MODULE projection was removed after
   qualification; publication and pinning remain open.
 - Default-scheduling Scheme guard qualification passes non-cached =1/1=
   (=79.0s= test, =326.744s= total). The guard receipt now records both

@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: Yuanxu Namespace and Build Projection Ownership
-#+property: STATUS implemented-namespace-with-separate-validation-gates
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implemented-namespace-with-separate-validation-gates
 
 * One package and one language entry
 
@@ -51,11 +56,20 @@ or disabled owners before Make runs.
 #+begin_src scheme
 (defbuild-script
   (.call package.init.exports .make-spec-for '(Modules/clock Modules/nix)))
+
+;; Or exclude development-only mounts via exact or dotted mount scope (`Proofs`
+;; matches `Proofs` and all `Proofs.*` mounts while keeping excluded mounts cold):
+(defbuild-script
+  (.call package.init.exports .make-spec-without mounts: '(Proofs)))
 #+end_src
 
 A package build that narrows its leaf selection can pass =package-roots?: #t=
 to =.make-spec-for=, =.compile-selection= and =.clean-selection= to include the targets
-declared in =:build-roots=. Mount projections remain leaf-scoped.
+declared in =:build-roots= (=.make-spec-without= defaults to =package-roots?: #t= so
+zero exclusions match the default =std-make-spec=). Both =.make-spec-for= and
+=.make-spec-without= accept exact mount names (e.g. =Proofs.Funflow=) and dotted
+namespace prefixes (e.g. =Proofs= matching all =Proofs.*= mounts), failing closed on
+unknown mount selectors. Mount projections remain leaf-scoped.
 
 An explicit build operation can invoke =.compile-selection= with leaf names,
 mount names and a Gerbil Make callback. The action supplies the admitted
@@ -72,6 +86,45 @@ source directory is the admitted compiler input view.
 The [[file:../../t/module-build-command-test.ss][selection regression]] checks
 real Gerbil products, repeated and overlapping roots, and the unchanged
 default spec. It covers missing and disabled leaves and unrelated cold Modules.
+
+* Cross-package on-demand prerequisite compilation
+
+A downstream package keeps its =build.ss= minimal (ordinary =defbuild-script=
+consuming =std-make-spec=, optionally wrapped by =.with-link=) and declares
+upstream packages through standard Gerbil =gerbil.pkg= =depend:= entries plus
+ordinary =(import :upstream-pkg/...)= edges. =from:= windows remain dedicated
+to mounting upstream Yuanxu =ModuleSource= selections rather than duplicating
+ordinary Gerbil library imports.
+
+=module-system/building/dependency-packages.ss= owns two-stage cross-package
+prerequisite compilation while preserving single-package purity for
+=std-make-spec= and =clean=:
+
+1. *Discovery (=plan-dependency-package-builds=)*: Resolve declared =depend:=
+   packages transitively under active =pkg/= stores, seed selected local
+   sources from =init.ss= / =:build-roots= purely as declaration data, and walk
+   imports via Gerbil's native =core-read-module/sexp= reader (no custom parser,
+   no module evaluation, zero business scopes constructed). Group missing or
+   transitively stale targets by external dependency package root in
+   topological order.
+2. *Isolated compilation (=ensure-dependency-packages-compiled!=)*: For each
+   dependency package with missing or stale targets, run native =:std/make=
+   with that dependency package's own =srcdir:= (preserving its own
+   =gerbil.pkg=, =package:= prefix, =prelude:=, and native =gxc= FFI support)
+   inside =call-with-build-input-path= and =call-with-selected-output-lock=,
+   restoring the caller's load-path order on exit. Fresh =.ssi= artifacts are
+   reused with zero recompilation; =clean= and =spec= never compile or remove
+   upstream artifacts.
+
+In =module-system/source/build.ss=, cross-module imports of another selected
+Module's =interface.ss= reconcile ='source= and ='publication= ownership in
+either discovery order when path and =compiler-identity= match.
+
+The [[file:../../t/module-build-cross-package-test.ss][cross-package demand build regression]]
+verifies cold on-demand compilation (including =C-declare= FFI leaves), unused
+module isolation, hot =.ssi= reuse, stale incremental rebuilds, transitive
+multi-package topological order, clean isolation, and ='source=/='publication=
+coexistence.
 
 * Evidence after migration
 

@@ -43,8 +43,7 @@
 
 ;;; Boundary: custom module directories are user-owned; the module-system only
 ;;; records the interface.ss entrypoint that a future loader may consume.
-;; : (-> Path Path)
-(def (yuanxu-module-custom-interface-entrypoint module-root-path)
+(def (yuanxu-module-custom-interface-entrypoint (module-root-path : :string))
   (let ((path-length (string-length module-root-path)))
     (if (and (> path-length 0)
              (char=? (string-ref module-root-path (- path-length 1)) #\/))
@@ -53,8 +52,7 @@
 
 ;;; Boundary: custom sources stay local source refs so loader matching remains
 ;;; deterministic; root/entrypoint details live in metadata.
-;; : (-> Path PooModuleSourceRef)
-(def (make-yuanxu-module-custom-interface-source module-root-path)
+(def (make-yuanxu-module-custom-interface-source (module-root-path : :string))
   (let ((entrypoint
          (yuanxu-module-custom-interface-entrypoint module-root-path)))
     (make-yuanxu-module-source-ref 'local entrypoint
@@ -68,8 +66,7 @@
 ;;; Boundary: an explicit @ modules path selects a directory collection. The
 ;;; loader expands its direct child module trees; the declaration macro does no
 ;;; filesystem discovery itself.
-;; : (-> Path PooModuleSourceRef)
-(def (make-yuanxu-module-custom-collection-source modules-root-path)
+(def (make-yuanxu-module-custom-collection-source (modules-root-path : :string))
   (make-yuanxu-module-source-ref
    'local
    modules-root-path
@@ -78,23 +75,19 @@
          (cons 'entrypoint-role 'discover))))
 
 ;;; Boundary: import-local sources are catalog-compatible source refs.
-;; : (-> Path PooModuleSourceRef)
-(def (yuanxu-local-source source-path)
+(def (yuanxu-local-source (source-path : :string))
   (make-yuanxu-module-source-ref 'local source-path
                                    (list (cons 'kind yuanxu-module-import-local-source-kind))))
 
 ;;; Boundary: user-facing shorthand for a custom module directory.
-;; : (-> Path PooModuleSourceRef)
-(def (yuanxu-custom-source module-root-path)
+(def (yuanxu-custom-source (module-root-path : :string))
   (make-yuanxu-module-custom-interface-source module-root-path))
 
 ;;; Boundary: shorthand for upstream standard-library module source refs.
-;; : (-> Symbol PooModuleSourceRef)
-(def (yuanxu-standard-library-source module-name)
+(def (yuanxu-standard-library-source (module-name : :symbol))
   (make-yuanxu-module-standard-library-source module-name))
 
 ;;; Boundary: arbitrary source values are wrapped without interpretation.
-;; : (-> SourceRefInput PooModuleSourceRef)
 (def (yuanxu-source-ref source-value)
   (cond
    ((yuanxu-module-source-ref? source-value) source-value)
@@ -104,19 +97,17 @@
      source-value
      (list (cons 'kind yuanxu-module-import-source-ref-kind))))))
 
-;; : (-> SourceRefInput Boolean)
-(def (yuanxu-module-import-source-ref? value)
-  (yuanxu-module-source-ref? value))
+(def (yuanxu-module-import-source-ref? value) => :boolean
+  (if (yuanxu-module-source-ref? value) #t #f))
 
-;; : (-> SourceRefInput Boolean)
-(def (yuanxu-module-import-local-source? value)
-  (and (yuanxu-module-source-ref? value)
-       (eq? (yuanxu-module-source-ref-kind value) 'local)))
+(def (yuanxu-module-import-local-source? value) => :boolean
+  (if (and (yuanxu-module-source-ref? value)
+           (eq? (yuanxu-module-source-ref-kind value) 'local))
+    #t #f))
 
 ;;; Boundary: module import normalize source is the policy-visible edge for
 ;;; module-system behavior, keeping validation, lookup, or projection
 ;;; responsibilities centralized for callers.
-;; : (-> SourceRefInput PooModuleSourceRef)
 (def (yuanxu-module-import-normalize-source source-value)
   (cond
    ((string? source-value)
@@ -128,14 +119,12 @@
 
 ;;; Boundary: import values keep source identity separate from profile payloads.
 ;;; Intent: a source/profile pair can be resolved or projected without parsing a file path.
-;; : (-> MaybePooModuleSourceRef ModuleImportProfile PooImport)
 (def (make-yuanxu-import source-ref-value profile-value)
   (.o kind: yuanxu-module-import-kind
       source-ref: source-ref-value
       profile: profile-value))
 
 ;;; Boundary: one-arg import is profile-only, two-arg import binds source+profile.
-;; : (-> ModuleImportArg... PooImport)
 (def (yuanxu-import . import-values)
   (cond
    ;; Profile-only imports are already in-memory module/profile values.
@@ -150,27 +139,23 @@
     (error "yuanxu-import expects profile or source/profile"))))
 
 ;;; Boundary: import lists preserve caller order for closure expansion.
-;; : (-> ModuleImportValue... [ModuleImportValue])
 (def (yuanxu-imports . import-values)
   import-values)
 
 ;;; Boundary: inherited imports are prepended before direct imports.
-;; : (-> [PooImport] [PooImport] [PooImport])
-(def (yuanxu-imports-append inherited-imports direct-imports)
+(def (yuanxu-imports-append (inherited-imports : :list) (direct-imports : :list))
   (append inherited-imports direct-imports))
 
 ;;; Boundary: extensions stay first-class values until projection.
-;; : (-> ModuleExtension... [ModuleExtension])
 (def (yuanxu-extensions . extension-values)
   extension-values)
 
 ;;; Boundary: inherited extensions are prepended before direct extensions.
-;; : (-> [ModuleExtension] [ModuleExtension] [ModuleExtension])
-(def (yuanxu-extensions-append inherited-extensions direct-extensions)
+(def (yuanxu-extensions-append (inherited-extensions : :list) (direct-extensions : :list))
   (append inherited-extensions direct-extensions))
 
-;; : (-> ModuleImportCandidate Boolean)
-(def (yuanxu-import? value)
-  (and (object? value)
-       (.slot? value 'kind)
-       (yuanxu-module-kind=? (.ref value 'kind) yuanxu-module-import-kind)))
+(def (yuanxu-import? value) => :boolean
+  (if (and (object? value)
+           (.slot? value 'kind)
+           (yuanxu-module-kind=? (.ref value 'kind) yuanxu-module-import-kind))
+    #t #f))

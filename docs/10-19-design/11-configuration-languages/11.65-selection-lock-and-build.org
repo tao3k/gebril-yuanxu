@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.65 OpenTofu Generation 01: Selection, Lock and Build Inputs
 #+property: DOCUMENT_ID 11.65
-#+property: STATUS design-only-not-executed-no-loader
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE design-only-not-executed-no-loader
 
 * Input ownership
 

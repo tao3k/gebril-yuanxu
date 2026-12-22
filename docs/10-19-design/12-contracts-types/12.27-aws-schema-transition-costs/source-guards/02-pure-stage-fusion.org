@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.14 Qualified Pure Source Stage Fusion
 #+property: DOCUMENT_ID 12.27.14
 #+language: en
-#+property: STATUS retained-evidence
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE retained-evidence
 
 * Graph-current call sites and qualified pure-stage fusion
 

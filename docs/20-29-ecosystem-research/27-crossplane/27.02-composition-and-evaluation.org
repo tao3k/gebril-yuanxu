@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 27.02 Crossplane: Composition and Evaluation
 #+language: en
 #+property: DOCUMENT_ID 27.02
 #+date: [2026-10-17]
-#+property: STATUS primary-source-notes-case-reproduction-pending
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE primary-source-notes-case-reproduction-pending
 
 * Crossplane: desired state, observed state and readiness
 

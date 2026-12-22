@@ -4,8 +4,8 @@
         (rename-in (only-in :clan/poo/object slot-read-native-instance-values object-native-instance-keys)
                    (slot-read-native-instance-values slot-read-instance-storage-values)
                    (object-native-instance-keys object-instance-storage-keys))
-        (only-in :clan/poo/prototype-map prototype-map-length)
-        (only-in :clan/poo/slot-observation call-with-slot-read-observer
+        (only-in :clan/poo/object/prototype-map prototype-map-length)
+        (only-in :clan/poo/object/slot-observation call-with-slot-read-observer
                  slot-read-key slot-read-receiver slot-read-instance slot-read-value slot-read-dependencies)
         (only-in :clan/poo/mop ClosEffectiveMethod ClosInvocationFrame)
         (only-in :gerbil/runtime/interface interface-instance? interface-instance-object)
@@ -23,7 +23,7 @@
 
 ;; Trace the existing runtime dependency records without retaining tokens,
 ;; receivers or values. Run inside the Case so refusal still emits the totals.
-(def (observe-read-dependencies thunk)
+(def (observe-read-dependencies (thunk : :procedure))
   (def deliveries 0)
   (def edges 0)
   (def largest 0)
@@ -63,8 +63,9 @@
   (def (report-reader-roots)
     (def rows (make-hash-table-eq))
     (def (row role)
-      (or (hash-get rows role)
-          (let (value (vector 0 0 0 0 0)) (hash-put! rows role value) value)))
+      (using (role : :symbol)
+        (or (hash-get rows role)
+          (let (value (vector 0 0 0 0 0)) (hash-put! rows role value) value))))
     (hash-for-each
       (lambda (context role)
         (def value (row role))
@@ -266,7 +267,8 @@
           (loop (1- index)
             (cons (##structure-ref value index type #f) result)))))
     (def (deep-payload roots label (structural? #f))
-      (def progress-scope (gensym 'classified-payload-nodes))
+      (using ((roots : :list) (label : :symbol))
+        (def progress-scope (gensym 'classified-payload-nodes))
       (def visited (make-hash-table-eq))
       (def frontiers (make-hash-table-eq))
       (def kinds (make-hash-table-eq))
@@ -276,9 +278,10 @@
       (def closures 0)
       (def characters 0)
       (def (fields value length ref)
-        (let loop ((index (1- length)) (result '()))
+        (using ((length : :fixnum) (ref : :procedure))
+          (let loop ((index (1- length)) (result '()))
           (if (< index 0) result
-            (loop (1- index) (cons (ref value index) result)))))
+            (loop (1- index) (cons (ref value index) result))))))
       (let walk ((pending roots))
         (unless (null? pending)
           (let ((value (car pending)) (tail (cdr pending)))
@@ -295,7 +298,7 @@
                (or (##closure? value)
                  (and (##structure? value)
                    (not (memq (##type-id (##structure-type value))
-                     '(clan/poo/prototype-map#specifications::t
+                     '(clan/poo/object/prototype-map#specifications::t
                        std/struct/rbtree#RBTree::t std/struct/rbtree#Tree::t
                        std/struct/rbtree#Empty::t))))))
              (hash-put! frontiers value #t) (walk tail))
@@ -343,7 +346,7 @@
         label (hash-length visited) words closures references repeated (hash-length frontiers) characters
         (take (list-sort (lambda (a b) (> (cdr a) (cdr b))) (hash->list kinds))
           (min 8 (hash-length kinds))))
-      visited)
+      visited))
     (def stale-instances 0)
     (def unknown-instances 0)
     (def table-entries 0)
@@ -362,7 +365,8 @@
           (when (object? (car tail)) (hash-put! direct-objects (car tail) #t))
           (walk (cdr tail)))))
     (def (observe-shallow value callback?)
-      (cond
+      (using (callback? : :boolean)
+        (cond
         ((object? value)
          (hash-put! direct-objects value #t)
          (when callback? (hash-put! callback-objects value #t)))
@@ -380,7 +384,7 @@
         ((vector? value)
          (unless (hash-key? vectors value)
            (hash-put! vectors value #t)
-           (set! vector-cells (+ vector-cells (vector-length value)))))))
+           (set! vector-cells (+ vector-cells (vector-length value))))))))
     (def (observe-callback value)
       (when (and (##closure? value) (not (hash-key? callbacks value)))
         (hash-put! callbacks value #t)
@@ -513,12 +517,13 @@
     ;; on collision. Never invoke a thunk or merge the original functions.
     (let ((buckets (make-hash-table)) (families (make-hash-table-eq))
           (duplicates 0) (duplicate-fields 0))
-      (def (same-captures? left right)
-        (and (= (##closure-length left) (##closure-length right))
-          (let loop ((index (1- (##closure-length left))))
-            (or (< index 0)
-              (and (eq? (##closure-ref left index) (##closure-ref right index))
-                (loop (1- index)))))))
+      (def (same-captures? left right) => :boolean
+        (if (and (= (##closure-length left) (##closure-length right))
+                 (let loop ((index (1- (##closure-length left))))
+                   (or (< index 0)
+                     (and (eq? (##closure-ref left index) (##closure-ref right index))
+                       (loop (1- index))))))
+          #t #f))
       (hash-for-each (lambda (fun _)
         (def signature
           (let loop ((index (1- (##closure-length fun))) (value 0))

@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 31.01 Backpack: interface identity is not instance identity
 #+language: en
 #+property: DOCUMENT_ID 31.01
-#+property: STATUS paper-reading-notes-not-a-correspondence-proof
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE paper-reading-notes-not-a-correspondence-proof
 #+property: AGENT_AUTHORING_COVERAGE not-discussed-in-current-reading-notes-not-a-full-paper-audit
 
 * Backpack: interface identity is not instance identity

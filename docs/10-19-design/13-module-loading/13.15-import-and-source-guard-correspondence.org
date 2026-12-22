@@ -1,6 +1,11 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: Runtime Import and Source Guard Correspondence
 #+language: en
-#+property: STATUS focused-runtime-qualification-in-progress
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE focused-runtime-qualification-in-progress
 
 * Concrete correspondence
 

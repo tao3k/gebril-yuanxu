@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: 13.24 Whole Configuration Diagnostics
 
 * Observed problem and scope
@@ -13,7 +17,7 @@ A real existing negative control exposed the gap. UserRootProfile declares:
 
 #+begin_src scheme
 (Record
-  surface: [String constant: "agentic-ai-lab"]
+  surface: [String constant: "downstream-consumer"]
   mode: [String default: "interactive"]
   layers: [(List String) policy: 'append default: '("base")]
   priority: [String policy: 'override default: "base"]
@@ -98,14 +102,14 @@ Controlled fixtures use the existing interface constructor and ordinary POO:
 #+begin_src scheme
 (def Interface (yuanxu-module-interface "Network" (Record endpoint: [String]) '()))
 (def Parent
-  (agentic-ai-lab-modules Interface
+  (downstream-consumer-modules Interface
     (.o id: 'network config: (.o endpoint: "localhost"))))
-(def parent-preview (agentic-ai-lab-module-option-validation-receipts Parent))
+(def parent-preview (downstream-consumer-module-option-validation-receipts Parent))
 (.def (Missing @ Parent) config: (.o))
 
 ;; Projection from the actual runtime missing-field issue:
 ;; id: "endpoint", code: missing-field, path: (endpoint)
-(agentic-ai-lab-module-option-validation-receipts Missing)
+(downstream-consumer-module-option-validation-receipts Missing)
 #+end_src
 
 This does not instantiate or silently fill a replacement config. Defaults still

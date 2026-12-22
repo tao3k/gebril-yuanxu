@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -763,13 +767,13 @@ Implementation may begin only when:
 
 - [[file:44-current-project-programming-style.org][44: current project programming style]]
 - [[file:45-84-profile-object-and-prototype-extension-correspondence.org][45-84: Profile object and prototype extension correspondence]]
-- [[file:45-85-poof-proof-adoption-and-agentic-ai-lab-correspondence-obligations.org][45-85: POOF proof adoption and Agentic AI Lab correspondence]]
+- [[file:45-85-poof-proof-adoption-and-downstream-consumer-correspondence-obligations.org][45-85: POOF proof adoption and Agentic AI Lab correspondence]]
 - [[file:45-91-control-policy-profile-projection-and-user-composition-interface.org][45-91: user-composition interface]]
 - [[file:45-92-user-composition-current-gap-and-thin-macro-contract.org][45-92: user-composition thin macro contract]]
-- [[file:../../../src/module-system/profile-composition/use-syntax.ss][current use-composition owner]]
-- [[file:../../../src/module-system/profile-composition/declaration-syntax.ss][current declaration parser]]
-- [[file:../../../src/module-system/profile-composition/inline-runtime.ss][current inline alist lowering]]
-- [[file:../../../t/profile-composition-test.ss][current Profile composition test]]
+- =current use-composition owner=
+- =current declaration parser=
+- =current inline alist lowering=
+- =current Profile composition test=
 - [[file:45-94-user-interface-case-projection-and-reachable-imports-validation.org][45-94: User Interface case projection and reachable imports validation]]
 
 * Composition entry correction

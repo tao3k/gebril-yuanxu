@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: Four-Layer Module Responsibility Audit
 #+author: Agentic AI Lab Team
 #+date: 2026-09-16
@@ -28,7 +32,7 @@ contract or focused test receipt.
 | =model-core= | closed in this change | no CLOS: catalog selection has one strategy axis and pure traversal | preserve four-layer tests |
 | =authorization= | closed in this change | executor x Provider is open CLOS; Cedar owns its bundle | add future Provider bundles without core edits |
 | sandbox backend catalog | closed in this change | module configuration contributes capability registries through POO data | prohibit backend-name branches in core |
-| =loop-engine= | delegated role facades, partially closed | mostly prototypes plus functional runtime lowering | audit runtime policy crossings separately |
+| =example-control-loop= | delegated role facades, partially closed | mostly prototypes plus functional runtime lowering | audit runtime policy crossings separately |
 | =session= | delegated role facades, partially closed | policy families are object/contract owners | audit adapter x policy crossings |
 | =agent-sandbox= | correction required | =config.ss= still owns construction, validation and projection behavior | split behavior into objects/funs/contracts before adding dispatch |
 | =tool-core= | correction required | =config.ss= mixes declarations with conversion functions | move conversions to funs/contracts; then assess runtime backend x ToolSpec |

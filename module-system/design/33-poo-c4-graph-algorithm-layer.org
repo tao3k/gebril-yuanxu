@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -16,7 +20,7 @@ those facts for cycle, strongly connected component, condensation,
 topological-order, and diagnostic questions.  Downstream loop or workflow
 modules should project into this API instead of owning private graph algorithm
 semantics.
-=agentic-ai-lab= should implement a graph algorithm layer, but it must be placed at
+=downstream-consumer= should implement a graph algorithm layer, but it must be placed at
 the right boundary.
 
 The layer is not "C4 schedules workflows". C4 remains inheritance
@@ -120,7 +124,7 @@ level. Human Audit can add evidence and require revised spec or policy
 proposals, but finite workflow DAGs still reject dependency cycles.
 ** 10.06.33.40 Module Ownership
 
-Module ownership is split deliberately.  =loop-engine= owns use-case and
+Module ownership is split deliberately.  =example-control-loop= owns use-case and
 profile projection facts.  Public =src/graph= owns reusable graph structures,
 cycle detection, loop-analysis receipts, condensation edges, topological
 analysis, and diagnostics.  A downstream module may add domain slots around
@@ -140,7 +144,7 @@ Module ownership still follows the Doom Emacs style:
 
 - =workflow= / =funflow= owns workflow dependency graph projections and
   topological readiness facts.
-- =loop-engine= owns recurring loop graph facts, pattern dependency analysis,
+- =example-control-loop= owns recurring loop graph facts, pattern dependency analysis,
   governor path analysis, and human gate placement.
 - =sandbox= owns capability graph and resource/mount flow analysis.
 - =session= owns lineage graph, transform graph, checkpoint/session-durability
@@ -150,7 +154,7 @@ Public use comes through module projections. Do not expose a top-level
 =(graph ...)= user DSL. The user interface remains:
 
 #+begin_src scheme
-(use-module workflow +loop-engine +human-audit)
+(use-module workflow +example-control-loop +human-audit)
 (use-module sandbox +nono +doctor)
 #+end_src
 

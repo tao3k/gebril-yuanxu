@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 #+title: Configuration Architecture Across Infrastructure Platforms
 #+language: en
 #+date: [2026-10-17]
-#+property: STATUS research-first-no-directory-window-implementation
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE research-first-no-directory-window-implementation
 
 * Scope and evidence
 

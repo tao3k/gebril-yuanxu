@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.07 Demand-collected source admission
 #+language: en
 #+property: DOCUMENT_ID 32.07
-#+property: STATUS partial-implementation-source-collector-only
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE partial-implementation-source-collector-only
 #+date: [2026-10-18]
 
 The narrow first step is now implemented in

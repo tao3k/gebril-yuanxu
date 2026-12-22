@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 13.29 Prelude Ecosystem and Selected Cross-Package Builds
 #+language: en
 #+date: [2026-11-03]
-#+property: STATUS proposed-contract-unimplemented
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE proposed-contract-unimplemented
 #+filetags: :design:prelude:ecosystem:modules:building:ownership:
 
 * Decision, scope and evidence boundary
@@ -226,7 +231,7 @@ Proposed surface, not executable current syntax:
 ;; gerbil.pkg selects :tao3k/yuanxu/prelude as the language.
 ;; The symbol-source form and library entry names below require implementation.
 (yuanxu!
-  :load-modules :agentic-ai-lab/module-library
+  :load-modules :downstream-consumer/module-library
   mode: explicit mount: Lab
   (nix)
   :services
@@ -312,8 +317,8 @@ obligations are accounted for, with source checks at each effect boundary.
 
 * Agentic AI Lab migration and implementation order
 
-The current consumer [[file:../../../../init.ss][init.ss]] uses =mode: auto= for its Modules;
-[[file:../../../../build-spec.ss][build-spec.ss]] retains a broad public-root list and unconditional FFI targets.
+The current consumer =init.ss= uses =mode: auto= for its Modules;
+=build-spec.ss= retains a broad public-root list and unconditional FFI targets.
 These source observations do not establish current build success or cost.
 
 1. Establish the bootstrap-safe Prelude declaration binding and POO library

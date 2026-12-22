@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 #+title: 11.43 Config Languages 42: OpenTofu Conversion and Shared JSON Schema Admission
 #+property: DOCUMENT_ID 11.43
-#+property: STATUS implementation-bounded-no-loader
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE implementation-bounded-no-loader
 
 * Ownership and implemented boundary
 
@@ -29,7 +34,7 @@ explicit. No Go component is required to consume an already-exported schema.
 
 See [[file:../../../t/fixtures/opentofu/README.org][fixture provenance]] in the product checkout (the Core submodule alone does not
 contain the product test directory). The executable owner is
-=agentic-ai-lab/t/opentofu-schema-test.ss=.
+=downstream-consumer/t/opentofu-schema-test.ss=.
 
 The real AWS Security Group block is extracted unchanged from the official
 historical =terraform-json= fixture at commit

@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 30.01 Independent Platform Research and Evidence Protocol
 #+language: en
 #+property: DOCUMENT_ID 30.01
 #+date: [2026-10-17]
-#+property: STATUS research-organization-no-runtime-change
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE research-organization-no-runtime-change
 
 * Unit of research
 

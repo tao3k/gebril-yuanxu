@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: qualification-report
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -9,7 +13,7 @@
 
 - State :: Accepted proof and runtime closure.
 - Schema family :: v1 only.
-- Owner :: =agentic-ai-lab-axle-verify= owns acceptance; the audit transport owns representation only.
+- Owner :: =downstream-consumer-axle-verify= owns acceptance; the audit transport owns representation only.
 - Runtime closure :: audit JSON cannot construct accepted evidence without live owner validation.
 
 * Problem
@@ -102,18 +106,18 @@ $
 
 * Real AXLE artifact
 
-The current standard =agentic-ai-lab-axle-verify= closure artifact provides:
+The current standard =downstream-consumer-axle-verify= closure artifact provides:
 
-- =closure.schema_id = agentic-ai-lab.lean-declaration-closure.v1=
-- =preflight.schema_id = agentic-ai-lab.axle-closure-preflight.v1=
-- =exact_bundle.schema_id = agentic-ai-lab.axle-exact-declaration-closure.v1=
-- =exact_bundle.verification.schema_id = agentic-ai-lab.axle-root-declaration-validation.v1=
+- =closure.schema_id = downstream-consumer.lean-declaration-closure.v1=
+- =preflight.schema_id = downstream-consumer.axle-closure-preflight.v1=
+- =exact_bundle.schema_id = downstream-consumer.axle-exact-declaration-closure.v1=
+- =exact_bundle.verification.schema_id = downstream-consumer.axle-root-declaration-validation.v1=
 - =exact_bundle.verification.status = accepted=
 - zero failed declarations
 - complete root declarations
 - canonical source digest
 - exact bundle digest
-- =independent_declaration_bundle.schema_id = agentic-ai-lab.independent-declaration-bundle.v1=
+- =independent_declaration_bundle.schema_id = downstream-consumer.independent-declaration-bundle.v1=
 - independent declaration bundle digest
 
 The authority adapter must validate this chain as typed owner output.  It must
@@ -167,7 +171,7 @@ stateDiagram-v2
 - Python focused authority/graph/audit suites :: 30 passed, 0 failed.
 - Python complete proof suite :: 117 passed, 0 failed, 20.79 seconds.
 - Lean complete build :: 531 jobs completed.
-- Standard graph CLI :: =agentic-ai-lab-proof verify-receipt-graph-audit --input --output --lean-root=.
+- Standard graph CLI :: =downstream-consumer-proof verify-receipt-graph-audit --input --output --lean-root=.
 - Successful live-owner CLI stdout :: 0 bytes.
 - Successful live-owner CLI stderr :: 0 bytes.
 - Live owner graph input/output comparison :: =cmp= exit code 0.
@@ -188,7 +192,7 @@ stateDiagram-v2
 
 * Independent AXLE proof receipt
 
-- AXLE entry point :: =agentic-ai-lab-axle-verify=.
+- AXLE entry point :: =downstream-consumer-axle-verify=.
 - Root declarations ::
   - =authorityValidatedNodeIsAccepted=
   - =selfReportedCanonicalRoundTripStillDoesNotEstablishAuthority=

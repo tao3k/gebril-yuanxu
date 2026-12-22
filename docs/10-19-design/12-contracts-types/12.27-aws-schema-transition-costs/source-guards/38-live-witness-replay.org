@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 12.27.51 Live Witness Replay In One Runtime DFS
 #+property: DOCUMENT_ID 12.27.51
 #+language: en
-#+property: STATUS final-closed-gc-qualified-capacity-startup-refused
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE final-closed-gc-qualified-capacity-startup-refused
 
 * Actual continuation after the 614-publication refusal
 

@@ -15,14 +15,17 @@
   slot: .contribution-obligations)
 
 (def indexes (make-hash-table-eq weak-keys: #t))
-(def (observe value) (cons value (object-revision value)))
+(def (observe value) (using (value :~ object?)
+    (cons value (object-revision value))))
 (def (observations-current! observations)
-  (unless (every (lambda (entry) (equal? (cdr entry) (object-revision (car entry))))
+  (using (observations : :list)
+    (unless (every (lambda (entry) (equal? (cdr entry) (object-revision (car entry))))
                  observations)
-    (error "contribution object changed")))
+    (error "contribution object changed"))))
 
 (def (index-routes graph)
-  (def routes (make-hash-table-eq))
+  (using (graph :~ object?)
+    (def routes (make-hash-table-eq))
   (def targets (make-hash-table-eq))
   (def observations '())
   (for-each
@@ -68,16 +71,18 @@
             bucket))))
     routes)
   ;; Do not retain the weak cache key in its value.
-  (.cc (.o) revision: (object-revision graph) routes: routes observations: observations))
+  (.cc (.o) revision: (object-revision graph) routes: routes observations: observations)))
 
 ;; A route-free index needs only already-demanded runtime metadata. A cache miss
 ;; or any contribution declaration takes the guarded reader path below. This
 ;; constructs an index, never a source approval or publication receipt.
 (def (cached-route-free-index graph)
-  (let/cc unavailable
+  (using (graph :~ object?)
+    (let/cc unavailable
     (def (cached receiver slot)
-      (unless (object? receiver) (unavailable #f))
-      (.ref/cached receiver slot (lambda () (unavailable #f))))
+      (using (slot : :symbol)
+        (unless (object? receiver) (unavailable #f))
+      (.ref/cached receiver slot (lambda () (unavailable #f)))))
     (def revision (object-revision graph))
     (def observations '())
     (for-each
@@ -91,10 +96,11 @@
               (append (map observe (list node publication core)) observations)))))
       (cached graph 'nodes))
     (.cc (.o) revision: revision routes: (make-hash-table-eq)
-         observations: observations)))
+         observations: observations))))
 
 (def (selected-index selection graph)
-  (def index
+  (using ((selection :~ object?) (graph :~ object?))
+    (def index
     (or (hash-get indexes graph)
         (let (value (cached-route-free-index graph))
           (when value (hash-put! indexes graph value)) value)))
@@ -109,17 +115,20 @@
       (set! index (index-routes graph))
       (hash-put! indexes graph index)))
   (index-current! graph index)
-  index)
+  index))
 (def (index-current! graph index)
-  (unless (equal? (.get index revision) (object-revision graph))
+  (using ((graph :~ object?) (index :~ object?))
+    (unless (equal? (.get index revision) (object-revision graph))
     (error "selected contribution graph changed"))
-  (observations-current! (.get index observations)))
+  (observations-current! (.get index observations))))
 (def (incoming index owner name)
-  (def bucket (hash-get (.get index routes) owner))
-  (reverse (if bucket (or (hash-get bucket name) '()) '())))
+  (using ((index :~ object?) (owner : :symbol) (name : :symbol))
+    (def bucket (hash-get (.get index routes) owner))
+  (reverse (if bucket (or (hash-get bucket name) '()) '()))))
 
 (def (walk-export scope path)
-  (def observations '())
+  (using (path : :list)
+    (def observations '())
   (def payload
     (foldl (lambda (name receiver)
              (unless (and (object? receiver) (.slot? receiver name))
@@ -127,9 +136,10 @@
              (set! observations (cons (observe receiver) observations))
              (.ref receiver name)) scope path))
   (unless (object? payload) (error "contribution export must be a POO object" path))
-  (values payload observations))
+  (values payload observations)))
 (def (collect selection edge)
-  (def owner (.get edge node owner))
+  (using ((selection :~ object?) (edge :~ object?))
+    (def owner (.get edge node owner))
   (def record (.call selection .selected-record owner))
   (unless (eq? (.get record publication) (.get edge node publication))
     (error "selected contribution publication mismatch" owner))
@@ -147,10 +157,11 @@
   ((.get prepared admit-current))
   (.cc (.o) row: row prepared: prepared observations:
     (append receivers
-      (map observe (list edge record (.get record source) payload origin row)))))
+      (map observe (list edge record (.get record source) payload origin row))))))
 
 (def (coverage! selection edges expected rows)
-  (unless (and (list? rows) (= (length edges) (length rows)))
+  (using ((selection :~ object?) (edges : :list) (expected : :list))
+    (unless (and (list? rows) (= (length edges) (length rows)))
     (error "incomplete contribution collection"))
   (for-each
     (lambda (edge registered row)
@@ -167,9 +178,9 @@
         (error "substituted contribution origin"))
       (defvalues (payload _receivers) (walk-export (.get record scope) (.get edge path)))
       (unless (eq? payload (.get row payload)) (error "substituted contribution payload")))
-    edges expected rows))
+    edges expected rows)))
 
-(def (bind-publication-contributions selection owner name publication)
+(def (bind-publication-contributions (selection :~ object?) (owner : :symbol) (name : :symbol) (publication :~ object?))
   (def graph (.get publication graph selected-graph))
   (def index (selected-index selection graph))
   (def edges (incoming index owner name))
@@ -183,14 +194,15 @@
   (def contracts (make-hash-table-eq))
   (def contract-observations '())
   (def (register! current)
-    (unless (hash-get contracts current)
+    (using (current :~ object?)
+      (unless (hash-get contracts current)
       (hash-put! contracts current #t)
       (set! contract-observations (cons (observe current) contract-observations))
       (when (.slot? current 'responsibilities)
         (let (requirements (.get current responsibilities))
           (set! contract-observations (cons (observe requirements) contract-observations))
           (for-each (lambda (slot) (register! (.ref requirements slot)))
-                    (.all-slots requirements))))))
+                    (.all-slots requirements)))))))
   (register! descriptor)
   (def handles? (and (.slot? descriptor '.contribution-obligations)
                     (procedure? (.get descriptor .contribution-obligations))))
@@ -203,7 +215,8 @@
             (append-map (lambda (item) (.get item observations)) collected)))
   (def base (or source-base (.get publication context)))
   (def (current! context)
-    (call-with-module-source-read-cache
+    (using (context :~ object?)
+      (call-with-module-source-read-cache
       (lambda ()
         ((.get base admit-current))
         (unless (and (eq? (.get context selected-graph) graph)
@@ -213,7 +226,7 @@
         (for-each (lambda (item) ((.get item prepared admit-current))) collected)
         (coverage! selection edges rows (.get context contributions))
         (observations-current! observations)
-        ((.get selection sources-current)))))
+        ((.get selection sources-current))))))
   (def context
     (.o (:: @ base)
       contributions: (map values rows)

@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -487,7 +491,7 @@ The only emitted Lean warning is the pre-existing
 
 ** Independent AXLE
 
-- [X] =agentic-ai-lab-axle-verify= independent mode returned =okay=true=.
+- [X] =downstream-consumer-axle-verify= independent mode returned =okay=true=.
 - [X] Failed declarations: 0.
 - [X] Verify request:
   =247a79ad-e746-4033-8d33-94753836f3c2=.

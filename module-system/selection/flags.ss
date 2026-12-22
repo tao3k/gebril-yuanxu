@@ -23,16 +23,14 @@
 
 ;;; Membership is scoped to a flag list; it does not inspect descriptor feature
 ;;; facts or any realized module catalog.
-;; : (-> Symbol [UserModuleFlagEntry] Boolean)
-(def (yuanxu-user-module-selection-flag-key-member? flag-key flags)
-  (and (member flag-key
-               (map yuanxu-user-module-selection-flag-entry-key flags))
-       #t))
+(def (yuanxu-user-module-selection-flag-key-member? (flag-key : :symbol) (flags : :list)) => :boolean
+  (if (member flag-key
+              (map yuanxu-user-module-selection-flag-entry-key flags))
+    #t #f))
 
 ;;; Repeated logical flag keys patch the existing slot in place. This keeps the
 ;;; kernel order visible while letting user init rows refine nested payloads.
-;; : (-> [UserModuleFlagEntry] UserModuleFlagEntry [UserModuleFlagEntry])
-(def (yuanxu-user-module-selection-replace-flag flags replacement)
+(def (yuanxu-user-module-selection-replace-flag (flags : :list) replacement)
   (let (replacement-key
         (yuanxu-user-module-selection-flag-entry-key replacement))
     (map (lambda (flag)
@@ -44,14 +42,12 @@
 
 ;;; Tail append is deliberately plain functional composition. Callers keep the
 ;;; named helper so declaration-order policy stays visible at merge sites.
-;; : (forall (a) (-> [a] [a] [a]))
-(def (yuanxu-user-module-values/tail values tail)
-  (append values tail))
+(def (yuanxu-user-module-values/tail (items : :list) (tail : :list))
+  (append items tail))
 
 ;;; Flag extension appends unseen keys and patches seen keys in place, preserving
 ;;; the user-facing feature order reported by doctor and presentation output.
-;; : (-> [UserModuleFlagEntry] [UserModuleFlagEntry] [UserModuleFlagEntry])
-(def (yuanxu-user-module-selection-extend-flags/add normalized extra-flags)
+(def (yuanxu-user-module-selection-extend-flags/add (normalized : :list) (extra-flags : :list))
   (foldl (lambda (extra-flag normalized*)
            (if (yuanxu-user-module-selection-flag-key-member?
                 (yuanxu-user-module-selection-flag-entry-key extra-flag)
@@ -63,8 +59,7 @@
 
 ;;; Profile extension adds feature flags to an existing module row instead of
 ;;; creating duplicate user selections for the same `(group . module)` key.
-;; : (-> [UserModuleFlagEntry] [UserModuleFlagEntry] [UserModuleFlagEntry])
-(def (yuanxu-user-module-selection-extend-flags base-flags extra-flags)
+(def (yuanxu-user-module-selection-extend-flags (base-flags : :list) (extra-flags : :list))
   (yuanxu-user-module-selection-extend-flags/add base-flags extra-flags))
 
 ;;; Source and entrypoint metadata remain first-writer-wins so profile

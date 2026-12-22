@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #+title: 13.34 Owner Library Declarations and Retained Root Migration
 #+language: en
 #+date: [2026-11-03]
-#+property: STATUS owner-library-native-gate-verified
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE owner-library-native-gate-verified
 
 * Owner contract through existing Build roles
 
@@ -13,7 +18,7 @@ existing Build role and BuildContributionContract. It adds no public macro,
 loader or build registry. Consumer lookup remains native POO through init.exports.
 
 Nix declares its public =nix/progress.ss= library relative to its native
-=agentic-ai-lab/modules= package. Its Interface declares
+=downstream-consumer/modules= package. Its Interface declares
 =projections: (list Build)=. Its optional =build.ss= supplies a POO contribution:
 
 #+begin_src scheme
@@ -61,8 +66,8 @@ input association before claiming complete FFI ownership. This increment does
 not add a partial resource protocol or claim native FFI acceptance.
 
 The first native probe rejected a =nix-contracts.ss= library root: Nix's nearest
-native package metadata belongs to =agentic-ai-lab/modules=, while that contract
-library belongs to the enclosing =agentic-ai-lab= package. Keep that refusal,
+native package metadata belongs to =downstream-consumer/modules=, while that contract
+library belongs to the enclosing =downstream-consumer= package. Keep that refusal,
 not an implicit ancestor search or =../= escape. The parent-package retained
 contract root remains present and Nix still obtains it through native imports.
 Future cross-package public roots require explicit admitted package/source

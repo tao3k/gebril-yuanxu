@@ -1,3 +1,8 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
+#+TITLE: 10.06.54 Runtime ABI Pressure Relief Interface
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -7,11 +12,11 @@
 ** 10.06.54.10 Purpose
 
 This document turns the LoopX pressure test and Marlin ABI evidence into a
-runtime-facing interface plan for =agentic-ai-lab=.
+runtime-facing interface plan for =downstream-consumer=.
 
 The goal is not to make every runtime language understand Gerbil, POO objects,
 C4 slot precedence, functional strategy combinators, or downstream UI concepts.
-The goal is to make =agentic-ai-lab= a pressure-relief layer:
+The goal is to make =downstream-consumer= a pressure-relief layer:
 
 #+begin_src text
 POO policy families
@@ -27,7 +32,7 @@ the same packet contract without copying Marlin internals.
 
 ** 10.06.54.20 Terms
 
-- Author UI :: the user-facing =agentic-ai-lab= surface: POO policy families,
+- Author UI :: the user-facing =downstream-consumer= surface: POO policy families,
   profile fragments, and functional strategy combinators.
 - Runtime UI :: the runtime-author surface: capability negotiation, packet
   validation, action batches, and receipt batches.
@@ -39,7 +44,7 @@ the same packet contract without copying Marlin internals.
 
 ** 10.06.54.30 Boundary Ownership
 
-=agentic-ai-lab= owns:
+=downstream-consumer= owns:
 - POO object construction, inheritance, slot precedence, and role composition;
 - functional strategy composition;
 - eligibility, gate, capability, fallback, and readiness decisions;
@@ -141,7 +146,7 @@ Required fields:
 - =supports-readiness-gates?=
 - =runtime-executed?=
 
-For descriptors produced by =agentic-ai-lab=, =runtime-executed?= is always =#f=.
+For descriptors produced by =downstream-consumer=, =runtime-executed?= is always =#f=.
 Runtime-returned descriptors may include runtime-owned probe receipts.
 
 *** 10.06.54.60.20 Policy Profile Packet
@@ -167,7 +172,7 @@ Required fields:
 - =diagnostics=
 - =runtime-executed?=
 
-This packet is where =agentic-ai-lab= removes pressure from runtime authors. It
+This packet is where =downstream-consumer= removes pressure from runtime authors. It
 contains final policy facts. It does not contain POO objects, slot resolution
 rules, macros, closures, or user-facing DSL fragments.
 
@@ -210,7 +215,7 @@ Allowed =action-kind= values for the first closure:
 - =handoff=
 - =validate-only=
 
-=agentic-ai-lab= may emit non-executing action packets such as =quiet-skip= and
+=downstream-consumer= may emit non-executing action packets such as =quiet-skip= and
 =ask-owner=. This keeps readiness failures, missing symbols, unsupported
 capabilities, and human gates visible before a runtime attempts execution.
 
@@ -258,7 +263,7 @@ states otherwise.
 
 Marlin gives the first concrete mapping for this interface:
 
-| =agentic-ai-lab= packet concept | Marlin reference concept |
+| =downstream-consumer= packet concept | Marlin reference concept |
 |---------------------------+--------------------------|
 | =runtime-capability-descriptor.v1= | runtime ABI id/version/exported-symbols and readiness plan |
 | =policy-profile-packet.v1= | =LoopPolicyProfile= plus governance/evidence policy |
@@ -273,9 +278,9 @@ Marlin gives the first concrete mapping for this interface:
 | runtime concurrency policy | =TokioRuntimePolicy= and =TokioRuntimePolicyReceipt= |
 | high-frequency runtime calls | Gerbil runtime request epoch backing and conversion profile |
 
-The mapping rule is strict: =agentic-ai-lab= should align with these shapes where
+The mapping rule is strict: =downstream-consumer= should align with these shapes where
 they are already semantically right, but Marlin remains the runtime owner.
-=agentic-ai-lab= should not import Marlin's Tokio policy into the author UI.
+=downstream-consumer= should not import Marlin's Tokio policy into the author UI.
 
 ** 10.06.54.90 Other Runtime Language SDK Pattern
 
@@ -382,9 +387,9 @@ scheduler in Scheme.
 The first packet-projection slice is now represented in Scheme as report-only
 runtime boundary data:
 
-1. =modules/loop-engine/runtime-vocabulary.ss= owns packet contract
+1. =modules/example-control-loop/runtime-vocabulary.ss= owns packet contract
    symbols and the shared =runtime-packet-contracts= table.
-2. =modules/loop-engine/runtime.ss= projects:
+2. =modules/example-control-loop/runtime.ss= projects:
    - =runtime-capability-descriptor=;
    - =policy-profile-packet=;
    - =runtime-action-packet=;
@@ -393,15 +398,15 @@ runtime boundary data:
    They are internal boundary projections, not user-facing DSL syntax.
 4. Runtime envelopes, runtime handoff facts, runtime projections, and Marlin
    discovery expose the same packet contract table.
-5. =t/user-interface-custom-loop-engine-runtime-manifest-test.ss= pins the
+5. =t/user-interface-custom-example-control-loop-runtime-manifest-test.ss= pins the
    packet contracts and the human-audit =ask-owner= packet path.
 
 Validation receipts:
 
 - =direnv exec . gxpkg env gxi build.ss compile= passed.
-- =rtk gxpkg env gxtest t/user-interface-custom-loop-engine-runtime-manifest-test.ss=
+- =rtk gxpkg env gxtest t/user-interface-custom-example-control-loop-runtime-manifest-test.ss=
   passed with 146 checks.
-- =direnv exec . gxpkg env gxi build.ss test t/user-interface-custom-loop-engine-runtime-manifest-test.ss=
+- =direnv exec . gxpkg env gxi build.ss test t/user-interface-custom-example-control-loop-runtime-manifest-test.ss=
   ran the inline gxtest successfully, then failed the scoped policy gate on
   existing repository-wide warnings outside this packet slice.
 

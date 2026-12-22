@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -9,7 +13,7 @@
 
 The Lean implementation must prove PooC4 execution semantics, not only manifest
 shape.  The first proof milestone is the generic =CanStart= semantics plus a
-loop-engine instance with dependency, branch, scope, and policy theorems.
+example-control-loop instance with dependency, branch, scope, and policy theorems.
 
 * 10.06.57.20 Module Layout
 
@@ -72,7 +76,7 @@ theorem trace_preserves :
   invariant start ->
   invariant final
 
--- Loop-engine instance.
+-- example-control-loop instance.
 theorem choose_strategy_requires_policy :
   CanStart loopSpec state LoopModule.chooseStrategy ->
   loopCompleted state LoopModule.resolvePolicy
@@ -268,7 +272,7 @@ gantt
   dateFormat  YYYY-MM-DD
   section Lean
   Core semantics              :done, 2026-07-03, 1d
-  Loop-engine example         :done, 2026-07-03, 1d
+  example-control-loop example         :done, 2026-07-03, 1d
   Generated Scheme projection :active, 2026-07-04, 2d
   UI case family expansion    :2026-07-06, 3d
   section Gerbil

@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: qualification-report
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -30,7 +34,7 @@ flowchart LR
 
 All later references in this file to
 =//scheme:compile_performance_audit_test= or
-=agentic-ai-lab.project-compile-guard.v1= describe historical executions only.  They
+=downstream-consumer.project-compile-guard.v1= describe historical executions only.  They
 must not be restored as compatibility targets or current receipt ownership.
 
 At the time of this measurement the downstream build was blocked by regression.
@@ -272,7 +276,7 @@ the independent =dependency_source_contract_sources= package and excluded from
 ownership boundary and therefore pulled the module back into the monolithic
 runtime spec.
 
-=+agentic-ai-lab-project-runtime-module-owners+= now declares both separately owned
+=+downstream-consumer-project-runtime-module-owners+= now declares both separately owned
 modules as a pure module-to-owner manifest.  The runtime predicate projects
 from that manifest instead of maintaining an unrelated negative list:
 
@@ -453,7 +457,7 @@ entry.
 
 The parent classifies a zero child exit as =completed= and every non-zero exit
 as =child-failed=.  Because the parent survives a fatal child signal, it can
-emit a terminal =agentic-ai-lab.project-compile-guard.v1= receipt before raising the
+emit a terminal =downstream-consumer.project-compile-guard.v1= receipt before raising the
 build failure.  The failed receipt carries =failure-kind=,
 =failure-exit-code=, peak RSS, elapsed milliseconds, timeout state, and the
 original host-admission snapshot.
@@ -578,7 +582,7 @@ baseline-versus-candidate audit remains the next required gate.
 * Supervised formal rerun: terminal failure receipt and remaining blocker
 
 The next formal rerun used physical output root
-=/private/tmp/agentic-ai-lab-gslph-a0ba60a-formal-20260726= and host session
+=/private/tmp/downstream-consumer-gslph-a0ba60a-formal-20260726= and host session
 =host-session/2026-07-26-darwin-arm64=.  Both sides were pinned to Agentic AI Lab
 commit =4fff1e74=, their three shared gerbil-bazel configuration files were
 byte-identical, and the only intended variable was the GSLPH revision.
@@ -702,7 +706,7 @@ does not duplicate operating-system probes, CPU discovery, memory discovery,
 or process-tree supervision.  The Bazel-resolved guard imports Gerbil
 =__available-cores= and emits its normal immutable resource-guard receipt.
 The audit projects that receipt into
-=agentic-ai-lab.ci.scheme-compile-performance-host-admission.v1=.
+=downstream-consumer.ci.scheme-compile-performance-host-admission.v1=.
 
 The comparison-only admission rule is stricter than the normal build rule:
 

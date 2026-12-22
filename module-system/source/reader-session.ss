@@ -21,17 +21,17 @@
    interpreter-observations tool-rows previous-context check-current check-current/closed open-boundary)
   final: #t)
 
-(def (reader-session-guards session)
+(def (reader-session-guards (session : reader-session))
   (car (reader-session-guard-support session)))
-(def (reader-session-guard-count session)
+(def (reader-session-guard-count (session : reader-session))
   (cdr (reader-session-guard-support session)))
-(def (reader-session-add-guard! session guard)
+(def (reader-session-add-guard! (session : reader-session) guard)
   ;; Publish the new guard spine and its exact diagnostic width together.
   (let (support (reader-session-guard-support session))
     (set! (reader-session-guard-support session)
       (cons (cons guard (car support)) (1+ (cdr support))))))
 
-(def (new-reader-session previous-context)
+(def (new-reader-session previous-context) => reader-session
   (def dependencies (make-hash-table))
   (def kernel-contexts (make-hash-table))
   (def kernel-inputs (make-hash-table-eq))
@@ -51,11 +51,11 @@
 
 ;; Compiled imports retain their native Gerbil dependency closure. Keep exact
 ;; observed origins separate from the bootstrap compiler capability catalog.
-(def (reader-session-admit-native-context! session context)
+(def (reader-session-admit-native-context! (session : reader-session) context)
   (def origins (reader-session-native-contexts session))
   (def tools (reader-session-compiler-contexts session))
-  (def (known? child)
-    (or (hash-key? origins child) (captured-import-context? tools child)))
+  (def (known? child) => :boolean
+    (if (or (hash-key? origins child) (captured-import-context? tools child)) #t #f))
   (unless (known? context)
     (for-each-build-module context
       (lambda (child)

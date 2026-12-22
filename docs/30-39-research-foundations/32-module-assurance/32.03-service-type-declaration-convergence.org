@@ -1,7 +1,12 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.03 Service Type Declarations: ObjectContract, Meta and Prototype Types
 #+language: en
 #+property: DOCUMENT_ID 32.03
-#+property: STATUS source-reviewed-unexecuted-design-no-dependency-migration
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE source-reviewed-unexecuted-design-no-dependency-migration
 
 * Scope and exact evidence boundary
 

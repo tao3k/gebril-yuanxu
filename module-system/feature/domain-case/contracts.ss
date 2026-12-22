@@ -39,21 +39,25 @@
   'yuanxu.domain-case-projection-receipt.v1)
 (def +yuanxu-domain-case-key-domain+ 'yuanxu.domain-case-key.v1)
 
-(def (domain-case-id? value)
-  (or (symbol? value)
-      (and (string? value) (> (string-length value) 0))))
+(def (domain-case-id? value) => :boolean
+  (if (or (symbol? value)
+          (and (string? value) (> (string-length value) 0)))
+    #t #f))
 
-(def (domain-case-object-kind? value expected)
-  (with-catch (lambda (_failure) #f)
-              (lambda () (eq? (.ref value 'kind) expected))))
+(def (domain-case-object-kind? value (expected : :symbol)) => :boolean
+  (if (with-catch (lambda (_failure) #f)
+                  (lambda () (eq? (.ref value 'kind) expected)))
+    #t #f))
 
-(def (domain-case-safe-call predicate value)
-  (with-catch (lambda (_failure) #f)
-              (lambda () (and (predicate value) #t))))
+(def (domain-case-safe-call (predicate : :procedure) value) => :boolean
+  (if (with-catch (lambda (_failure) #f)
+                  (lambda () (and (predicate value) #t)))
+    #t #f))
 
-(def (domain-case-safe-binary-call predicate left right)
-  (with-catch (lambda (_failure) #f)
-              (lambda () (and (predicate left right) #t))))
+(def (domain-case-safe-binary-call (predicate : :procedure) left right) => :boolean
+  (if (with-catch (lambda (_failure) #f)
+                  (lambda () (and (predicate left right) #t)))
+    #t #f))
 
 (def (domain-case-id->string value)
   (cond
@@ -61,27 +65,28 @@
    ((string? value) value)
    (else (call-with-output-string (lambda (port) (write value port))))))
 
-(def (domain-case-sort values id-of)
+(def (domain-case-sort (items : :list) (id-of : :procedure))
   (list-sort (lambda (left right)
                (string<? (domain-case-id->string (id-of left))
                          (domain-case-id->string (id-of right))))
-             (append values '())))
+             (append items '())))
 
-(def (domain-case-sort-ids values)
+(def (domain-case-sort-ids (items : :list))
   (list-sort (lambda (left right)
                (string<? (domain-case-id->string left)
                          (domain-case-id->string right)))
-             (append values '())))
+             (append items '())))
 
-(def (domain-case-unique values)
-  (delete-duplicates/hash values from-end?: #t))
+(def (domain-case-unique (items : :list))
+  (delete-duplicates/hash items from-end?: #t))
 
-(def (domain-case-duplicates values)
-  (yuanxu-stable-duplicates values))
+(def (domain-case-duplicates (items : :list))
+  (yuanxu-stable-duplicates items))
 
-(def (domain-case-every-eq? left right)
-  (and (= (length left) (length right))
-       (if (every eq? left right) #t #f)))
+(def (domain-case-every-eq? (left : :list) (right : :list)) => :boolean
+  (if (and (= (length left) (length right))
+           (every eq? left right))
+    #t #f))
 
 (def (yuanxu-case-slot-contract slot-id-value owner-id-value type-id-value
                                   default-id-value merge-algebra-value
@@ -100,7 +105,7 @@
            (validator validator-value)))
    (supers)))
 
-(def (yuanxu-case-slot-contract? value)
+(def (yuanxu-case-slot-contract? value) => :boolean
   (domain-case-object-kind? value +yuanxu-case-slot-contract-kind+))
 
 (def (yuanxu-case-type-contract type-id-value parent-type-ids-value
@@ -112,7 +117,7 @@
            (predicate predicate-value)))
    (supers)))
 
-(def (yuanxu-case-type-contract? value)
+(def (yuanxu-case-type-contract? value) => :boolean
   (domain-case-object-kind? value +yuanxu-case-type-contract-kind+))
 
 (def (yuanxu-case-method-contract contract-id-value owner-id-value
@@ -137,7 +142,7 @@
            (compatibility-witness compatibility-witness-value)))
    (supers)))
 
-(def (yuanxu-case-method-contract? value)
+(def (yuanxu-case-method-contract? value) => :boolean
   (domain-case-object-kind? value +yuanxu-case-method-contract-kind+))
 
 (def (yuanxu-case-projection projection-id-value owner-id-value
@@ -150,7 +155,7 @@
            (projector projector-value)))
    (supers)))
 
-(def (yuanxu-case-projection? value)
+(def (yuanxu-case-projection? value) => :boolean
   (domain-case-object-kind? value +yuanxu-case-projection-kind+))
 
 (def (yuanxu-case-component component-id-value component-version-value
@@ -174,76 +179,81 @@
            (strategy-algebra strategy-algebra-value)))
    (supers)))
 
-(def (yuanxu-case-component? value)
+(def (yuanxu-case-component? value) => :boolean
   (domain-case-object-kind? value +yuanxu-case-component-kind+))
 
-(def (case-slot-contract-valid? value)
-  (and (yuanxu-case-slot-contract? value)
-       (domain-case-id? (.ref value 'slot-id))
-       (domain-case-id? (.ref value 'owner-id))
-       (domain-case-id? (.ref value 'type-id))
-       (domain-case-id? (.ref value 'default-id))
-       (domain-case-id? (.ref value 'merge-algebra))
-       (yuanxu-list-of? domain-case-id?
-                          (.ref value 'override-owner-ids))
-       (or (not (.ref value 'compatibility-witness-id))
-           (domain-case-id? (.ref value 'compatibility-witness-id)))
-       (procedure? (.ref value 'validator))))
+(def (case-slot-contract-valid? value) => :boolean
+  (if (and (yuanxu-case-slot-contract? value)
+           (domain-case-id? (.ref value 'slot-id))
+           (domain-case-id? (.ref value 'owner-id))
+           (domain-case-id? (.ref value 'type-id))
+           (domain-case-id? (.ref value 'default-id))
+           (domain-case-id? (.ref value 'merge-algebra))
+           (yuanxu-list-of? domain-case-id?
+                              (.ref value 'override-owner-ids))
+           (or (not (.ref value 'compatibility-witness-id))
+               (domain-case-id? (.ref value 'compatibility-witness-id)))
+           (procedure? (.ref value 'validator)))
+    #t #f))
 
-(def (case-type-contract-valid? value)
-  (and (yuanxu-case-type-contract? value)
-       (domain-case-id? (.ref value 'type-id))
-       (yuanxu-list-of? domain-case-id? (.ref value 'parent-type-ids))
-       (procedure? (.ref value 'predicate))))
+(def (case-type-contract-valid? value) => :boolean
+  (if (and (yuanxu-case-type-contract? value)
+           (domain-case-id? (.ref value 'type-id))
+           (yuanxu-list-of? domain-case-id? (.ref value 'parent-type-ids))
+           (procedure? (.ref value 'predicate)))
+    #t #f))
 
-(def (case-method-contract-valid? value)
-  (and (yuanxu-case-method-contract? value)
-       (domain-case-id? (.ref value 'contract-id))
-       (domain-case-id? (.ref value 'owner-id))
-       (domain-case-id? (.ref value 'subject-id))
-       (memq (.ref value 'contract-kind) '(state method))
-       (domain-case-id? (.ref value 'domain-id))
-       (domain-case-id? (.ref value 'precondition-id))
-       (domain-case-id? (.ref value 'postcondition-id))
-       (procedure? (.ref value 'validator))
-       (yuanxu-list-of? domain-case-id?
-                          (.ref value 'refines-contract-ids))
-       (or (and (null? (.ref value 'refines-contract-ids))
-                (not (.ref value 'compatibility-witness-id))
-                (not (.ref value 'compatibility-witness)))
-           (and (pair? (.ref value 'refines-contract-ids))
-                (domain-case-id?
-                 (.ref value 'compatibility-witness-id))
-                (procedure? (.ref value 'compatibility-witness))))))
+(def (case-method-contract-valid? value) => :boolean
+  (if (and (yuanxu-case-method-contract? value)
+           (domain-case-id? (.ref value 'contract-id))
+           (domain-case-id? (.ref value 'owner-id))
+           (domain-case-id? (.ref value 'subject-id))
+           (memq (.ref value 'contract-kind) '(state method))
+           (domain-case-id? (.ref value 'domain-id))
+           (domain-case-id? (.ref value 'precondition-id))
+           (domain-case-id? (.ref value 'postcondition-id))
+           (procedure? (.ref value 'validator))
+           (yuanxu-list-of? domain-case-id?
+                              (.ref value 'refines-contract-ids))
+           (or (and (null? (.ref value 'refines-contract-ids))
+                    (not (.ref value 'compatibility-witness-id))
+                    (not (.ref value 'compatibility-witness)))
+               (and (pair? (.ref value 'refines-contract-ids))
+                    (domain-case-id?
+                     (.ref value 'compatibility-witness-id))
+                    (procedure? (.ref value 'compatibility-witness)))))
+    #t #f))
 
-(def (case-projection-valid? value)
-  (and (yuanxu-case-projection? value)
-       (domain-case-id? (.ref value 'projection-id))
-       (domain-case-id? (.ref value 'owner-id))
-       (domain-case-id? (.ref value 'schema-id))
-       (procedure? (.ref value 'projector))))
+(def (case-projection-valid? value) => :boolean
+  (if (and (yuanxu-case-projection? value)
+           (domain-case-id? (.ref value 'projection-id))
+           (domain-case-id? (.ref value 'owner-id))
+           (domain-case-id? (.ref value 'schema-id))
+           (procedure? (.ref value 'projector)))
+    #t #f))
 
-(def (yuanxu-case-component-valid? value)
-  (and (yuanxu-case-component? value)
-       (domain-case-id? (.ref value 'component-id))
-       (exact-integer? (.ref value 'component-version))
-       (> (.ref value 'component-version) 0)
-       (.ref value 'role-prototype)
-       (case-type-contract-valid? (.ref value 'type-contract))
-       (yuanxu-list-of? case-slot-contract-valid?
-                          (.ref value 'slot-contracts))
-       (yuanxu-list-of? case-method-contract-valid?
-                          (.ref value 'method-contracts))
-       (yuanxu-list-of? case-projection-valid?
-                          (.ref value 'projections))
-       (yuanxu-list-of? domain-case-id?
-                          (.ref value 'parent-component-ids))
-       (or (not (.ref value 'policy-algebra))
-           (domain-case-id? (.ref value 'policy-algebra)))
-       (or (not (.ref value 'strategy-algebra))
-           (domain-case-id? (.ref value 'strategy-algebra)))))
+(def (yuanxu-case-component-valid? value) => :boolean
+  (if (and (yuanxu-case-component? value)
+           (domain-case-id? (.ref value 'component-id))
+           (exact-integer? (.ref value 'component-version))
+           (> (.ref value 'component-version) 0)
+           (.ref value 'role-prototype)
+           (case-type-contract-valid? (.ref value 'type-contract))
+           (yuanxu-list-of? case-slot-contract-valid?
+                              (.ref value 'slot-contracts))
+           (yuanxu-list-of? case-method-contract-valid?
+                              (.ref value 'method-contracts))
+           (yuanxu-list-of? case-projection-valid?
+                              (.ref value 'projections))
+           (yuanxu-list-of? domain-case-id?
+                              (.ref value 'parent-component-ids))
+           (or (not (.ref value 'policy-algebra))
+               (domain-case-id? (.ref value 'policy-algebra)))
+           (or (not (.ref value 'strategy-algebra))
+               (domain-case-id? (.ref value 'strategy-algebra))))
+    #t #f))
 
-(def (case-slot-contract-normalize value)
+(def (case-slot-contract-normalize (value :~ object?))
   (list 'slot
         (.ref value 'slot-id)
         (.ref value 'owner-id)
@@ -257,12 +267,12 @@
                          (append (.ref value 'override-owner-ids) '())))
         (list 'witness (.ref value 'compatibility-witness-id))))
 
-(def (case-type-contract-normalize value)
+(def (case-type-contract-normalize (value :~ object?))
   (list 'type
         (.ref value 'type-id)
         (cons 'parents (.ref value 'parent-type-ids))))
 
-(def (case-method-contract-normalize value)
+(def (case-method-contract-normalize (value :~ object?))
   (list 'contract
         (.ref value 'contract-id)
         (.ref value 'owner-id)
@@ -278,13 +288,13 @@
                          (append (.ref value 'refines-contract-ids) '())))
         (list 'witness (.ref value 'compatibility-witness-id))))
 
-(def (case-projection-normalize value)
+(def (case-projection-normalize (value :~ object?))
   (list 'projection
         (.ref value 'projection-id)
         (.ref value 'owner-id)
         (.ref value 'schema-id)))
 
-(def (case-component-normalize value)
+(def (case-component-normalize (value :~ object?))
   (list 'component
         (.ref value 'component-id)
         (.ref value 'component-version)
@@ -311,10 +321,10 @@
         (list 'strategy-algebra (.ref value 'strategy-algebra))))
 
 (def (yuanxu-domain-case-canonical-descriptor schema-id-value
-                                                schema-version-value
-                                                components
-                                                local-overrides
-                                                selected-projection-ids)
+                                                (schema-version-value : :integer)
+                                                (components : :list)
+                                                (local-overrides : :list)
+                                                (selected-projection-ids : :list))
   (list +yuanxu-domain-case-key-domain+
         (list 'schema-id schema-id-value)
         (list 'schema-version schema-version-value)
@@ -333,7 +343,7 @@
     (string->utf8
      (call-with-output-string (lambda (port) (write descriptor port)))))))
 
-(def (domain-case-diagnostic code path observed)
+(def (domain-case-diagnostic (code : :symbol) (path : :list) observed)
   (poo-core-role-object
    (slots ((kind 'yuanxu.domain-case-diagnostic.v1)
            (code code)
@@ -341,37 +351,39 @@
            (observed observed)))
    (supers)))
 
-(def (domain-case-slot-equivalent? left right)
-  (equal? (case-slot-contract-normalize left)
-          (case-slot-contract-normalize right)))
+(def (domain-case-slot-equivalent? (left :~ object?) (right :~ object?)) => :boolean
+  (if (equal? (case-slot-contract-normalize left)
+              (case-slot-contract-normalize right))
+    #t #f))
 
-(def (domain-case-explicit-override? candidate inherited)
-  (and (yuanxu-member? (.ref inherited 'owner-id)
-                         (.ref candidate 'override-owner-ids))
-       (.ref candidate 'compatibility-witness-id)))
+(def (domain-case-explicit-override? (candidate :~ object?) (inherited :~ object?)) => :boolean
+  (if (and (yuanxu-member? (.ref inherited 'owner-id)
+                             (.ref candidate 'override-owner-ids))
+           (.ref candidate 'compatibility-witness-id))
+    #t #f))
 
 ;; Resolution entries let an override retire the former winner in O(1) while
 ;; retaining the exact source-order projection of the reference algorithm.
-(def (domain-case-resolution-entry value)
+(def (domain-case-resolution-entry value) => :vector
   (vector value #t))
 
-(def (domain-case-resolution-entry-value entry)
+(def (domain-case-resolution-entry-value (entry : :vector))
   (vector-ref entry 0))
 
-(def (domain-case-resolution-entry-active? entry)
-  (vector-ref entry 1))
+(def (domain-case-resolution-entry-active? entry) => :boolean
+  (if (vector-ref entry 1) #t #f))
 
-(def (domain-case-resolution-retire! entry)
+(def (domain-case-resolution-retire! (entry : :vector))
   (vector-set! entry 1 #f))
 
-(def (domain-case-resolution-values entries-rev)
+(def (domain-case-resolution-values (entries-rev : :list))
   (filter-map
    (lambda (entry)
      (and (domain-case-resolution-entry-active? entry)
           (domain-case-resolution-entry-value entry)))
    (reverse entries-rev)))
 
-(def (domain-case-resolve-slots slots)
+(def (domain-case-resolve-slots (slots : :list))
   (let ((winner-index (make-hash-table)))
     (let loop ((rest slots) (entries-rev '()) (diagnostics '()))
     (if (null? rest)
@@ -415,18 +427,20 @@
                                (case-slot-contract-normalize candidate)))
                         diagnostics)))))))))
 
-(def (domain-case-contract-equivalent? left right)
-  (equal? (case-method-contract-normalize left)
-          (case-method-contract-normalize right)))
+(def (domain-case-contract-equivalent? (left :~ object?) (right :~ object?)) => :boolean
+  (if (equal? (case-method-contract-normalize left)
+              (case-method-contract-normalize right))
+    #t #f))
 
-(def (domain-case-contract-refines? candidate inherited)
-  (and (yuanxu-member? (.ref inherited 'contract-id)
-                         (.ref candidate 'refines-contract-ids))
-       (equal? (.ref candidate 'domain-id) (.ref inherited 'domain-id))
-       (domain-case-safe-binary-call
-        (.ref candidate 'compatibility-witness) candidate inherited)))
+(def (domain-case-contract-refines? (candidate :~ object?) (inherited :~ object?)) => :boolean
+  (if (and (yuanxu-member? (.ref inherited 'contract-id)
+                             (.ref candidate 'refines-contract-ids))
+           (equal? (.ref candidate 'domain-id) (.ref inherited 'domain-id))
+           (domain-case-safe-binary-call
+            (.ref candidate 'compatibility-witness) candidate inherited))
+    #t #f))
 
-(def (domain-case-resolve-method-contracts contracts)
+(def (domain-case-resolve-method-contracts (contracts : :list))
   (let ((winner-index (make-hash-table)))
     (let loop ((rest contracts) (entries-rev '()) (diagnostics '()))
     (if (null? rest)
@@ -474,7 +488,7 @@
                                (.ref candidate 'contract-id)))
                         diagnostics)))))))))
 
-(def (domain-case-projection-conflicts projections)
+(def (domain-case-projection-conflicts (projections : :list))
   (let ((seen (make-hash-table))
         (diagnostics-rev '()))
     (for-each
@@ -494,7 +508,7 @@
      projections)
     (reverse diagnostics-rev)))
 
-(def (domain-case-single-algebra components slot code)
+(def (domain-case-single-algebra (components : :list) (slot : :symbol) (code : :symbol))
   (let (algebras
         (domain-case-unique
          (filter-map
@@ -504,7 +518,7 @@
         (values #f (list (domain-case-diagnostic code (list slot) algebras)))
         (values (and (pair? algebras) (car algebras)) '()))))
 
-(def (domain-case-parent-diagnostics components)
+(def (domain-case-parent-diagnostics (components : :list))
   (let ((seen (make-hash-table))
         (diagnostics-rev '()))
     (for-each
@@ -525,7 +539,7 @@
      components)
     (reverse diagnostics-rev)))
 
-(def (domain-case-type-diagnostics components)
+(def (domain-case-type-diagnostics (components : :list))
   (let ((seen (make-hash-table))
         (diagnostics-rev '()))
     (for-each
@@ -558,7 +572,7 @@
      components)
     (reverse diagnostics-rev)))
 
-(def (domain-case-select-projections projections selected-ids)
+(def (domain-case-select-projections (projections : :list) (selected-ids : :list))
   (let ((projection-index (make-hash-table)))
     (for-each
      (lambda (projection)

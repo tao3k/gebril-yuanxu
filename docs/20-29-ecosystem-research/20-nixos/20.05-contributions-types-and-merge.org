@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 20.05 NixOS Configuration Merge Is a Contribution Protocol
 #+language: en
 #+property: DOCUMENT_ID 20.05
 #+date: [2026-10-17]
-#+property: STATUS pinned-source-and-derived-controls-not-executed
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE pinned-source-and-derived-controls-not-executed
 
 * Sources and question
 

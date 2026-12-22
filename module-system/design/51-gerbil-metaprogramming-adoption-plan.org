@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -77,7 +81,7 @@ be duplicated by hand.
 ** 10.06.51.40 Ownership Map
 Macro ownership follows the layer whose code is generated:
 
-- =modules/sandbox-core/backend-object-syntax.ss= owns sandbox backend
+- =consumer-sandbox-module-core/backend-object-syntax.ss= owns sandbox backend
   object, profile, field-contract, capability, and backend registry families.
 - =modules/session/policy-syntax.ss= owns session policy constructor,
   accessor, predicate, validation, and projection family generation.
@@ -114,7 +118,7 @@ Macro ownership follows the layer whose code is generated:
 - =modules/workflow/cicd-projection-syntax.ss= owns workflow CI/CD
   fixed-field runtime, receipt, and graph projection rows. It must not own
   scheduling, command execution, or public user-interface scenario behavior.
-- =modules/sandbox-core/profile-support/projection-syntax.ss= owns
+- =consumer-sandbox-module-core/profile-support/projection-syntax.ss= owns
   sandbox profile-support fixed-field rows and bounded row-tail composition
   for derivation, resolve, policy, authoring, validation, and presentation
   payloads. It must not hide policy decisions or backend capability semantics.
@@ -195,7 +199,7 @@ Phase 3: deepen session policy generation.
   tool-grant alist accessors, and policy =->alist= projection now route through
   =policy-syntax.ss=.
 - Completed policy object row-frame slice:
-  =agentic-ai-lab-session-policy-object= now preserves base rows, generated policy
+  =downstream-consumer-session-policy-object= now preserves base rows, generated policy
   slots, metadata, runtime owner, and runtime-executed order through an
   owner-local tail helper instead of stitching constructor rows with =append=.
 - Completed validation slice: policy tool-attempt alist accessors, validation
@@ -218,17 +222,17 @@ Phase 3: deepen session policy generation.
   accessor wrappers and =->alist= projection now route through
   =receipt-syntax.ss=, with diagnostic rows computed once before final
   projection.
-- Completed materialization receipt slice: =agentic-ai-lab-session-materialization-receipt->alist=
+- Completed materialization receipt slice: =downstream-consumer-session-materialization-receipt->alist=
   now routes through =receipt-syntax.ss= with its receipt guard preserved at
   the generated function boundary.
-- Completed selector receipt slice: =agentic-ai-lab-session-selector-receipt= is now
+- Completed selector receipt slice: =downstream-consumer-session-selector-receipt= is now
   defstruct-backed, while selector candidates remain POO objects and project
-  through =agentic-ai-lab-session-selector-candidate->alist= at the ABI boundary.
-  =agentic-ai-lab-session-selector-receipt->alist= still routes through
+  through =downstream-consumer-session-selector-candidate->alist= at the ABI boundary.
+  =downstream-consumer-session-selector-receipt->alist= still routes through
   =receipt-syntax.ss= with its selector guard preserved at the generated
   function boundary; selector candidate id projections use single-pass
   functional recursion under the existing performance gate.
-- Completed registry receipt slice: object-backed =agentic-ai-lab-session-registry-receipt->alist=
+- Completed registry receipt slice: object-backed =downstream-consumer-session-registry-receipt->alist=
   now routes through =receipt-syntax.ss=, and session-agent graph projection
   delegates registry rows back to the registry owner instead of inlining them.
   Registry receipt construction now derives =session-ids= and
@@ -249,13 +253,13 @@ Phase 3: deepen session policy generation.
   alist projections now route through =receipt-syntax.ss= while preserving
   their report-only guards and registry/communication owner delegation; agent
   id, lineage edge, and durable policy ref derivation now shares one topology
-  summary pass under the loop-engine session-agent graph performance gate.
+  summary pass under the example-control-loop session-agent graph performance gate.
   Session ids and count now derive in one graph-owner summary pass, and agent
   node final row serialization uses the session receipt batch helper instead of
-  an anonymous map. Loop-engine output session refs and session-agent node
+  an anonymous map. example-control-loop output session refs and session-agent node
   construction now use named graph-owner reverse accumulators instead of
   anonymous =map= frames before the shared registry and communication passes.
-- Completed AgentParam contract slice: =agentic-ai-lab-session-agent-param-contract->alist=
+- Completed AgentParam contract slice: =downstream-consumer-session-agent-param-contract->alist=
   now routes through =receipt-syntax.ss= while preserving the AgentParam guard
   and the existing batch projection performance gate.
 - Completed session graph presentation performance slice: graph presentation
@@ -267,26 +271,26 @@ Phase 3: deepen session policy generation.
   files can otherwise break facade re-export checks.
 
 - Completed user-interface scenario batch benchmark slice: the scenario-batch performance owner now derives row counts, runtime flags, and case names through owner-local reverse accumulators instead of recursive append or non-tail list scans, while keeping benchmark payloads under =t/scenarios/performance= and leaving public =user-interface/= POO declarations unchanged.
-- Completed AgentParam batch projection slice: =agentic-ai-lab-session-agent-param-contracts->alists= now uses the shared session receipt batch macro, and that macro expands to an ordered reverse accumulator instead of an anonymous =map= frame for session receipt batch projections.
+- Completed AgentParam batch projection slice: =downstream-consumer-session-agent-param-contracts->alists= now uses the shared session receipt batch macro, and that macro expands to an ordered reverse accumulator instead of an anonymous =map= frame for session receipt batch projections.
 - Completed core/session/workflow row-frame projection slice: session transform and session value metadata prefixes now use owner-local fixed-prefix tail helpers; core plan, runner, receipt, runtime, failure, strategy, task, flow registry, and validation fixed receipt or error detail rows route through =defpoo-core-receipt-projection=; CI/CD runtime metadata and runtime readiness rows now use declarative field/tail helpers instead of hand-written =cons= towers.
 - Completed agent-sandbox projection and merge slice: request, profile, descriptor, validation, bridge, Marlin, Cube, nono, and sandbox resource final rows now share =modules/agent-sandbox/projection-syntax.ss= instead of copying owner-local =list (cons ...)= frames, while sandbox resource merge now collects unseen right-hand bindings in reverse accumulators and appends them to the left side once instead of repeatedly growing lists with =append=.
-- Completed session-agent topology accumulator follow-up: =agentic-ai-lab-session-agent-node-topology-summary= now derives agent ids, lineage edge pairs, and durable policy refs with one tail-recursive reverse accumulator instead of recursively rebuilding the tail summary before each cons.
+- Completed session-agent topology accumulator follow-up: =downstream-consumer-session-agent-node-topology-summary= now derives agent ids, lineage edge pairs, and durable policy refs with one tail-recursive reverse accumulator instead of recursively rebuilding the tail summary before each cons.
 - Completed workflow CI/CD runtime projection readability slice: runtime metadata, runtime policy, command envelopes, durable rows, and check receipt field projections now use an owner-local =yuanxu-cicd-field-rows= declarative macro over the bounded row-tail helper instead of hand-written nested =cons= towers, preserving durable-field tail composition without making public =user-interface/= declarations depend on benchmark or ABI plumbing.
 - Completed sandbox-core profile-support projection helper slice:
   profile derivation, resolve, backend capability policy diagnostics,
   authoring diagnostics, and validation payload rows now share
-  =modules/sandbox-core/profile-support/projection-syntax.ss= for
+  =consumer-sandbox-module-core/profile-support/projection-syntax.ss= for
   fixed-field rows and bounded row-tail composition instead of hand-written
   =append= and nested =cons= frames. Dynamic registry entry merging remains
   explicit functional code because it is data-dependent, not a fixed final
   projection.
 - Completed user-interface scenario benchmark gate repair:
   =user-interface/custom/my-module/cases/session-policy.ss= now uses canonical
-  =agentic-ai-lab-session-*= POO constructors and canonical =->alist= projectors
+  =downstream-consumer-session-*= POO constructors and canonical =->alist= projectors
   instead of stale short facade names, and
-  =user-interface/custom/my-module/cases/loop-engine.ss= now keeps selector
+  =user-interface/custom/my-module/cases/example-control-loop.ss= now keeps selector
   and materialization profile slots as session receipt objects until the
-  loop-engine owner projects them. The existing
+  example-control-loop owner projects them. The existing
   =t/performance/user-interface-custom-scenario-batch-performance-test.ss= benchmark
   imports and runs under the performance gate.
 - Completed selector/materialization diagnostic projection slice:
@@ -302,9 +306,9 @@ Phase 3: deepen session policy generation.
 - Completed loop governor classifier follow-up: state action key extraction, actionable pattern classification, conflict checks, and compact pattern-name projection now use governor-owner tail helpers instead of =map= plus =filter= or =foldl= frames under the loop governor performance gate.
 - Completed durable recovery observability follow-up: fixed stage observability rows now project with a durable-recovery owner tail accumulator instead of an anonymous =map= lambda while preserving stage order under the durable recovery scenario performance gate.
 - Completed durable recovery memory-job diagnostics follow-up: memory durable job diagnostics now aggregate with the owner-local =reverse-onto= helper instead of =apply append= over mapped diagnostic lists, matching the workflow-task diagnostics path under the durable recovery scenario performance gate.
-- Completed loop-engine memory receipt follow-up: available use-case projection now uses a loop-engine-runtime owner tail accumulator instead of an anonymous =map= lambda under the user-interface loop-engine and presentation performance gates.
-- Completed loop-engine runtime-agent projection follow-up: agent profile, harness, session, and topology field-value projections now use runtime-agent owner reverse accumulators instead of anonymous =map= lambdas under the loop-engine session-agent graph performance gate.
-- Completed clean optimized build bootstrap follow-up: =runtime-bootstrap= now includes the shared session registry/agent owners and loop-engine intent/session-agent graph/runtime-agent owners so clean =gxpkg build -R -O= no longer depends on stale interface artifacts for the loop-engine session-agent graph performance path.
+- Completed example-control-loop memory receipt follow-up: available use-case projection now uses a example-control-loop-runtime owner tail accumulator instead of an anonymous =map= lambda under the user-interface example-control-loop and presentation performance gates.
+- Completed example-control-loop runtime-agent projection follow-up: agent profile, harness, session, and topology field-value projections now use runtime-agent owner reverse accumulators instead of anonymous =map= lambdas under the example-control-loop session-agent graph performance gate.
+- Completed clean optimized build bootstrap follow-up: =runtime-bootstrap= now includes the shared session registry/agent owners and example-control-loop intent/session-agent graph/runtime-agent owners so clean =gxpkg build -R -O= no longer depends on stale interface artifacts for the example-control-loop session-agent graph performance path.
 - Profile summaries and presentation slot copies remain optimized, while
   duplicate and missing-setting admission runs once through Agentic AI Lab Testing
   Policy slots rather than through a second presentation path.
@@ -313,14 +317,14 @@ Phase 3: deepen session policy generation.
 - Completed object validation projection follow-up: field identity rows, field origin rows, harness-field rows, validation batch rows, and validation value projections now use object-validation owner reverse accumulators instead of =map= frames under the module object validation summary performance gate.
 - Completed extension/object-core foldl follow-up: extension append/remove/coalesce/apply/fixed-point helpers, object-core append/remove/merge/materialization helpers, and object-validation duplicate/field validation helpers now use owner-local state loops instead of =foldl= or anonymous =map= frames while preserving merge order and fixed-point semantics.
 - Completed src/modules traversal residual follow-up: Docker arg merges, session transform memory bundles, session materialization diagnostics, Funflow endpoint and prototype projections, workflow builder option filtering, tutorial alignment report indexes, sandbox profile derivation/resolve/presentation/policy diagnostics, request-field validation, text notebook formatting, and Nono C binding required-input rows now use owner-local accumulators instead of =foldl=, =filter-map=, or anonymous =map=/=filter= frames while preserving row order and public POO/ABI shapes.
-- Completed module-system filter-map cleanup follow-up: session-core intents, object-validation invalid identity projections, and durable recovery sandbox diagnostics now use owner-local maybe-row accumulators, and stale =filter-map= imports were removed from loop-engine runtime, durable recovery support, and object-validation owners.
+- Completed module-system filter-map cleanup follow-up: session-core intents, object-validation invalid identity projections, and durable recovery sandbox diagnostics now use owner-local maybe-row accumulators, and stale =filter-map= imports were removed from example-control-loop runtime, durable recovery support, and object-validation owners.
 - Completed core/cli/graph traversal cleanup follow-up: role slot specs, plan node ids/edges/frontier receipts, runner terminal selection, replay receipt node ids, flow-strand registry merge/projection helpers, package-build module/source/spec rows, CLI RSS parsing, graph node ids, and graph edge pairs now use owner-local accumulators instead of anonymous or generic =map=/=filter-map= frames while preserving receipt order and public API shapes.
 - Completed session constructor row-helper slice: AgentParam contracts, registry entries/receipts, agent nodes, and policy-validation tool attempts/diagnostics now use owner-local fixed-field row helpers for mechanical constructor rows, while final receipt projections continue through =receipt-syntax.ss= and policy decisions remain in their domain owners. The focused session AgentParam, registry, agent graph, and policy-validation gates passed after rebuilding the dependent policy-validation/AgentParam interface pair.
 - Completed user-interface session-case macro repair: =use-module session-core :config (session-case ...)= now supports non-empty =objects= clauses without colliding with the global =binding= syntax literal, and custom session Transform, AgentParam, policy, communication, registry, graph, selector, materialization, and durable-memory cases validate through flat scenario row streams instead of the removed =:rows= public entry.
-- Completed runtime tail-append cleanup slice: extension capability insertion, receipt audit paths, module observability paths, loop-engine sandbox profile refs, user-module flag extension, session-case row-group flattening, descriptor module-set flattening, live-case read argv generation, and test-local command/registry fixtures now use owner-local tail accumulators instead of =append ... (list ...)= frames.
+- Completed runtime tail-append cleanup slice: extension capability insertion, receipt audit paths, module observability paths, example-control-loop sandbox profile refs, user-module flag extension, session-case row-group flattening, descriptor module-set flattening, live-case read argv generation, and test-local command/registry fixtures now use owner-local tail accumulators instead of =append ... (list ...)= frames.
 - Completed test/support traversal cleanup slice: lazy-loader source refs, POO performance contribution fixtures, sandbox resource diagnostic-code projections, and tutorial word-count fixtures now use owner-local recursive accumulators instead of =apply append=, =filter-map=, or =foldl=, leaving only benchmark expected-repair prose for those legacy patterns.
 - Completed diagnostic field-row cleanup slice: sandbox resource contract diagnostics, memory/tool catalog diagnostics, store unsupported-operation detail rows, graph cycle diagnostics, loop human/governor inbox rows, and Nono runtime/build receipts now use owner-local field-row declarative helpers instead of hand-written fixed =list (cons ...)= frames.
-- Completed product row helper slice: =src/utilities/product-syntax.ss= owns reusable fixed row/tail helpers, and use-module contract diagnostics, loop-engine result-contract diagnostics/projections, durable runtime-store bridge metadata/options, and resolver missing-source detail rows route through those helpers instead of ad hoc =append= or fixed =list (cons ...)= frames.
+- Completed product row helper slice: =src/utilities/product-syntax.ss= owns reusable fixed row/tail helpers, and use-module contract diagnostics, example-control-loop result-contract diagnostics/projections, durable runtime-store bridge metadata/options, and resolver missing-source detail rows route through those helpers instead of ad hoc =append= or fixed =list (cons ...)= frames.
 - Completed core/workflow/sandbox config projection slice: core run-config receipts, custom/Docker/workflow builder option prefixes, sandbox backend config flags, Funflow workflow agreement/DAG metadata, CI/CD dependency/runtime/pipeline/Marlin ABI rows, and Nono C binding runtime validation/capability plans now use bounded field-row or value-tail helpers instead of ad hoc =append= or fixed =list (cons ...)= frames, while preserving scenario benchmark and runtime handoff order.
 Phase 4: broaden runtime projection generation carefully.
 - Keep =src/utilities/runtime-receipt-syntax.ss= limited to pure
@@ -332,14 +336,14 @@ Phase 4: broaden runtime projection generation carefully.
   explicit when they contain policy decisions, not only projection rows.
 
 - Completed syntax-owner cleanup: =runtime-projection-syntax.ss= now carries no runtime imports; it only expands stable receipt projection functions.
-- Completed summary projection slice: loop-engine runtime command manifest summaries, workflow-cicd runtime command manifest summaries, workflow-cicd Marlin ABI summaries, and the workflow-cicd Marlin handoff receipt bundle now route through =defpoo-runtime-receipt-projection= while keeping manifest, ABI, and bundle construction explicit.
+- Completed summary projection slice: example-control-loop runtime command manifest summaries, workflow-cicd runtime command manifest summaries, workflow-cicd Marlin ABI summaries, and the workflow-cicd Marlin handoff receipt bundle now route through =defpoo-runtime-receipt-projection= while keeping manifest, ABI, and bundle construction explicit.
 - Broadened =defpoo-runtime-receipt-projection= to generate ordinary projection functions with single- or multi-argument signatures, so receipt-sized envelopes can reuse the same final alist frame without becoming public authoring syntax.
-- Completed loop-engine session-agent graph owner split:
-  =loop-engine-runtime-agent.ss= delegates report-only topology projection to
-  =loop-engine-session-agent-graph.ss=. Communication receipt aggregation,
+- Completed example-control-loop session-agent graph owner split:
+  =example-control-loop-runtime-agent.ss= delegates report-only topology projection to
+  =example-control-loop-session-agent-graph.ss=. Communication receipt aggregation,
   agent profile refs, agent session values, and registry entries now use
   order-preserving functional accumulators instead of =map= plus
-  =apply append= or append-then-map intermediate lists under the loop-engine
+  =apply append= or append-then-map intermediate lists under the example-control-loop
   session-agent graph performance gate.
 - Completed workflow CI/CD dependency graph flattening slice:
   unresolved dependency refs, dependency edges, cycle nodes, dependency graph
@@ -356,7 +360,7 @@ Phase 4: broaden runtime projection generation carefully.
   entries, unordered dependency nodes, and pipeline-run blocked-step summaries
   now use owner-local recursion instead of anonymous =map= / =filter= frames.
 - Completed workflow CI/CD runtime projection batch slice:
-  =agentic-ai-lab-user-config-workflow-cicd-runtime-projection= now computes the
+  =downstream-consumer-user-config-workflow-cicd-runtime-projection= now computes the
   shared check-map/profile-catalog runtime rows once, then config and profile
   presentations consume that owner-local receipt instead of rediscovering
   manifests, summaries, ABIs, and receipts through separate config-level scans.
@@ -423,8 +427,8 @@ Phase 4: broaden runtime projection generation carefully.
   recursion instead of append/map/filter intermediate lists while preserving
   review order under the loop human-audit performance gate.
 - Completed module descriptor object-frame slice:
-  =agentic-ai-lab-module-descriptor-prototype= and
-  =make-agentic-ai-lab-module-descriptor/full= now route through
+  =downstream-consumer-module-descriptor-prototype= and
+  =make-downstream-consumer-module-descriptor/full= now route through
   =poo-core-role-object= while keeping user-facing module syntax in
   =descriptor-syntax.ss= and activation/import validation in the descriptor
   owner.
@@ -497,13 +501,13 @@ Phase 4: broaden runtime projection generation carefully.
   catalog-validation row from metadata and project catalog id/ref, catalog
   validity, resolved/unresolved tool refs, sandbox-required refs, action
   mismatch rows, and tool-core diagnostics through the bounded
-  =agentic-ai-lab-session-policy-validation-receipt->alist= ABI.
+  =downstream-consumer-session-policy-validation-receipt->alist= ABI.
 - Completed session-policy/memory-core bridge slice:
   effective session policy validation receipts consume an optional memory-core
   catalog-validation row from metadata and project catalog id/ref, catalog
   validity, catalog store refs, intent store refs, resolved/unresolved store
   refs, and memory-core diagnostics through the same bounded
-  =agentic-ai-lab-session-policy-validation-receipt->alist= ABI. AgentParam
+  =downstream-consumer-session-policy-validation-receipt->alist= ABI. AgentParam
   contracts now project the resolved memory catalog facts beside topology-owned
   =memory-refs= for Marlin handoff.
 - Completed memory-core validation summary slice:
@@ -566,7 +570,7 @@ Phase 4: broaden runtime projection generation carefully.
   capability lookup, resource policy derivation, and strict handoff validation
   remain explicit.
 - Completed sandbox derivation flattening slice:
-  =agentic-ai-lab-user-config-sandbox-profile-derivations= now preserves user module
+  =downstream-consumer-user-config-sandbox-profile-derivations= now preserves user module
   declaration order with a single reverse accumulator instead of appending one
   derivation list per selected module.
 - Completed helper naming cleanup slice: optional module-selection source-ref
@@ -608,7 +612,7 @@ Phase 4: broaden runtime projection generation carefully.
 - The former Profile Doctor presentation path has been removed.  User and
   Profile presentations remain shallow report-only values; profile and
   profile-set admission now extend the ASP Testing Interface once through
-  =+agentic-ai-lab-testing-interface+=.  This avoids rebuilding the full presentation
+  =+downstream-consumer-testing-interface+=.  This avoids rebuilding the full presentation
   graph merely to decide whether a declaration is admissible.
 Phase 4b: keep user fragment loading source-aware and compile-time bounded.
 - Keep =src/authoring/fragment-syntax.ss= as the syntax owner for =load!=
@@ -626,9 +630,9 @@ Phase 4b: keep user fragment loading source-aware and compile-time bounded.
 Phase 5: generate private =use-module= branches last.
 - Preserve the accepted public syntax:
 #+begin_src scheme
-(use-module loop-engine
+(use-module example-control-loop
   :config
-  (.def (profile @ loop-engine-profile)
+  (.def (profile @ example-control-loop-profile)
     sandbox: sandbox-profile))
 #+end_src
 - Generate repetitive module-specific =syntax-case= branches from private
@@ -637,11 +641,11 @@ Phase 5: generate private =use-module= branches last.
 - Remove stale compatibility clauses when a raw public form has been deleted.
 - Completed first private branch slice: =use-module= now routes repeated
   =funflow=, =tool-core=, and =memory-core= =:config (.def ...)= branches
-  through the internal =agentic-ai-lab-use-module-poo-config= helper, preserving the
+  through the internal =downstream-consumer-use-module-poo-config= helper, preserving the
   same POO public syntax and owner config flag projectors.
 - Completed sandbox profile branch slice: =nono-sandbox=, =cubeSandbox=, and
   =docker-sandbox= profile declarations now route through
-  =agentic-ai-lab-use-module-sandbox-profile-config=, which only generates inert
+  =downstream-consumer-use-module-sandbox-profile-config=, which only generates inert
   profile prototypes and delegates backend policy meaning to each existing
   config flag projector.
 - Completed sandbox profile fast-path slice: simple keyword-only sandbox
@@ -652,16 +656,16 @@ Phase 5: generate private =use-module= branches last.
 - Completed user module bundle flattening slice:
   =yuanxu-user-module-bundles->modules= now preserves bundle declaration
   order with a single functional accumulator rather than =apply append=.
-- Completed loop-engine config branch slice: =use-module loop-engine :config
+- Completed example-control-loop config branch slice: =use-module example-control-loop :config
   (.def ...)= now routes through the shared
-  =agentic-ai-lab-use-module-poo-config= helper, so the mechanical prototype binding,
+  =downstream-consumer-use-module-poo-config= helper, so the mechanical prototype binding,
   quoted payload, and config flag frame match =funflow=, =tool-core=, and
-  =memory-core=. Loop-engine policy, diagnostics, handoff, and result-contract
+  =memory-core=. example-control-loop policy, diagnostics, handoff, and result-contract
   semantics remain explicit in their existing owners.
 - Completed init category walker slice: plain =:loop= and =:sandbox= init
   walkers now come from the private =defpoo-init-category-bundles= generator,
   which owns only marker transfer and row wrapping. =:workflow= remains
-  explicit for its deleted =loop-engine= DSL guard, and =:custom= remains
+  explicit for its deleted =example-control-loop= DSL guard, and =:custom= remains
   explicit because custom rows carry a module root path.
 
 Phase 6: keep scenarios user-facing.
@@ -694,7 +698,7 @@ Focused owner-boundary examples:
 #+begin_src sh
 gxtest t/sandbox-backend-object-family-test.ss
 gxtest t/session-policy-contract-test.ss
-gxtest t/user-interface-custom-loop-engine-runtime-manifest-test.ss
+gxtest t/user-interface-custom-example-control-loop-runtime-manifest-test.ss
 #+end_src
 
 For a new macro family, add tests that prove:

@@ -9,10 +9,10 @@
         (only-in :clan/poo/type Type. Bool Enum Record Tuple)
         (only-in :clan/poo/testing/type check-property report-diagnostics)
         (prefix-in :clan/poo/testing/property/test pbt.)
-        (only-in :clan/poo/slot-observation call-with-slot-read-observer
+        (only-in :clan/poo/object/slot-observation call-with-slot-read-observer
                  slot-read-receiver slot-read-key)
         (only-in :tao3k/yuanxu/observability/testing-case yuanxu-test-case)
-        (only-in :clan/poo/read-projection
+        (only-in :clan/poo/object/read-projection
                  call-with-owned-read-projection current-owned-read-open-guard)
         (only-in :tao3k/yuanxu/module-system/authoring/roles make-default-module-authoring-profile)
         (only-in :tao3k/yuanxu/module-system/source/interface yuanxu-module-interface)
@@ -42,6 +42,7 @@
        (write-role root "types" "(def PublicContract 'contract)")
        (write-role root "objects" "(import \"types.ss\") (def Defaults 'default)")
        (write-role root "config" "(import \"objects.ss\") (def Config 'configured)")
+       (write-role root "build" "(import (only-in :clan/poo/object .def .o)) (.def Build defbuild-script: (.o spec: '()))")
        ;; Publish one object, without importing/re-exporting every private role.
        (write-role root "interface" "(import \"config.ss\") (.def Published identity: 'custom/example) (export Published)")
        (call-with-output-file (path-expand "init.ss" root)

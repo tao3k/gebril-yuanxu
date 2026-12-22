@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -592,7 +596,7 @@ path is part of this receipt.
   =cd packages/proofs/lean && direnv exec . lake env lean AgenticAILabProof/Enterprise/ReceiptContextSuccessorAdmissionBindingClosure.lean=
   returned exit =0= with no Lean diagnostic.
 - AXLE exact declaration closure:
-  =cd packages/proofs/python && uv run --extra axle agentic-ai-lab-axle-verify=
+  =cd packages/proofs/python && uv run --extra axle downstream-consumer-axle-verify=
   in closure mode verified six root declarations and returned exit =0=,
   =status: accepted=, and zero failed declarations.
 - AXLE closure declarations: =54=; source declarations: =28=; environment

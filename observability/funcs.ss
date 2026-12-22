@@ -49,7 +49,8 @@
   receipt)
 
 (def (yuanxu-observation-failure-code receipt)
-  (let* ((classification (.ref receipt 'classification))
+  (using (receipt :~ object?)
+    (let* ((classification (.ref receipt 'classification))
          (classified? (.ref classification 'accepted?))
          (diagnostics (if classified? (.ref receipt 'obligation-evidence)
                          (.ref classification 'diagnostics)))
@@ -63,18 +64,20 @@
      ((and (object? first) (.slot? first 'kind) (symbol? (.ref first 'kind)))
       (.ref first 'kind))
      (classified? 'obligation-rejected)
-     (else 'classification-rejected))))
+     (else 'classification-rejected)))))
 
 (def (yuanxu-observation-failure receipt path-value)
-  (let ((contract-value (.ref receipt 'contract-identity))
+  (using ((receipt :~ object?) (path-value : :list))
+    (let ((contract-value (.ref receipt 'contract-identity))
         (code-value (yuanxu-observation-failure-code receipt)))
     (.o (:: @ ObservationFailure.)
-        path: path-value contract: contract-value code: code-value)))
+        path: path-value contract: contract-value code: code-value))))
 
 ;;; The returned values are failures, completeness, and visited receipt count.
 ;;; A repeated receipt is an incomplete inspection, not a Module cycle claim.
 (def (yuanxu-observation-inspect receipt path budget ancestors)
-  (cond
+  (using ((path : :list) (budget : :integer) (ancestors : :list))
+    (cond
    ((or (zero? budget) (memq receipt ancestors)) (values '() #f 0))
    (else
     (yuanxu-observation-validate-receipt receipt)
@@ -93,10 +96,11 @@
           (values (if (and complete? (null? failures))
                     (list (yuanxu-observation-failure receipt path)) failures)
                   complete? (1+ inspected)))))
-     (else (values (list (yuanxu-observation-failure receipt path)) #t 1))))))
+     (else (values (list (yuanxu-observation-failure receipt path)) #t 1)))))))
 
 (def (yuanxu-observation-inspect-children children path budget ancestors)
-  (cond
+  (using ((children :- :list) (path :- :list) (budget : :integer) (ancestors :- :list))
+    (cond
    ((null? children) (values '() #t 0))
    ((zero? budget) (values '() #f 0))
    (else
@@ -113,7 +117,7 @@
                         (yuanxu-observation-inspect-children
                          (cdr children) path (- budget inspected) ancestors)))
             (values (append failures tail-failures) tail-complete?
-                    (+ inspected tail-inspected)))))))))
+                    (+ inspected tail-inspected))))))))))
 
 (def (yuanxu-observation-admission-facts receipt context)
   (validate YuanxuObservationContextContract context)
@@ -169,7 +173,6 @@
         (list 'failure-count (.ref summary 'failure-count))
         (list 'inspected-count (.ref summary 'inspected-count))))
 
-;; : (-> Symbol Natural YuanxuDebugCallPolicy)
 (def (yuanxu-debug-call-policy label-value maximum-depth-value)
   (unless (> maximum-depth-value 0)
     (error "Yuanxu debug call depth must be positive" maximum-depth-value))
@@ -178,7 +181,6 @@
         label: label-value
         maximum-depth: maximum-depth-value)))
 
-;; : (-> YuanxuDebugCallPolicy Symbol Natural [Symbol] Symbol Symbol Natural YuanxuDebugCallReceipt)
 (def (yuanxu-debug-call-receipt policy call-value depth-value path-value
                                   operator-kind-value outcome-value
                                   (elapsed-nanoseconds-value 0))
@@ -221,7 +223,6 @@
         (list 'accepted? (.ref receipt 'accepted?))
         (list 'reason (.ref receipt 'reason))))
 
-;; : (-> Symbol Natural YuanxuDebugSlotPolicy)
 (def (yuanxu-debug-slot-policy label-value maximum-depth-value)
   (unless (> maximum-depth-value 0)
     (error "Yuanxu debug slot depth must be positive" maximum-depth-value))
@@ -230,7 +231,6 @@
         label: label-value
         maximum-depth: maximum-depth-value)))
 
-;; : (-> YuanxuDebugSlotPolicy Symbol Symbol Natural [(Pair Symbol Symbol)] Symbol YuanxuDebugSlotReceipt)
 (def (yuanxu-debug-slot-receipt policy receiver-value slot-value depth-value
                                   path-value outcome-value)
   ;; The receipt's native policy responsibility performs this admission.
@@ -259,7 +259,6 @@
 
 ;;; The slot renderer is a closed projection.  It cannot force or retain the
 ;;; receiver, computed value, resolver closure, or exception.
-;; : (-> YuanxuDebugSlotReceipt Sexp)
 (def (yuanxu-debug-slot-receipt-sexp receipt)
   (validate YuanxuDebugSlotReceiptContract receipt)
   (list 'debug-slot-observation
@@ -295,23 +294,24 @@
 ;;; constructor.  A compiled test batch may hold a distinct descriptor copy;
 ;;; descriptor identity is checked when the policy is constructed, while the
 ;;; resource-facing fields are checked again here before they are read.
-(def (yuanxu-debug-memory-policy? value)
-  (and (object? value)
-       (.slot? value 'label)
-       (symbol? (.ref value 'label))
-       (.slot? value 'heap-limit-bytes)
-       (exact-integer? (.ref value 'heap-limit-bytes))
-       (>= (.ref value 'heap-limit-bytes) 0)
-       (.slot? value 'live-growth-limit-bytes)
-       (exact-integer? (.ref value 'live-growth-limit-bytes))
-       (>= (.ref value 'live-growth-limit-bytes) 0)
-       (.slot? value 'sample-interval-milliseconds)
-       (exact-integer? (.ref value 'sample-interval-milliseconds))
-       (> (.ref value 'sample-interval-milliseconds) 0)
-       (.slot? value 'collect-before-sample?)
-       (boolean? (.ref value 'collect-before-sample?))
-       (.slot? value 'fail-closed?)
-       (boolean? (.ref value 'fail-closed?))))
+(def (yuanxu-debug-memory-policy? value) => :boolean
+  (if (and (object? value)
+           (.slot? value 'label)
+           (symbol? (.ref value 'label))
+           (.slot? value 'heap-limit-bytes)
+           (exact-integer? (.ref value 'heap-limit-bytes))
+           (>= (.ref value 'heap-limit-bytes) 0)
+           (.slot? value 'live-growth-limit-bytes)
+           (exact-integer? (.ref value 'live-growth-limit-bytes))
+           (>= (.ref value 'live-growth-limit-bytes) 0)
+           (.slot? value 'sample-interval-milliseconds)
+           (exact-integer? (.ref value 'sample-interval-milliseconds))
+           (> (.ref value 'sample-interval-milliseconds) 0)
+           (.slot? value 'collect-before-sample?)
+           (boolean? (.ref value 'collect-before-sample?))
+           (.slot? value 'fail-closed?)
+           (boolean? (.ref value 'fail-closed?)))
+    #t #f))
 
 ;;; The effectful adapter supplies already-read scalar counters here.
 (def (yuanxu-debug-memory-sample phase-value heap-size-value allocated-value
@@ -326,7 +326,8 @@
         still-bytes: still-value)))
 
 (def (yuanxu-debug-memory-positive-delta after-value before-value)
-  (max 0 (- after-value before-value)))
+  (using ((after-value : :integer) (before-value : :integer))
+    (max 0 (- after-value before-value))))
 
 ;;; This comparison is deterministic for equal policy and sample values. It
 ;;; does not read the clock, trigger collection, inspect the heap, or print.
@@ -372,10 +373,10 @@
 
 ;;; Only bounded scalar diagnostics reach DDT or a terminal. The policy and raw
 ;;; samples remain available as runtime objects for local drill-down.
-(def (yuanxu-debug-allocation-current? current? previous observed)
+(def (yuanxu-debug-allocation-current? (current? : :boolean) (previous : :integer) (observed : :integer)) => :boolean
   ;; Once a runtime counter moves backwards, later increases cannot repair the
   ;; allocation evidence for that Case. Capacity/currentness gates are separate.
-  (and current? (>= observed previous)))
+  (if (and current? (>= observed previous)) #t #f))
 
 (def (yuanxu-debug-memory-receipt-sexp receipt)
   (validate YuanxuDebugMemoryReceiptContract receipt)

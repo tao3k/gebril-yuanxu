@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 #
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
@@ -5,7 +9,8 @@
 #+title: Agentic AI Lab Capability Gradient and Default Expression Surface
 #+date: [2026-09-23]
 #+property: SDD_KIND architecture-decision
-#+property: STATUS accepted-normative-surface-contract
+#+PROPERTY: STATUS accepted
+#+PROPERTY: STATUS_NOTE accepted-normative-surface-contract
 
 * Decision
 
@@ -46,7 +51,7 @@ follow this surface contract.
 
 * Normative reading order
 
-Read the [[file:164-user-interface-scenario-case-previews.org][downstream LangGraph, CrewAI and Tool Calling examples]] first:
+Read the [[file:164-user-interface-scenario-case-previews.org][downstream example-graph-framework, example-crew-framework and Tool Calling examples]] first:
 choose an upstream Scenario, inherit it with .def, explicitly select
 Modules with use-module where needed, then refine configuration. Upstream
 Scenarios carry stage, proof-declaration and handoff defaults. Module slot names

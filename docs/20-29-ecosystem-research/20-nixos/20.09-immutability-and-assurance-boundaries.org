@@ -1,8 +1,13 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 20.09 Nix Immutability and Module-System Assurance Boundaries
 #+language: en
 #+property: DOCUMENT_ID 20.09
 #+date: [2026-10-17]
-#+property: STATUS primary-documents-reviewed-no-new-nix-execution
+#+PROPERTY: STATUS draft
+#+PROPERTY: STATUS_NOTE primary-documents-reviewed-no-new-nix-execution
 
 * Research question and evidence
 

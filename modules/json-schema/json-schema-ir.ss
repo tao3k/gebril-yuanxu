@@ -7,13 +7,15 @@
 ;;; Invariant: this file owns data shape only; parsing and emission live in
 ;;; neighboring owners.
 
-(export make-yuanxu-json-schema-node
+(export yuanxu-json-schema-node
+        make-yuanxu-json-schema-node
         yuanxu-json-schema-node?
         yuanxu-json-schema-node-kind
         yuanxu-json-schema-node-value
         yuanxu-json-schema-node-metadata
         yuanxu-json-schema-node-record
         yuanxu-json-schema-node->alist
+        yuanxu-json-schema-property
         make-yuanxu-json-schema-property
         yuanxu-json-schema-property?
         yuanxu-json-schema-property-name
@@ -23,6 +25,7 @@
         yuanxu-json-schema-property-metadata
         yuanxu-json-schema-property-record
         yuanxu-json-schema-property->alist
+        yuanxu-json-schema-object
         make-yuanxu-json-schema-object
         yuanxu-json-schema-object?
         yuanxu-json-schema-object-properties
@@ -31,6 +34,7 @@
         yuanxu-json-schema-object-metadata
         yuanxu-json-schema-object-record
         yuanxu-json-schema-object->alist
+        yuanxu-json-schema-pattern-property
         make-yuanxu-json-schema-pattern-property
         yuanxu-json-schema-pattern-property?
         yuanxu-json-schema-pattern-property-pattern
@@ -38,6 +42,7 @@
         yuanxu-json-schema-pattern-property-schema
         yuanxu-json-schema-pattern-property-record
         yuanxu-json-schema-pattern-property->alist
+        yuanxu-json-schema-diagnostic
         make-yuanxu-json-schema-diagnostic
         yuanxu-json-schema-diagnostic?
         yuanxu-json-schema-diagnostic-severity
@@ -47,6 +52,7 @@
         yuanxu-json-schema-diagnostic-metadata
         yuanxu-json-schema-diagnostic-record
         yuanxu-json-schema-diagnostic->alist
+        yuanxu-json-schema-normalization
         make-yuanxu-json-schema-normalization
         yuanxu-json-schema-normalization?
         yuanxu-json-schema-normalization-schema
@@ -99,10 +105,10 @@
 ;;     %
 (defstruct yuanxu-json-schema-node
   (kind value metadata)
-  transparent: #t)
+  transparent: #t
+  final: #t)
 
-;; : (-> Symbol JsonSchemaDatum [Alist] YuanxuJsonSchemaNode)
-(def (yuanxu-json-schema-node-record kind value . maybe-metadata)
+(def (yuanxu-json-schema-node-record (kind : :symbol) value . maybe-metadata)
   (make-yuanxu-json-schema-node
    kind
    value
@@ -116,10 +122,13 @@
 ;;     %
 (defstruct yuanxu-json-schema-property
   (name schema required? doc metadata)
-  transparent: #t)
+  transparent: #t
+  final: #t)
 
-;; : (-> Symbol YuanxuJsonSchemaNode Boolean MaybeString [Alist] YuanxuJsonSchemaProperty)
-(def (yuanxu-json-schema-property-record name schema required? doc
+(def (yuanxu-json-schema-property-record (name : :symbol)
+                                           (schema :~ yuanxu-json-schema-node?)
+                                           (required? : :boolean)
+                                           doc
                                            . maybe-metadata)
   (make-yuanxu-json-schema-property
    name
@@ -137,11 +146,13 @@
 ;;     %
 (defstruct yuanxu-json-schema-object
   (properties additional-properties pattern-properties metadata)
-  transparent: #t)
+  transparent: #t
+  final: #t)
 
-;; : (-> [YuanxuJsonSchemaProperty] JsonSchemaMapValueSchema [YuanxuJsonSchemaPatternProperty] [Alist] YuanxuJsonSchemaObject)
-(def (yuanxu-json-schema-object-record properties additional-properties
-                                         pattern-properties . maybe-metadata)
+(def (yuanxu-json-schema-object-record (properties : :list)
+                                         additional-properties
+                                         (pattern-properties : :list)
+                                         . maybe-metadata)
   (make-yuanxu-json-schema-object
    properties
    additional-properties
@@ -157,10 +168,10 @@
 ;;     %
 (defstruct yuanxu-json-schema-pattern-property
   (pattern compiled schema)
-  transparent: #t)
+  transparent: #t
+  final: #t)
 
-;; : (-> String Object YuanxuJsonSchemaNode YuanxuJsonSchemaPatternProperty)
-(def (yuanxu-json-schema-pattern-property-record pattern compiled schema)
+(def (yuanxu-json-schema-pattern-property-record (pattern : :string) compiled (schema :~ yuanxu-json-schema-node?))
   (make-yuanxu-json-schema-pattern-property pattern compiled schema))
 
 ;; yuanxu-json-schema-diagnostic
@@ -170,10 +181,13 @@
 ;;     %
 (defstruct yuanxu-json-schema-diagnostic
   (severity reason message value metadata)
-  transparent: #t)
+  transparent: #t
+  final: #t)
 
-;; : (-> Symbol Symbol String JsonSchemaDatum [Alist] YuanxuJsonSchemaDiagnostic)
-(def (yuanxu-json-schema-diagnostic-record severity reason message value
+(def (yuanxu-json-schema-diagnostic-record (severity : :symbol)
+                                             (reason : :symbol)
+                                             (message : :string)
+                                             value
                                              . maybe-metadata)
   (make-yuanxu-json-schema-diagnostic
    severity
@@ -190,10 +204,10 @@
 ;;     %
 (defstruct yuanxu-json-schema-normalization
   (schema references diagnostics)
-  transparent: #t)
+  transparent: #t
+  final: #t)
 
-;; : (-> YuanxuJsonSchemaNode Alist [YuanxuJsonSchemaDiagnostic] YuanxuJsonSchemaNormalization)
-(def (yuanxu-json-schema-normalization-record schema references diagnostics)
+(def (yuanxu-json-schema-normalization-record (schema :~ yuanxu-json-schema-node?) (references : :list) (diagnostics : :list))
   (make-yuanxu-json-schema-normalization schema references diagnostics))
 
 ;; : (-> JsonSchemaDatum JsonSchemaDatum)
@@ -214,8 +228,7 @@
           (yuanxu-json-schema-project (cdr value))))
    (else value)))
 
-;; : (-> YuanxuJsonSchemaNode Alist)
-(def (yuanxu-json-schema-node->alist node)
+(def (yuanxu-json-schema-node->alist (node :~ yuanxu-json-schema-node?))
   (list
    (cons 'kind (yuanxu-json-schema-node-kind node))
    (cons 'value
@@ -223,8 +236,7 @@
           (yuanxu-json-schema-node-value node)))
    (cons 'metadata (yuanxu-json-schema-node-metadata node))))
 
-;; : (-> YuanxuJsonSchemaProperty Alist)
-(def (yuanxu-json-schema-property->alist property)
+(def (yuanxu-json-schema-property->alist (property :~ yuanxu-json-schema-property?))
   (list
    (cons 'name (yuanxu-json-schema-property-name property))
    (cons 'schema
@@ -234,16 +246,13 @@
    (cons 'doc (yuanxu-json-schema-property-doc property))
    (cons 'metadata (yuanxu-json-schema-property-metadata property))))
 
-;; : (-> YuanxuJsonSchemaPatternProperty Alist)
-(def (yuanxu-json-schema-pattern-property->alist pattern-property)
+(def (yuanxu-json-schema-pattern-property->alist (pattern-property :~ yuanxu-json-schema-pattern-property?))
   (cons
    (yuanxu-json-schema-pattern-property-pattern pattern-property)
    (yuanxu-json-schema-node->alist
     (yuanxu-json-schema-pattern-property-schema pattern-property))))
 
-;; : (forall (v) (-> v [(Pair Symbol Object)]))
-;; : (-> YuanxuJsonSchemaObject Alist)
-(def (yuanxu-json-schema-object->alist object)
+(def (yuanxu-json-schema-object->alist (object :~ yuanxu-json-schema-object?))
   (list
    (cons 'properties
          (map yuanxu-json-schema-property->alist
@@ -256,8 +265,7 @@
           (yuanxu-json-schema-object-pattern-properties object)))
    (cons 'metadata (yuanxu-json-schema-object-metadata object))))
 
-;; : (-> YuanxuJsonSchemaDiagnostic Alist)
-(def (yuanxu-json-schema-diagnostic->alist diagnostic)
+(def (yuanxu-json-schema-diagnostic->alist (diagnostic :~ yuanxu-json-schema-diagnostic?))
   (list
    (cons 'severity
          (yuanxu-json-schema-diagnostic-severity diagnostic))
@@ -270,9 +278,7 @@
    (cons 'metadata
          (yuanxu-json-schema-diagnostic-metadata diagnostic))))
 
-;; : (forall (v) (-> v [(Pair Symbol Object)]))
-;; : (-> YuanxuJsonSchemaNormalization Alist)
-(def (yuanxu-json-schema-normalization->alist normalization)
+(def (yuanxu-json-schema-normalization->alist (normalization :~ yuanxu-json-schema-normalization?))
   (list
    (cons 'schema
          (yuanxu-json-schema-node->alist

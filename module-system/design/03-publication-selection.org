@@ -1,9 +1,14 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: design-spec
+:END:
 # SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 # SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 
 #+title: Module Publication, Init Selection and Optional Extensions
 #+date: [2026-10-16]
-#+property: STATUS protocol-design-no-implementation
+#+PROPERTY: STATUS active
+#+PROPERTY: STATUS_NOTE protocol-design-no-implementation
 
 * interface.ss publishes; init.ss selects
 

@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.34 Metadata Writes, Invalidation Ownership and Restoration
 #+language: en
 #+startup: overview

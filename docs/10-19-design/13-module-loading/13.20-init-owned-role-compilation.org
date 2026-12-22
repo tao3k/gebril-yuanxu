@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: architecture
+:END:
 #+title: 13.20 Init-Owned Role Compilation
 
 * Decision and implementation status
@@ -16,7 +20,7 @@ a reader-only result is insufficient to remove directory metadata.
 The package metadata remains at the actual package root:
 
 #+begin_src scheme
-(package: agentic-ai-lab
+(package: downstream-consumer
  prelude: :tao3k/yuanxu/prelude)
 #+end_src
 
@@ -47,8 +51,8 @@ these headers and imports belong to generated input, not user configuration:
 
 #+begin_src scheme
 prelude: :tao3k/yuanxu/prelude
-package: agentic-ai-lab/modules/checks
-namespace: agentic-ai-lab/modules/checks/interface
+package: downstream-consumer/modules/checks
+namespace: downstream-consumer/modules/checks/interface
 (import (only-in :yuanxu/module-system/source/declaration
                 .def define-module-build-binding)
         "./types.ss" "./objects.ss" "./func.ss" "./config.ss")

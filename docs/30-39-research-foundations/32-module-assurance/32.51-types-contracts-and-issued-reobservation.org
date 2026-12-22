@@ -1,3 +1,7 @@
+:PROPERTIES:
+:OWNER_REPO: gebril-yuanxu
+:DOC_KIND: reference
+:END:
 #+title: 32.51 Types, Contracts And Authenticated Reobservation
 #+language: en
 #+startup: overview
