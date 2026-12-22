@@ -10,9 +10,18 @@
         (only-in "json-schema-receipt.ss" yuanxu-json-schema->contract-artifact yuanxu-json-schema-contract-artifact?)
         (only-in "json-schema-validate.ss" yuanxu-json-schema-contract-artifact-validate)
         (only-in "json-schema-contract.ss" yuanxu-json-schema->contract)
-        (only-in "json-proto.ss" json-proto json-proto-at json-proto-datum json-proto-text))
+        (only-in "json-proto.ss"
+                 json-proto json-proto/static json-proto-at json-proto-file json-proto-datum
+                 json-proto-text json-proto-decode json-proto-schema
+                 compile-json-proto-plan json-proto-plan? reset-json-proto-plan-cache!
+                 record-defaults record-extend proto-compose proto->json-hash
+                 record->json-schema))
 (export read-schema normalize-schema compile-schema schema-contract validate-schema
-        json-proto json-proto-at json-proto-datum json-proto-text)
+        json-proto json-proto/static json-proto-at json-proto-file json-proto-datum
+        json-proto-text json-proto-decode json-proto-schema
+        compile-json-proto-plan json-proto-plan? reset-json-proto-plan-cache!
+        record-defaults record-extend proto-compose proto->json-hash
+        record->json-schema)
 (bind-deferred-interfaces "./json-schema-source.ss")
 
 (def schema-reader

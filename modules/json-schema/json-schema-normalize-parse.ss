@@ -211,13 +211,17 @@
             (slot (yuanxu-contract-key->symbol name))
             (parsed (yuanxu-json-schema-parse/context
                      value
-                     (cons (cons 'property slot) context))))
+                     (cons (cons 'property slot) context)))
+            (dval (yuanxu-contract-object-ref value "default" +yuanxu-json-schema-missing+))
+            (meta (if (eq? dval +yuanxu-json-schema-missing+)
+                    '()
+                    (list (cons 'default dval)))))
        (cons (yuanxu-json-schema-property-record
               slot
               (car parsed)
               (yuanxu-json-schema-required-slot? slot required)
               (yuanxu-json-schema-schema-description value)
-              '())
+              meta)
              (cdr parsed))))
    properties
    '())))

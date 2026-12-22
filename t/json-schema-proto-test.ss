@@ -8,7 +8,10 @@
         (only-in :std/test test-suite check-equal? check-exception)
         (only-in :tao3k/yuanxu/observability/testing-case yuanxu-test-case)
         (only-in :tao3k/yuanxu/modules/json-schema/json-proto
-                 json-proto json-proto-text))
+                 json-proto json-proto/static json-proto-text json-proto-decode
+                 json-proto-schema compile-json-proto-plan json-proto-plan?
+                 record-defaults record-extend proto-compose proto->json-hash
+                 record->json-schema))
 (export json-schema-proto-test)
 
 ;; A small Contract in the standard shape: typed Record fields, a nested
@@ -139,4 +142,62 @@
         (check-equal? (cpu-of (final layer) 'a) 6)
         (check-equal? (.@ (resource-of (final layer) 'a) memory) "1Gi")))
     (yuanxu-test-case "a missing file is refused"
-      (check-exception (json-proto Config "/nonexistent/json-proto-missing.json") error?))))
+      (check-exception (json-proto Config "/nonexistent/json-proto-missing.json") error?))
+    (yuanxu-test-case "json-proto/static embeds JSON at compile time with zero runtime IO"
+      (let (layer (json-proto/static Config "./fixtures/json-proto/ci.json"))
+        (check-equal? (cpu-of (final layer) 'a) 6)
+        (check-equal? (.@ (resource-of (final layer) 'a) memory) "1Gi")))
+    (yuanxu-test-case "json-schema x json-proto enforces range/enum/defaults and nested prototype refinement"
+      (let* ((schema
+              (json-proto-schema
+               'operator-ceiling-schema
+               "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"mode\":{\"type\":\"string\",\"enum\":[\"fast\",\"strict\"],\"default\":\"fast\"},\"budget\":{\"type\":\"number\",\"minimum\":0.01,\"maximum\":1.0,\"default\":0.12},\"limits\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"workers\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":64,\"default\":4},\"retries\":{\"type\":\"integer\",\"minimum\":0,\"default\":2}}}}}"))
+             (base   (json-proto-decode schema "{\"limits\":{\"workers\":8}}"))
+             (strict (json-proto-text schema "{\"mode\":\"strict\",\"budget\":0.02,\"limits\":{\"retries\":5}}"))
+             (merged (proto-compose strict base)))
+        ;; Defaults from JSON Schema flow into base; nested object overlay preserves sibling `workers=8`!
+        (check-equal? (.@ base mode) "fast")
+        (check-equal? (.@ base budget) 0.12)
+        (check-equal? (.@ (.@ base limits) workers) 8)
+        (check-equal? (.@ (.@ base limits) retries) 2)
+        (check-equal? (.@ merged mode) "strict")
+        (check-equal? (.@ merged budget) 0.02)
+        (check-equal? (.@ (.@ merged limits) workers) 8)
+        (check-equal? (.@ (.@ merged limits) retries) 5)
+        ;; Out-of-range, invalid enum, and unknown additional property fail closed with JSON Pointer!
+        (check-equal? (refused-with? '("/budget" "budget")
+                        (lambda () (json-proto-text schema "{\"budget\":2.5}"))) #t)
+        (check-equal? (refused-with? '("/mode" "mode")
+                        (lambda () (json-proto-text schema "{\"mode\":\"illegal\"}"))) #t)
+        (check-equal? (refused-with? '("unknown slot" "/limits/extra")
+                        (lambda () (json-proto-text schema "{\"limits\":{\"extra\":1}}"))) #t)
+        ;; `proto->json-hash` round-trips SchemaContract prototypes cleanly
+        (let (h (proto->json-hash schema merged))
+          (check-equal? (hash-ref h "mode") "strict")
+          (check-equal? (hash-ref (hash-ref h "limits") "workers") 8))))
+    (yuanxu-test-case "record->json-schema projects Record contracts to JSON Schema and round-trips through json-proto-schema"
+      (let* ((jsch    (record->json-schema Resource title: "ResourceSchema"))
+             (sc      (json-proto-schema 'resource-from-record jsch))
+             (decoded (json-proto-text sc "{\"cpu\":16,\"memory\":\"8Gi\",\"mode\":\"rw\"}")))
+        (check-equal? (hash-ref jsch "type") "object")
+        (check-equal? (hash-ref jsch "additionalProperties") #f)
+        (check-equal? (.@ decoded cpu) 16)
+        (check-equal? (.@ decoded memory) "8Gi")
+        (check-equal? (refused-with? '("unknown slot" "/nope")
+                        (lambda () (json-proto-text sc "{\"nope\":1}"))) #t)))
+    (yuanxu-test-case "compile-json-proto-plan caches per contract and accelerates repeated decodes"
+      (let ((p1 (compile-json-proto-plan Config))
+            (p2 (compile-json-proto-plan Config)))
+        (check-equal? (json-proto-plan? p1) #t)
+        (check-equal? (eq? p1 p2) #t)
+        (let lp ((i 0))
+          (when (< i 500)
+            (let (layer (json-proto-text p1 "{\"title\":\"ci\",\"profiles\":{\"a\":{\"resource\":{\"cpu\":4}}}}"))
+              (check-equal? (.@ layer title) "ci"))
+            (lp (+ i 1))))))
+    (yuanxu-test-case "record-extend composes Record contracts and preserves defaults"
+      (let* ((Extra (Record priority: (list Integer default: 10)))
+             (Ext   (record-extend Resource Extra))
+             (dec   (json-proto-decode Ext "{\"cpu\":2,\"memory\":\"2Gi\",\"mode\":\"ro\"}")))
+        (check-equal? (.@ dec cpu) 2)
+        (check-equal? (.@ dec priority) 10)))))
